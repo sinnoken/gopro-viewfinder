@@ -58,6 +58,7 @@ jobs:
       - name: Unit tests and APK
         run: >
           gradle testDebugUnitTest assembleRelease --stacktrace
+          -PskipScreenshots
           -PappVersionName=${{ steps.version.outputs.name }}
           -PappVersionCode=${{ steps.version.outputs.code }}
 

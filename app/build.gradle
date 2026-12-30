@@ -52,6 +52,11 @@ android {
     }
     testOptions {
         unitTests.includeAndroidResources = true // for the screenshot tests
+        unitTests.all {
+            // They download an Android image at run time; a hiccup there shouldn't stop an APK build.
+            // The Screenshots workflow runs them.
+            if (project.hasProperty('skipScreenshots')) filter.excludeTestsMatching('*ScreenshotTest')
+        }
     }
     lint {
         checkReleaseBuilds false
