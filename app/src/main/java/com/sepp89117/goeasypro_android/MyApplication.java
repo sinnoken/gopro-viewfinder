@@ -1,11 +1,13 @@
 package com.sepp89117.goeasypro_android;
 
+import android.app.Activity;
 import android.app.Application;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
-import android.content.ComponentCallbacks2;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 
+import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 
 import com.sepp89117.goeasypro_android.gopro.GoMediaFile;
@@ -33,7 +35,7 @@ public class MyApplication extends Application {
     private boolean checkFirmware = true;
     private boolean checkAppUpdate = true;
     private boolean keepAliveWhenPaused = false;
-    private boolean appIsPaused = false;
+    private volatile boolean appIsPaused = false;
 
     private BluetoothAdapter _bluetoothAdapter;
     private ArrayList<GoProDevice> _goProDevices = new ArrayList<>();
@@ -56,14 +58,46 @@ public class MyApplication extends Application {
         keepAliveWhenPaused = sharedPref.getBoolean("keep_alive_when_paused", false);
 
         loadSettingsValuesFromRes();
+        watchVisibility();
     }
 
-    @Override
-    public void onTrimMemory(int level) {
-        super.onTrimMemory(level);
-        if (level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
-            appIsPaused = true;
-        }
+    /** Hidden means: no screen of the app is started. Also true when the phone's display is off. */
+    private void watchVisibility() {
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            private int started = 0;
+
+            @Override
+            public void onActivityStarted(@NonNull Activity activity) {
+                started++;
+                appIsPaused = false;
+            }
+
+            @Override
+            public void onActivityStopped(@NonNull Activity activity) {
+                started--;
+                appIsPaused = started <= 0;
+            }
+
+            @Override
+            public void onActivityCreated(@NonNull Activity activity, Bundle savedInstanceState) {
+            }
+
+            @Override
+            public void onActivityResumed(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
+            }
+
+            @Override
+            public void onActivityDestroyed(@NonNull Activity activity) {
+            }
+        });
     }
 
     @Override

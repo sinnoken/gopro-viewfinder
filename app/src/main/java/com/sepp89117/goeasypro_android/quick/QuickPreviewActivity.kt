@@ -10,6 +10,8 @@ import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -143,7 +145,8 @@ class QuickPreviewActivity : AppCompatActivity() {
         val running = session
         stopping = lifecycleScope.launch {
             // On some phones the system's WiFi question covers the whole screen. Stopping at once would withdraw it.
-            delay(if (joiningWifi) 45_000 else 1_500)
+            withTimeoutOrNull(45_000) { while (joiningWifi) delay(200) }
+            delay(1_500)
             running?.cancelAndJoin()
         }
         resting = lifecycleScope.launch { letCamerasRest() }
@@ -152,17 +155,23 @@ class QuickPreviewActivity : AppCompatActivity() {
     /** Once the whole app is out of sight, stop keeping the cameras awake. A running recording is not affected. */
     private suspend fun letCamerasRest() {
         if (app.shouldKeptAliveWhenPaused()) return
-        var hiddenFor = 0
-        while (hiddenFor < 20) {
-            delay(1_000)
-            hiddenFor = if (app.isAppPaused) hiddenFor + 1 else 0
+        while (true) {
+            var hiddenFor = 0
+            while (hiddenFor < 20) {
+                delay(1_000)
+                hiddenFor = if (app.isAppPaused) hiddenFor + 1 else 0
+            }
+            session?.cancelAndJoin()
+            val connected = connectedCameras()
+            connected.forEach { it.wifiApOff() }
+            delay(1_000) // the command has to go out before Bluetooth closes
+            connected.forEach { it.disconnectGoProDevice() }
+            // Another screen of the app may come back without this one
+            while (app.isAppPaused) delay(1_000)
         }
-        session?.cancelAndJoin()
-        val connected = app.goProDevices.filter { it.btConnectionStage != GoProDevice.BT_NOT_CONNECTED }
-        connected.forEach { it.wifiApOff() }
-        delay(1_000) // the command has to go out before Bluetooth closes
-        connected.forEach { it.disconnectGoProDevice() }
     }
+
+    private fun connectedCameras() = app.goProDevices.filter { it.btConnectionStage != GoProDevice.BT_NOT_CONNECTED }
 
     override fun onResume() {
         super.onResume()
@@ -172,8 +181,12 @@ class QuickPreviewActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (isFinishing) {
-            app.goProDevices.filter { it.btConnectionStage != GoProDevice.BT_NOT_CONNECTED }
-                .forEach { it.disconnectGoProDevice() }
+            val connected = connectedCameras()
+            connected.forEach { it.wifiApOff() }
+            // This scope ends here, but the command has to go out before Bluetooth closes
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (app.isAppPaused) connected.forEach { it.disconnectGoProDevice() }
+            }, 1_000)
         }
     }
 
@@ -362,7 +375,7 @@ class QuickPreviewActivity : AppCompatActivity() {
                 problem?.let { return it }
                 watch(device)
                 val stoodStill = if (waiting) SystemClock.elapsedRealtime() - waitingSince else 0
-                val patience = if (!live) 15_000 else if (device.isRecording) 2_500 else 6_000
+                val patience = if (device.isRecording) 3_000 else if (!live) 15_000 else 6_000
                 if (stoodStill > patience) return "timeout"
                 delay(300)
             }
@@ -418,6 +431,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         if (device.isWifiConnected) return
 
         val result = CompletableDeferred<Boolean>()
+        val askedAt = SystemClock.elapsedRealtime()
         // Long timeout: the first time, Android asks the person to confirm the camera's WiFi.
         // connectWifi() blocks for a second while the camera turns its access point on
         joiningWifi = true
@@ -430,7 +444,8 @@ class QuickPreviewActivity : AppCompatActivity() {
         when (joined) {
             true -> Unit
             // Turned down in the dialog, or Android gave up: asking again at once would only annoy
-            false -> throw QuickFailure(R.string.quick_error_wifi, retryHelps = false)
+            // People answer quickly; a late "no" is the phone failing to join, which a retry can solve
+            false -> throw QuickFailure(R.string.quick_error_wifi, retryHelps = SystemClock.elapsedRealtime() - askedAt > 5_000)
             null -> throw QuickFailure(R.string.quick_error_wifi)
         }
     }

@@ -67,7 +67,7 @@
         tools:targetApi="31">
         <activity
             android:name=".quick.QuickPreviewActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|fontScale|locale|layoutDirection"
             android:exported="true"
             android:label="@string/quick_app_name"
             android:screenOrientation="fullSensor">

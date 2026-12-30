@@ -41,7 +41,7 @@ public class WiFiHelper {
     private final WifiManager _wifiManager;
     private ConnectivityManager _connectivityManager = null;
     private BroadcastReceiver _mConnectionReceiver;
-    private int _wifiConnectionState = WIFI_DISCONNECTED;
+    private volatile int _wifiConnectionState = WIFI_DISCONNECTED;
     private String _ssid = "";
     private String _psk = "";
     private String _bssid = "";
@@ -106,6 +106,7 @@ public class WiFiHelper {
     }
 
     private volatile boolean _released = false;
+    private volatile HandlerThread handlerThread = null;
 
     /** Ends the connection or a pending request. This helper can't be used again afterwards. */
     public void release() {
@@ -127,6 +128,7 @@ public class WiFiHelper {
                 // Never registered, or already unregistered
             }
             _connectivityManager.bindProcessToNetwork(null);
+            if (handlerThread != null) handlerThread.quitSafely();
         } else {
             try {
                 _context.unregisterReceiver(_mConnectionReceiver);
@@ -272,7 +274,7 @@ public class WiFiHelper {
                 .setNetworkSpecifier(wifiNetworkSpecifier)
                 .build();
 
-        HandlerThread handlerThread = new HandlerThread("WiFi Manager Network Update Handler");
+        handlerThread = new HandlerThread("WiFi Manager Network Update Handler");
         handlerThread.start();
         Handler handler = new Handler(handlerThread.getLooper());
 

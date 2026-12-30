@@ -50,12 +50,12 @@ class CameraFinder(private val adapter: BluetoothAdapter) {
         try {
             scanner.startScan(listOf(filter), settings, callback)
             var waited = 0L
-            while (seen.isEmpty() && !failed) {
+            while (seen.isEmpty() && !failed && adapter.isEnabled) {
                 delay(STEP_MS)
                 waited += STEP_MS
                 if (waited == NOTHING_YET_MS) onNothingYet()
             }
-            if (failed) return null
+            if (failed || !adapter.isEnabled) return null
             delay(OTHERS_MS)
             return seen.values.toList()
         } finally {

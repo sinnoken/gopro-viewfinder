@@ -20,6 +20,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.antonkarpenko.ffmpegkit.FFmpegKit;
+import com.antonkarpenko.ffmpegkit.FFmpegSession;
 import com.google.android.exoplayer2.DefaultLoadControl;
 import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.MediaItem;
@@ -81,6 +82,9 @@ public class GoProStreamManager {
     private InetAddress inetAddress;
     private byte[] keepAliveData;
     private boolean _streamActive = false;
+    private volatile boolean stopped = false;
+    private volatile Call startCall;
+    private volatile FFmpegSession ffmpeg;
 
     public GoProStreamManager(Context context, StyledPlayerView playerView, GoProDevice device) {
         this(context, playerView, device, false, null);
@@ -230,11 +234,14 @@ public class GoProStreamManager {
     }
 
     private void startFFmpeg() {
-        String cmd = "-fflags nobuffer -flags low_delay -f:v mpegts -an " +
+        // Without the log level, FFmpegKit collects log lines for as long as the preview runs
+        String cmd = "-hide_banner -loglevel error -nostats -fflags nobuffer -flags low_delay -f:v mpegts -an " +
                 "-probesize 100000 -i udp://:8554" +
                 " -f mpegts -vcodec copy udp://localhost:8555?pkt_size=1316";
 
-        new Thread(() -> FFmpegKit.execute(cmd)).start();
+        ffmpeg = FFmpegKit.executeAsync(cmd, session -> {
+            if (!stopped) fail("FFmpeg ended: " + session.getReturnCode());
+        });
     }
 
     private void requestStream() {
@@ -242,9 +249,11 @@ public class GoProStreamManager {
 
         final Request startPreview = new Request.Builder().url(Objects.requireNonNull(HttpUrl.get(URI.create(device.startStream_query)))).build();
 
-        httpClient.newCall(startPreview).enqueue(new Callback() {
+        startCall = httpClient.newCall(startPreview);
+        startCall.enqueue(new Callback() {
             @Override
             public void onFailure(@NonNull Call call, @NonNull IOException e) {
+                if (stopped) return;
                 Log.e("requestStream", "failed");
 
                 fail("Stream request failed: " + e.getMessage());
@@ -252,6 +261,10 @@ public class GoProStreamManager {
 
             @Override
             public void onResponse(@NonNull Call call, @NonNull Response response) {
+                if (stopped) {
+                    response.close();
+                    return;
+                }
                 if (!response.isSuccessful()) {
                     Log.e("requestStream", "Request response = not success");
 
@@ -352,6 +365,11 @@ public class GoProStreamManager {
     }
 
     public void stopStream() {
+        stopped = true;
+        if (startCall != null) startCall.cancel();
+        // Only this stream: another screen may have started its own already
+        if (ffmpeg != null) FFmpegKit.cancel(ffmpeg.getSessionId());
+
         uiHandler.post(() -> {
             uiHandler.removeCallbacks(catchUp);
             if (player != null) {
@@ -368,8 +386,6 @@ public class GoProStreamManager {
             if (udpSocket != null) {
                 udpSocket.close();
             }
-
-            FFmpegKit.cancel();
 
             _streamActive = false;
             device.isPreviewStreaming = false;
