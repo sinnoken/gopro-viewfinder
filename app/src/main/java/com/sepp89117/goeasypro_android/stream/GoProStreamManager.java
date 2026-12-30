@@ -8,6 +8,7 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.Surface;
@@ -62,15 +63,14 @@ public class GoProStreamManager {
         void onFirstFrame();
 
         void onStreamError(String message);
-
-        /** The picture stands still because nothing arrives, or runs again. */
-        void onWaiting(boolean waiting);
     }
 
     private final Listener listener;
     private final boolean lowLatency;
-    /** Experiment: the player reads the camera's stream itself. Otherwise FFmpeg passes it on. */
+    /** The player reads the camera's stream itself. Otherwise FFmpeg passes it on. */
     private final boolean direct;
+    /** What asks the camera for the stream; another address can bring a stuck stream back. */
+    public String startUrl;
 
     private final Context context;
     private final StyledPlayerView playerView;
@@ -86,6 +86,11 @@ public class GoProStreamManager {
     private byte[] keepAliveData;
     private boolean _streamActive = false;
     private volatile boolean stopped = false;
+    /**
+     * When the last picture was drawn, on the clock of SystemClock.elapsedRealtime(), 0 before the first. The player's
+     * own state doesn't tell: with a stuck decoder it stands still and calls that playing.
+     */
+    public volatile long lastFrameAt = 0;
     private volatile Call startCall;
     private volatile FFmpegSession ffmpeg;
 
@@ -99,7 +104,8 @@ public class GoProStreamManager {
         this.context = context;
         this.playerView = playerView;
         this.device = device;
-        this.direct = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("direct_udp", false);
+        this.startUrl = device.startStream_query;
+        this.direct = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("direct_udp", true);
         this.httpClient = new OkHttpClient();
 
         device.isPreviewStreaming = false;
@@ -251,7 +257,7 @@ public class GoProStreamManager {
     private void requestStream() {
         device.setSetting(64, 4); // Set Secondary Stream Window Size to 480p
 
-        final Request startPreview = new Request.Builder().url(Objects.requireNonNull(HttpUrl.get(URI.create(device.startStream_query)))).build();
+        final Request startPreview = new Request.Builder().url(Objects.requireNonNull(HttpUrl.get(URI.create(startUrl)))).build();
 
         startCall = httpClient.newCall(startPreview);
         startCall.enqueue(new Callback() {
@@ -291,8 +297,10 @@ public class GoProStreamManager {
     }
 
     private void startPlayer() {
+        // What is stored before the picture starts stays as delay for as long as it runs
+        int start = !lowLatency ? 900 : direct ? 100 : 250;
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(lowLatency ? 400 : 1000, lowLatency ? 2000 : 5000, lowLatency ? 250 : 900, lowLatency ? 300 : 900)
+                .setBufferDurationsMs(lowLatency ? 400 : 1000, lowLatency ? 2000 : 5000, start, lowLatency ? start + 50 : start)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
 
@@ -301,8 +309,9 @@ public class GoProStreamManager {
                 .setLoadControl(loadControl)
                 .build();
 
+        DefaultDataSource.Factory source = new DefaultDataSource.Factory(context);
         ProgressiveMediaSource mediaSource =
-                new ProgressiveMediaSource.Factory(new DefaultDataSource.Factory(context))
+                (direct ? new ProgressiveMediaSource.Factory(source, PictureOnly.EXTRACTORS) : new ProgressiveMediaSource.Factory(source))
                         .createMediaSource(MediaItem.fromUri(Uri.parse(direct ? "udp://0.0.0.0:8554" : "udp://@localhost:8555")));
 
         if (listener != null) {
@@ -311,11 +320,6 @@ public class GoProStreamManager {
                 public void onVideoSizeChanged(@NonNull VideoSize size) {
                     if (size.width > 0 && size.height > 0)
                         listener.onVideoSize(size.width, size.height);
-                }
-
-                @Override
-                public void onPlaybackStateChanged(int state) {
-                    listener.onWaiting(state != Player.STATE_READY);
                 }
 
                 @Override
@@ -331,6 +335,7 @@ public class GoProStreamManager {
         }
         if (lowLatency) uiHandler.postDelayed(catchUp, 500);
 
+        player.setVideoFrameMetadataListener((presentationTimeUs, releaseTimeNs, format, mediaFormat) -> lastFrameAt = SystemClock.elapsedRealtime());
         playerView.setPlayer(player);
         player.setMediaSource(mediaSource);
         player.setPlayWhenReady(true);

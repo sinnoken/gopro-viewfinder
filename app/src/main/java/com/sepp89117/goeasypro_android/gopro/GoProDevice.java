@@ -209,6 +209,8 @@ public class GoProDevice {
     public GoMode mode;
 
     public int remainingBatteryPercent = 0;
+    /** The camera has told its battery level; 0 then means that it runs on USB without a battery. */
+    public boolean batteryKnown = false;
     public String remainingMemory;
     /** Recording time left on the card with the current settings, -1 while unknown. */
     public int remainingVideoSeconds = -1;
@@ -241,6 +243,10 @@ public class GoProDevice {
     public boolean isBusy = false;
     public boolean isRecording = false;
     public boolean isCharging = false;
+    /** False while the camera says that it gives no preview, e.g. a HERO10 during a recording. A HERO12 does give one. */
+    public volatile boolean previewAvailable = true;
+    private boolean encodingKnown = false;
+    private boolean encoding = false;
     public boolean isHot = false;
     public boolean isCold = false;
     private boolean freshPaired = false;
@@ -1145,6 +1151,21 @@ public class GoProDevice {
         return string.toString();
     }
 
+    private void setRecording(int seconds) {
+        recordingSeconds = seconds;
+
+        boolean wasRecording = isRecording;
+        isRecording = seconds != 0;
+
+        if (isRecording && !wasRecording) {
+            ShutterLog.logShutter(_context, displayName, "started");
+            // Without a word about encoding, missing progress is the only sign of the end
+            if (!encodingKnown) initShutterWatchdog();
+        } else if (!isRecording && wasRecording) {
+            ShutterLog.logShutter(_context, displayName, "stopped");
+        }
+    }
+
     private void handleStatusData(int statusID, ByteBuffer buffer) {
         switch (statusID) {
             case 2:
@@ -1159,21 +1180,20 @@ public class GoProDevice {
             case 8: // Is the camera busy?
                 isBusy = buffer.get(0) != 0;
                 break;
+            case 55: // Is the preview available with what the camera is doing now?
+                previewAvailable = buffer.get(0) != 0;
+                Log.i("GoProDevice", "Preview available: " + previewAvailable + ", recording: " + isRecording);
+                break;
+            case 10: // Is the camera encoding? Also true for the moment of a photo
+                encoding = buffer.get(0) != 0;
+                encodingKnown = true;
+                if (!encoding) setRecording(0);
+                break;
             case 13: // Video progress counter
                 lastVideoProgressReceived = new Date();
                 buffer.flip();
                 int videoProgress = buffer.getInt();
-                recordingSeconds = videoProgress;
-
-                boolean wasRecording = isRecording;
-                isRecording = videoProgress != 0;
-
-                if (isRecording && !wasRecording) {
-                    ShutterLog.logShutter(_context, displayName, "started");
-                    initShutterWatchdog();
-                } else if (!isRecording && wasRecording) {
-                    ShutterLog.logShutter(_context, displayName, "stopped");
-                }
+                setRecording(encodingKnown && !encoding ? 0 : videoProgress);
                 break;
             case 35: // Remaining video time in seconds as integer
                 buffer.flip();
@@ -1195,6 +1215,7 @@ public class GoProDevice {
                 break;
             case 70: // Internal battery percentage as percent
                 remainingBatteryPercent = buffer.get(0);
+                batteryKnown = true;
                 break;
             case 97: // Current Preset ID as integer
                 buffer.flip();
@@ -1358,6 +1379,13 @@ public class GoProDevice {
         wifiApState = -1;
         isHot = false;
         isCold = false;
+        previewAvailable = true;
+        encodingKnown = false;
+        // While the preview runs on over WiFi, the last word stands until Bluetooth is back
+        if (!isWifiConnected()) {
+            isRecording = false;
+            recordingSeconds = 0;
+        }
 
         notifyDataChanged();
 
@@ -2123,7 +2151,10 @@ public class GoProDevice {
 
         new Thread(() -> {
             try {
-                Thread.sleep(mustTurnOn ? 1500 : 500); // the access point needs a moment
+                // Android scans once when asked and then not again for a long time, so the access point
+                // must be up by then. The camera reports it as on a few seconds before it can be found.
+                for (int i = 0; mustTurnOn && wifiApState != 1 && i < 25; i++) Thread.sleep(200);
+                Thread.sleep(mustTurnOn ? 4000 : 500);
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }

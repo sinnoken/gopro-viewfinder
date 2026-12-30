@@ -21,7 +21,7 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 - On Auto, a GoPro doesn't tell which shutter speed or ISO it picked, so the app shows "Auto".
 - No Location switch needed from Android 12.
 
-**Status:** early version. Made for HERO9, HERO10 and HERO12 Black on Android 13; not yet tested on real devices.
+**Status:** early version. Made for HERO9, HERO10 and HERO12 Black. Tested with a HERO10 and a HERO12 on a Pixel 8a (Android 16); not yet with a HERO9.
 
 ## Use
 
@@ -29,7 +29,7 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 2. First time: allow "Nearby devices", put the camera in pairing mode and tap **Pair a camera**. Confirm once when Android asks about the camera's WiFi.
 3. After that: switch the camera on and open the app.
 
-HERO9 and HERO10 are expected to stop the preview while they record; the picture comes back afterwards. If the connection is unstable, set the camera's WiFi band to 2.4 GHz.
+A HERO12 shows the picture while it records. A HERO10 gives none during a recording (a HERO9 probably neither); it comes back afterwards, soonest when you start the recording in this app. If the connection is unstable, set the camera's WiFi band to 2.4 GHz.
 
 ## Several cameras from a browser
 

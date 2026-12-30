@@ -30,11 +30,11 @@
     <string name="quick_show_controls">顯示或隱藏按鈕</string>
     <string name="quick_searching">正在找開機中的相機</string>
     <string name="quick_searching_nothing">還沒找到相機，請把 GoPro 開機</string>
-    <string name="quick_recording_blind">● 錄影中。這台相機錄影時不提供畫面。</string>
+    <string name="quick_recording_blind">● 錄影中。相機目前不提供畫面。</string>
     <string name="quick_hot">相機過熱</string>
     <string name="quick_camera_battery">相機電量：百分之 %1$d</string>
-    <string name="quick_direct_title">原生直收預覽（實驗）</string>
-    <string name="quick_direct_desc">由 Android 直接接收畫面，不經 FFmpeg，延遲應該更低。如果沒有畫面，請關閉。</string>
+    <string name="quick_direct_title">原生直收預覽</string>
+    <string name="quick_direct_desc">由 Android 直接接收畫面，不經 FFmpeg，延遲較低。如果沒有畫面，請關閉。</string>
     <string name="quick_label_battery">電量</string>
     <string name="quick_label_shutter">快門</string>
     <string name="quick_label_iso">ISO</string>

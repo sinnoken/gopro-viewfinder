@@ -2,8 +2,8 @@ package com.sepp89117.goeasypro_android.stream;
 
 /** Decides how fast the live preview plays, so that delay doesn't build up. */
 public final class LiveCatchUp {
-    static final long START_MS = 900;
-    static final long STOP_MS = 450;
+    static final long START_MS = 500;
+    static final long STOP_MS = 200;
     static final float FAST = 1.15f;
 
     private LiveCatchUp() {

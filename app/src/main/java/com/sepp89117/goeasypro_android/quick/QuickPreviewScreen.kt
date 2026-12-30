@@ -54,14 +54,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -85,6 +89,7 @@ data class PreviewInfo(
     val live: Boolean,
     val recording: Boolean,
     val bluetooth: Boolean,
+    /** In percent, -1 while unknown, 0 when the camera runs on USB without a battery. */
     val battery: Int,
     /** Recording time left on the card, -1 while unknown. */
     val minutesLeft: Int,
@@ -95,8 +100,9 @@ data class PreviewInfo(
     val hot: Boolean = false,
     val recordingSeconds: Int = 0,
     val readout: Readout = Readout(),
+    val charging: Boolean = false,
 ) {
-    val lowBattery get() = battery in 1..20
+    val lowBattery get() = battery in 1..20 && !charging
     val cardAlmostFull get() = minutesLeft in 0..9
 }
 
@@ -117,9 +123,8 @@ class PreviewActions(
 private val Accent = Color(0xFF4FC3F7)
 private val RecordRed = Color(0xFFD32F2F)
 private val Scrim = Color(0x99000000)
-private val StripBack = Color(0xE6000000) // the guide lines must not run through the values
 private val Warning = Color(0xFFFF8A80)
-private val Dim = Color(0xFFB0BEC5)
+private val Dim = Color(0xFFCFD8DC)
 
 @Composable
 fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewActions) {
@@ -167,9 +172,7 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                     key(state.view) { AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize()) }
                 }
                 is QuickState.RecordingBlind -> {
-                    Message(R.string.quick_recording_blind, state.camera) { if (info.hot) HotWarning() }
-                    TopStrip(info, Modifier.align(Alignment.TopCenter))
-                    Shutter(true, info.bluetooth, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
+                    PreviewLayout(state.camera, info.copy(live = false, recording = true), actions) { Message(R.string.quick_recording_blind) {} }
                 }
                 is QuickState.Failed -> Message(state.message, state.detail) {
                     BigButton(R.string.quick_retry, actions.retry)
@@ -201,9 +204,11 @@ internal fun PreviewLayout(
         val wide = maxWidth > maxHeight
 
         // Same shape as the video, so the guide lines sit on the picture and not on the black bars
-        Box(Modifier.align(Alignment.Center).aspectRatio(info.aspect)) {
+        var pictureTop by remember { mutableFloatStateOf(0f) }
+        var stripBottom by remember { mutableFloatStateOf(0f) }
+        Box(Modifier.align(Alignment.Center).aspectRatio(info.aspect).onGloballyPositioned { pictureTop = it.boundsInRoot().top }) {
             picture()
-            if (info.live) Guides(info.lines, level.floatValue, handles = controls)
+            if (info.live) Guides(info.lines, level.floatValue, handles = controls, top = if (controls) stripBottom - pictureTop else 0f)
         }
 
         val label = stringResource(R.string.quick_show_controls)
@@ -219,12 +224,12 @@ internal fun PreviewLayout(
         )
 
         Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (controls) TopStrip(info, Modifier) else Essentials(info)
+            if (controls) TopStrip(info, Modifier.onGloballyPositioned { stripBottom = it.boundsInRoot().bottom }) else Essentials(info)
             if (info.hot) Box(Modifier.padding(top = 8.dp)) { HotWarning() }
         }
 
         val shutter = @Composable {
-            if (info.live) Shutter(info.recording, info.bluetooth, actions.shutter, Modifier) else Spacer(Modifier.size(64.dp))
+            if (info.live || info.recording) Shutter(info.recording, info.bluetooth, actions.shutter, Modifier) else Spacer(Modifier.size(64.dp))
         }
         val before = @Composable {
             if (controls) {
@@ -281,8 +286,13 @@ private fun Modifier.topInsets() = windowInsetsPadding(WindowInsets.safeDrawing.
 private fun TopStrip(info: PreviewInfo, modifier: Modifier) {
     val values = info.readout
     val left = @Composable { cell: Modifier ->
-        val battery = stringResource(R.string.quick_camera_battery, info.battery)
-        Value(R.string.quick_label_battery, if (info.battery > 0) "${info.battery}%" else null, cell, if (info.lowBattery) Warning else Color.White, battery)
+        val battery = when {
+            info.battery < 0 -> null
+            info.battery == 0 -> "USB"
+            info.charging -> "${info.battery}% ⚡\uFE0E" // the plain sign, not the coloured emoji
+            else -> "${info.battery}%"
+        }
+        Value(R.string.quick_label_battery, battery, cell, if (info.lowBattery) Warning else Color.White)
         Value(R.string.quick_label_shutter, values.shutter, cell)
         Value(R.string.quick_label_iso, values.iso, cell)
         Value(R.string.quick_label_ev, values.ev, cell)
@@ -293,7 +303,7 @@ private fun TopStrip(info: PreviewInfo, modifier: Modifier) {
         Value(R.string.quick_label_resolution, values.resolution, cell)
         Value(R.string.quick_label_white_balance, values.whiteBalance, cell)
     }
-    BoxWithConstraints(modifier.fillMaxWidth().background(StripBack).topInsets().alpha(if (info.bluetooth) 1f else 0.5f)) {
+    BoxWithConstraints(modifier.fillMaxWidth().background(Scrim).topInsets().alpha(if (info.bluetooth) 1f else 0.5f)) {
         if (maxWidth > 560.dp) {
             Row(Modifier.fillMaxWidth().height(STRIP), verticalAlignment = Alignment.CenterVertically) {
                 left(Modifier.weight(1f))
@@ -311,10 +321,10 @@ private fun TopStrip(info: PreviewInfo, modifier: Modifier) {
 }
 
 @Composable
-private fun Value(label: Int, value: String?, modifier: Modifier, color: Color = Color.White, spoken: String? = null) {
+private fun Value(label: Int, value: String?, modifier: Modifier, color: Color = Color.White) {
     val name = stringResource(label)
     Column(
-        modifier.clearAndSetSemantics { contentDescription = if (value == null) name else spoken ?: "$name $value" },
+        modifier.clearAndSetSemantics { contentDescription = if (value == null) name else "$name $value" },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Line(14.sp) { Text(name, color = Dim, fontSize = 10.sp, maxLines = 1) }
@@ -456,9 +466,10 @@ enum class GuideLines(val grid: Boolean, val center: Boolean) {
     fun next() = entries[(ordinal + 1) % entries.size]
 }
 
+/** The lines end below [top], so that they don't run through the values there. */
 @Composable
-private fun Guides(lines: GuideLines, level: Float, handles: Boolean) {
-    Canvas(Modifier.fillMaxSize()) {
+private fun Guides(lines: GuideLines, level: Float, handles: Boolean, top: Float) {
+    Canvas(Modifier.fillMaxSize().drawWithContent { clipRect(top = top.coerceIn(0f, size.height)) { this@drawWithContent.drawContent() } }) {
         if (lines.grid) {
             for (i in 1..2) {
                 guide(Offset(size.width * i / 3, 0f), Offset(size.width * i / 3, size.height), Color.White)

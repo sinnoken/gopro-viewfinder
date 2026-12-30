@@ -24,7 +24,7 @@
             app:summary="@string/str_ui_scale_desc" />
 
         <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="direct_udp"
             android:title="@string/quick_direct_title"
             app:summary="@string/quick_direct_desc" />
