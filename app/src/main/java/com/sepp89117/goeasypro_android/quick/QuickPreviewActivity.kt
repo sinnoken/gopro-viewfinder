@@ -75,6 +75,7 @@ class QuickPreviewActivity : AppCompatActivity() {
     private var live by mutableStateOf(false)
     private var recording by mutableStateOf(false)
     private var bluetooth by mutableStateOf(true)
+    private var hot by mutableStateOf(false)
     private var battery by mutableIntStateOf(0)
     private var minutesLeft by mutableIntStateOf(-1)
     private var aspect by mutableFloatStateOf(16f / 9f)
@@ -102,7 +103,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         setContent {
             QuickPreviewScreen(
                 state = state,
-                info = PreviewInfo(live, recording, bluetooth, battery, minutesLeft, aspect, lines, cameraCount > 1),
+                info = PreviewInfo(live, recording, bluetooth, battery, minutesLeft, aspect, lines, cameraCount > 1, hot),
                 actions = PreviewActions(
                     choose = { selected = it.btMacAddress },
                     chooseAgain = { selected = null; askAgain = true; attempt++ },
@@ -291,6 +292,7 @@ class QuickPreviewActivity : AppCompatActivity() {
     private suspend fun previewUntilLost(device: GoProDevice) {
         app.setFocusedDevice(device)
         current = device
+        hot = false
         try {
             connectBluetooth(device)
             connectWifi(device)
@@ -390,6 +392,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         battery = device.remainingBatteryPercent
         minutesLeft = device.remainingVideoSeconds.let { if (it < 0) -1 else it / 60 }
         bluetooth = device.btConnectionStage == GoProDevice.BT_CONNECTED
+        if (bluetooth) hot = device.isHot // without Bluetooth the last word stands
         val now = SystemClock.elapsedRealtime()
         if (device.btConnectionStage == GoProDevice.BT_NOT_CONNECTED && now - lastReconnect > 5_000) {
             lastReconnect = now

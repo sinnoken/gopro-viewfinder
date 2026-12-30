@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,6 +79,8 @@ data class PreviewInfo(
     val aspect: Float,
     val lines: GuideLines,
     val severalCameras: Boolean,
+    /** The camera itself says that it is overheating. It gives no temperature. */
+    val hot: Boolean = false,
 )
 
 class PreviewActions(
@@ -144,7 +147,7 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                     key(state.view) { AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize()) }
                 }
                 is QuickState.RecordingBlind -> {
-                    Message(R.string.quick_recording_blind, state.camera) {}
+                    Message(R.string.quick_recording_blind, state.camera) { if (info.hot) HotWarning() }
                     Shutter(true, info.bluetooth, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
                 }
                 is QuickState.Failed -> Message(state.message, state.detail) {
@@ -204,7 +207,7 @@ internal fun PreviewLayout(
         val cardAlmostFull = info.minutesLeft in 0..9
         val showTime = info.minutesLeft >= 0 && (controls || cardAlmostFull)
         val status = listOfNotNull("● REC".takeIf { info.recording }, camera.takeIf { controls })
-        if (status.isNotEmpty() || showBattery || showTime) {
+        if (status.isNotEmpty() || showBattery || showTime || info.hot) {
             val color = if (info.recording || lowBattery || cardAlmostFull) Color(0xFFFF8A80) else Color.White
             Row(
                 Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp)
@@ -212,6 +215,7 @@ internal fun PreviewLayout(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (info.hot) HotWarning()
                 status.forEach { Text(it, color = color) }
                 if (showBattery) CameraBattery(info.battery, color)
                 if (showTime) {
@@ -244,6 +248,17 @@ internal fun PreviewLayout(
             Shutter(info.recording, info.bluetooth, actions.shutter, place)
         }
     }
+}
+
+/** Always visible while it lasts: the camera may stop recording at any moment. */
+@Composable
+private fun HotWarning() {
+    Text(
+        stringResource(R.string.quick_hot),
+        color = Color.White,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.background(RecordRed, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+    )
 }
 
 /** The camera's battery, not the phone's. */

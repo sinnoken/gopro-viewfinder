@@ -107,6 +107,12 @@ abstract class ScreenshotTest(private val lang: String) {
         save("recording_portrait")
     }
 
+    @Test @Config(qualifiers = "+$LANDSCAPE")
+    fun hot() {
+        show { PreviewLayout("HERO12 Black", info.copy(recording = true, hot = true), actions) { Scene() } }
+        save("hot")
+    }
+
     @Test @Config(qualifiers = "+$PORTRAIT")
     fun choose() {
         val cameras = listOf(camera("GoPro HERO12", "00:11:22:33:44:01"), camera("GoPro HERO10", "00:11:22:33:44:02"))

@@ -31,6 +31,7 @@
     <string name="quick_searching">Looking for a camera that is on</string>
     <string name="quick_searching_nothing">No camera found yet. Switch your GoPro on.</string>
     <string name="quick_recording_blind">● Recording. This camera shows no picture while it records.</string>
+    <string name="quick_hot">Camera overheating</string>
     <string name="quick_camera_battery">Camera battery: %1$d percent</string>
     <string name="quick_time_left_hours">%1$d h %2$d min left</string>
     <string name="quick_time_left_minutes">%1$d min left</string>
