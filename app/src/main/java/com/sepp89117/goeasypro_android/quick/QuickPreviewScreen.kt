@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -179,18 +181,19 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
         )
 
         val lowBattery = info.battery in 1..20
-        val status = listOfNotNull(
-            "● REC".takeIf { info.recording },
-            camera.takeIf { controls },
-            "${info.battery}%".takeIf { info.battery > 0 && (controls || lowBattery) },
-        )
-        if (status.isNotEmpty()) {
-            Text(
-                text = status.joinToString("   "),
-                color = if (info.recording || lowBattery) Color(0xFFFF8A80) else Color.White,
-                modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp)
+        val showBattery = info.battery > 0 && (controls || lowBattery)
+        val status = listOfNotNull("● REC".takeIf { info.recording }, camera.takeIf { controls })
+        if (status.isNotEmpty() || showBattery) {
+            val color = if (info.recording || lowBattery) Color(0xFFFF8A80) else Color.White
+            Row(
+                Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp)
                     .background(Scrim, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                status.forEach { Text(it, color = color) }
+                if (showBattery) CameraBattery(info.battery, color)
+            }
         }
 
         if (controls) {
@@ -210,6 +213,27 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
             else Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp)
             Shutter(info.recording, info.bluetooth, actions.shutter, place)
         }
+    }
+}
+
+/** The camera's battery, not the phone's. */
+@Composable
+private fun CameraBattery(percent: Int, color: Color) {
+    val label = stringResource(R.string.quick_camera_battery, percent)
+    Row(
+        Modifier.clearAndSetSemantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(width = 24.dp, height = 12.dp)) {
+            val line = 1.5.dp.toPx()
+            val body = Size(size.width - 3.dp.toPx(), size.height)
+            drawRoundRect(color, Offset(line / 2, line / 2), Size(body.width - line, body.height - line), CornerRadius(2.dp.toPx()), style = Stroke(line))
+            drawRect(color, Offset(body.width, size.height * 0.3f), Size(2.dp.toPx(), size.height * 0.4f))
+            val gap = line * 2
+            drawRect(color, Offset(gap, gap), Size((body.width - 2 * gap) * percent.coerceIn(0, 100) / 100f, body.height - 2 * gap))
+        }
+        Text("$percent%", color = color)
     }
 }
 
