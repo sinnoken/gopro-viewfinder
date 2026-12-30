@@ -12,6 +12,8 @@ export interface SingleResult {
   readonly at: number;
 }
 
+const isStop = (action: Action): boolean => action.kind === 'shutter' && !action.on;
+
 /**
  * The one place UI state lives. Components read these fields and call these
  * methods; all camera logic stays in fleet/ and camera/.
@@ -38,6 +40,12 @@ export class App {
   /** Ticks twice a second for elapsed-time and retry countdown displays. */
   now = $state(Date.now());
 
+  /** Bumped per command, so that one overtaken by a stop does not clear the stop's busy state. */
+  #groupToken = 0;
+  #cameraToken: Record<string, number> = {};
+
+  /** Some camera could still be recording, connected or not. */
+  canStop = $derived(this.cameras.some((c) => c.snapshot.stoppable));
   readyCount = $derived(this.cameras.filter((c) => c.snapshot.phase === 'ready').length);
 
   constructor() {
@@ -103,29 +111,41 @@ export class App {
   }
 
   async runAll(action: Action): Promise<void> {
-    if (this.groupBusy) return;
-    this.groupBusy = actionKey(action);
+    const key = actionKey(action);
+    // A stop never waits for another command; a second stop adds nothing to one already running.
+    if (this.groupBusy && (!isStop(action) || this.groupBusy === key)) return;
+    const token = ++this.#groupToken;
+    this.groupBusy = key;
     try {
       await this.#fleet.runAll(action);
     } finally {
-      this.groupBusy = null;
+      if (token === this.#groupToken) this.groupBusy = null;
     }
   }
 
   async run(id: string, action: Action): Promise<void> {
-    if (this.cameraBusy[id]) return;
     const key = actionKey(action);
+    const busy = this.cameraBusy[id];
+    if (busy && (!isStop(action) || busy === key)) return;
+    const token = (this.#cameraToken[id] ?? 0) + 1;
+    this.#cameraToken[id] = token;
     this.cameraBusy = { ...this.cameraBusy, [id]: key };
     try {
       const result = await this.#fleet.run(id, action);
-      this.lastSingle = { ...this.lastSingle, [id]: { actionKey: key, result, at: Date.now() } };
+      if (token === this.#cameraToken[id]) {
+        this.lastSingle = { ...this.lastSingle, [id]: { actionKey: key, result, at: Date.now() } };
+      }
     } finally {
-      const { [id]: _done, ...rest } = this.cameraBusy;
-      this.cameraBusy = rest;
+      if (token === this.#cameraToken[id]) {
+        const { [id]: _done, ...rest } = this.cameraBusy;
+        this.cameraBusy = rest;
+      }
     }
   }
 
   retry = (id: string): void => void this.#fleet.retry(id);
+  stopRetrying = (id: string): void => this.#fleet.stopRetrying(id);
+  cancelStop = (id: string): void => this.#fleet.cancelStop(id);
   remove = (id: string): void => this.#fleet.remove(id);
   rename = (id: string, name: string): void => this.#fleet.rename(id, name);
   clearLog = (): void => this.#fleet.clearLog();

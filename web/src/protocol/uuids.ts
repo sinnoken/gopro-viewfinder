@@ -12,14 +12,20 @@ export const SERVICE_CAMERA_MANAGEMENT = gp('0090');
 export const SERVICE_DEVICE_INFORMATION = 0x180a;
 export const SERVICE_BATTERY = 0x180f;
 
-/** A logical request/response pair on the Control & Query service. */
-export type Channel = 'command' | 'settings' | 'query';
-export const CHANNELS: readonly Channel[] = ['command', 'settings', 'query'];
+/**
+ * A logical request/response pair. The first three are on the Control & Query
+ * service and required; 'management' is on the Camera Management service,
+ * which not every model has.
+ */
+export type Channel = 'command' | 'settings' | 'query' | 'management';
+export const REQUIRED_CHANNELS: readonly Channel[] = ['command', 'settings', 'query'];
+export const CHANNELS: readonly Channel[] = [...REQUIRED_CHANNELS, 'management'];
 
 export const CHARACTERISTICS: Readonly<Record<Channel, { write: string; notify: string }>> = {
   command: { write: gp('0072'), notify: gp('0073') },
   settings: { write: gp('0074'), notify: gp('0075') },
   query: { write: gp('0076'), notify: gp('0077') },
+  management: { write: gp('0091'), notify: gp('0092') },
 };
 
 /**

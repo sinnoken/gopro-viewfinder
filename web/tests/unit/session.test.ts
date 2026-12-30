@@ -13,7 +13,7 @@ describe('initialisation', () => {
     expect(s.phase).toBe('ready');
     expect(s.model).toMatchObject({ modelId: 62, modelName: 'HERO12 Black' });
     expect(s.status).toMatchObject({ batteryPercent: 86, presetId: 2, encoding: false, charging: false });
-    expect(sent(camera).slice(0, 2)).toEqual(['command:3c', 'query:53 02 06 08 0a 0d 23 2d 36 45 46 55 61']);
+    expect(sent(camera).slice(0, 3)).toEqual(['management:03 01 08 00 12 08 4d 75 6c 74 69 63 61 6d', 'command:3c', 'query:53 02 06 08 0a 0d 23 2d 36 45 46 55 61']);
     expect(events).toContainEqual({ type: 'connected', model: 'HERO12 Black' });
   });
 
@@ -132,15 +132,15 @@ describe('commands', () => {
     const { session, camera } = await ready({ modelId: 40 });
     camera.received.length = 0;
     const all = Promise.all([
-      session.run({ kind: 'preset', id: 10001 }),
+      session.run({ kind: 'preset', id: 0x00010001 }),
       session.run({ kind: 'presetGroup', id: 1002 }),
       session.run({ kind: 'wifi', on: true }),
       session.run({ kind: 'locate', on: true }),
     ]);
     await vi.advanceTimersByTimeAsync(2_000);
     expect((await all).map((r) => r.outcome)).toEqual(['ok', 'ok', 'ok', 'ok']);
-    expect(sent(camera)).toEqual(['command:40 04 00 00 27 11', 'command:3e 02 03 ea', 'command:17 01 01', 'command:16 01 01']);
-    expect(session.snapshot.status).toMatchObject({ apOn: true, locating: true, presetId: 20001 });
+    expect(sent(camera)).toEqual(['command:40 04 00 01 00 01', 'command:3e 02 03 ea', 'command:17 01 01', 'command:16 01 01']);
+    expect(session.snapshot.status).toMatchObject({ apOn: true, locating: true, presetId: 131073 });
   });
 });
 
@@ -182,7 +182,7 @@ describe('recording state', () => {
 describe('interleaved notifications', () => {
   it('keeps a command reply intact while a long status push arrives on another characteristic', async () => {
     const { session, camera } = await ready({ modelId: 40 });
-    const statusPush = Uint8Array.of(0x93, 0, 70, 1, 33, 54, 8, 0, 0, 0, 0, 0, 0x98, 0x96, 0x80, 13, 4, 0, 0, 0, 0, 97, 4, 0, 0, 0x27, 0x10, 10, 1, 0);
+    const statusPush = Uint8Array.of(0x93, 0, 70, 1, 33, 54, 8, 0, 0, 0, 0, 0, 0x98, 0x96, 0x80, 13, 4, 0, 0, 0, 0, 97, 4, 0, 1, 0, 0, 10, 1, 0);
     const [q1, q2] = fragment(statusPush);
     const pending = session.run({ kind: 'wifi', on: true });
     await vi.advanceTimersByTimeAsync(1);
@@ -190,7 +190,7 @@ describe('interleaved notifications', () => {
     camera.emitRaw('command', Uint8Array.of(0x02, 0x17, 0x00)); // the command reply lands mid-push
     camera.emitRaw('query', q2!);
     expect(await pending).toMatchObject({ outcome: 'ok' });
-    expect(session.snapshot.status).toMatchObject({ batteryPercent: 33, remainingKb: 10_000_000, presetId: 10000 });
+    expect(session.snapshot.status).toMatchObject({ batteryPercent: 33, remainingKb: 10_000_000, presetId: 65536 });
   });
 
   it('logs a protocol error for garbage instead of throwing', async () => {

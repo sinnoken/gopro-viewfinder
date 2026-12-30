@@ -187,7 +187,7 @@ describe('5. a camera that stays silent on one request', () => {
   it('still fails when nothing at all answers', async () => {
     const { session, events } = rig({ mute: true });
     void session.start();
-    await vi.advanceTimersByTimeAsync(TIMING.initMs * 3 + 1_000);
+    await vi.advanceTimersByTimeAsync(TIMING.pairingMs + TIMING.initMs * 3 + 500);
     expect(session.snapshot.phase).toBe('reconnecting');
     expect(session.snapshot.lastError).toBe('init-failed');
     expect(events.some((e) => e.type === 'connected')).toBe(false);

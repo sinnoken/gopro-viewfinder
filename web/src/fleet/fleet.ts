@@ -64,6 +64,8 @@ export class Fleet {
   #log: LogEntry[] = [];
   #seq = 0;
   #lastGroup: GroupResult | null = null;
+  #groupSeq = 0;
+  #lastGroupSeq = 0;
 
   constructor(options: FleetOptions) {
     this.#transport = options.transport;
@@ -147,6 +149,19 @@ export class Fleet {
     for (const member of this.#members.values()) member.session.resume();
   }
 
+  /** End automatic reconnecting for one camera until it is retried by hand. */
+  stopRetrying(id: string): void {
+    this.#members.get(id)?.session.stopRetrying();
+  }
+
+  /** Withdraw a stop that is waiting for a camera to come back. */
+  cancelStop(id: string): void {
+    const member = this.#members.get(id);
+    if (!member?.snapshot.stopPending) return;
+    member.session.cancelStop();
+    this.#write('info', 'log.stopCancelled', {}, member);
+  }
+
   /** Run on one camera, by id. An unknown id resolves as 'offline' rather than hitting another camera. */
   async run(id: string, action: Action): Promise<CommandResult> {
     const member = this.#members.get(id);
@@ -164,6 +179,7 @@ export class Fleet {
    */
   async runAll(action: Action): Promise<GroupResult> {
     const at = this.#now();
+    const seq = ++this.#groupSeq;
     const members = [...this.#members.values()];
     const ackTimes: number[] = [];
     const results = await Promise.all(
@@ -182,7 +198,11 @@ export class Fleet {
       total: results.length,
       ackSpreadMs: ackTimes.length > 1 ? Math.max(...ackTimes) - Math.min(...ackTimes) : null,
     };
-    this.#lastGroup = group;
+    // A stop may overtake a running group command: never show the older result over the newer one.
+    if (seq > this.#lastGroupSeq) {
+      this.#lastGroupSeq = seq;
+      this.#lastGroup = group;
+    }
     this.#onChange();
     return group;
   }
@@ -260,12 +280,17 @@ export class Fleet {
         return this.#write('warn', 'log.protocolError', { reason: event.reason }, member);
       case 'unresponsive':
         return this.#write('error', 'log.unresponsive', {}, member);
+      case 'retry-stopped':
+        return this.#write('info', 'log.retryStopped', {}, member);
+      case 'owed-stop':
+        return this.#write(event.ok ? 'info' : 'error', event.ok ? 'log.owedStopOk' : 'log.owedStopFailed', {}, member);
     }
   }
 
   #logResult(member: Member, action: Action, result: CommandResult): void {
     const params = { action: actionKey(action), ms: result.elapsedMs, code: result.code ?? 0 };
     if (result.outcome === 'ok') this.#write('info', 'log.cmdOk', params, member);
+    else if (result.outcome === 'queued' || result.outcome === 'cancelled') this.#write('warn', `log.cmd.${result.outcome}`, params, member);
     else this.#write('error', `log.cmd.${result.outcome}`, params, member);
   }
 

@@ -60,7 +60,7 @@ export function installFakeBluetooth(): void {
   const control = { blocked: false };
   const server = {
     getPrimaryService: async (service: number | string) => {
-      if (service !== 0xfea6) throw new DOMException('no such service', 'NotFoundError');
+      if (service !== 0xfea6 && service !== base('0090')) throw new DOMException('no such service', 'NotFoundError');
       return {
         getCharacteristic: async (uuid: string) => {
           record.characteristics.push(uuid);

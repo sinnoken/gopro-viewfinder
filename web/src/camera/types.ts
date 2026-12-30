@@ -17,7 +17,14 @@ export interface CameraSnapshot {
   readonly phase: Phase;
   readonly model: HardwareInfo | null;
   readonly status: Readonly<StatusPatch>;
+  /** The camera's last word. While it is not connected this is the state before the link dropped. */
   readonly recording: boolean;
+  /** Not connected, and it was recording (or had just been told to) when last heard from. */
+  readonly mayStillRecord: boolean;
+  /** The operator asked for a stop that no camera answer has confirmed. Sent again after a reconnect. */
+  readonly stopPending: boolean;
+  /** Whether a stop makes sense now: connected, or possibly recording out of reach. */
+  readonly stoppable: boolean;
   /** Epoch ms the current recording started, derived from the camera's duration. */
   readonly recordingSince: number | null;
   /** False when the camera rejected the active-preset status (e.g. HERO5). */
@@ -59,6 +66,10 @@ export type Outcome =
   | 'timeout'
   /** Camera not connected when the command was issued, or the link dropped mid-command. */
   | 'offline'
+  /** A stop for a camera that is out of reach: it will be sent when the camera is back. */
+  | 'queued'
+  /** Overtaken by a stop before it was sent or answered. */
+  | 'cancelled'
   /** The write itself failed. */
   | 'error';
 
@@ -90,4 +101,7 @@ export type SessionEvent =
   | { type: 'preset-status-unsupported' }
   | { type: 'push-unavailable' }
   | { type: 'protocol-error'; reason: string }
-  | { type: 'unresponsive' };
+  | { type: 'unresponsive' }
+  | { type: 'retry-stopped' }
+  /** Outcome of a stop that was owed from before a reconnect. */
+  | { type: 'owed-stop'; ok: boolean };

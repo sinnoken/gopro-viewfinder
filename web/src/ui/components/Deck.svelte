@@ -53,7 +53,7 @@
       <span class="ring" aria-hidden="true"></span>
       <span>{t('deck.record')}</span>
     </button>
-    <button class="stop" type="button" disabled={idle || busy} onclick={() => app.runAll({ kind: 'shutter', on: false })} data-testid="stop-all">
+    <button class="stop" type="button" disabled={!app.canStop} onclick={() => app.runAll({ kind: 'shutter', on: false })} data-testid="stop-all">
       <span class="square" aria-hidden="true"></span>
       <span>{t('deck.stop')}</span>
     </button>

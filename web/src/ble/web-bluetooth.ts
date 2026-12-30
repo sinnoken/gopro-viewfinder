@@ -1,7 +1,7 @@
 /// <reference types="web-bluetooth" />
 import {
-  CHANNELS,
   CHARACTERISTICS,
+  REQUIRED_CHANNELS,
   SERVICE_BATTERY,
   SERVICE_CAMERA_MANAGEMENT,
   SERVICE_CONTROL_QUERY,
@@ -137,10 +137,10 @@ export class WebBluetoothDevice implements DeviceHandle {
         const service = await abortable(server.getPrimaryService(SERVICE_CONTROL_QUERY), signal);
         const writers = new Map<Channel, BluetoothRemoteGATTCharacteristic>();
 
-        for (const channel of CHANNELS) {
+        const open = async (from: BluetoothRemoteGATTService, channel: Channel): Promise<void> => {
           const uuids = CHARACTERISTICS[channel];
-          writers.set(channel, await abortable(service.getCharacteristic(uuids.write), signal));
-          const notify = await abortable(service.getCharacteristic(uuids.notify), signal);
+          const writer = await abortable(from.getCharacteristic(uuids.write), signal);
+          const notify = await abortable(from.getCharacteristic(uuids.notify), signal);
           const onValue = (): void => {
             const view = notify.value;
             if (!view) return;
@@ -152,6 +152,14 @@ export class WebBluetoothDevice implements DeviceHandle {
           // The first subscription is where an unpaired camera triggers the OS pairing
           // prompt, so this can legitimately take as long as the user takes.
           await abortable(notify.startNotifications(), signal);
+          writers.set(channel, writer);
+        };
+        for (const channel of REQUIRED_CHANNELS) await open(service, channel);
+        try {
+          await open(await abortable(server.getPrimaryService(SERVICE_CAMERA_MANAGEMENT), signal), 'management');
+        } catch (error) {
+          // Optional: older models lack the service. A dead link or an abort is still fatal.
+          if (signal.aborted || !gatt.connected) throw error;
         }
 
         const onGattDisconnect = (): void => {
@@ -165,9 +173,11 @@ export class WebBluetoothDevice implements DeviceHandle {
         cleanup.push(() => device.removeEventListener('gattserverdisconnected', onGattDisconnect));
 
         return {
+          supports: (channel) => writers.has(channel),
           async write(channel, packet) {
             if (closed) throw new Error('link closed');
-            const characteristic = writers.get(channel)!;
+            const characteristic = writers.get(channel);
+            if (!characteristic) throw new Error(`no ${channel} channel on this camera`);
             const data = packet.slice(); // own ArrayBuffer, not a view
             if (typeof characteristic.writeValueWithResponse === 'function' && characteristic.properties.write) {
               await characteristic.writeValueWithResponse(data);

@@ -139,14 +139,28 @@
           <Icon name="retry" size={18} />{snap.phase === 'sleeping' ? t('cam.wake') : t('cam.retry')}
         </button>
       {/if}
+      {#if snap.phase === 'reconnecting' || snap.phase === 'connecting'}
+        <button class="btn" type="button" onclick={() => app.stopRetrying(entry.id)}>
+          <Icon name="close" size={18} />{t('cam.stopRetry')}
+        </button>
+      {/if}
+      {#if snap.mayStillRecord || snap.stopPending}
+        <div class="risk" data-testid="may-record">
+          <p><Icon name="warn" size={18} /><span>{t(snap.mayStillRecord ? 'cam.mayRecord' : 'cam.recordUnknown')}{#if snap.stopPending}{t('cam.stopPending')}{/if}</span></p>
+          {#if snap.stopPending}
+            <button class="btn" type="button" onclick={() => app.cancelStop(entry.id)}>{t('cam.stopCancel')}</button>
+          {/if}
+        </div>
+      {/if}
       {#if snap.lastFailure && snap.phase !== 'sleeping'}
         <p class="help" data-testid="help">{t(`help.${snap.lastFailure.reason}`)}</p>
       {/if}
     </div>
   {/if}
 
-  {#if low || status.hot || status.cold || (online && (status.apOn || status.locating)) || showLast || busyKey}
+  {#if (online && snap.stopPending) || low || status.hot || status.cold || (online && (status.apOn || status.locating)) || showLast || busyKey}
     <ul class="flags">
+      {#if online && snap.stopPending}<li class="flag warn"><Icon name="warn" size={16} />{t('cam.stopUnconfirmed')}</li>{/if}
       {#if low}<li class="flag warn"><Icon name="warn" size={16} />{t('cam.batteryLow', { percent: status.batteryPercent ?? 0 })}</li>{/if}
       {#if status.hot}<li class="flag warn"><Icon name="hot" size={16} />{t('cam.hot')}</li>{/if}
       {#if status.cold}<li class="flag warn"><Icon name="cold" size={16} />{t('cam.cold')}</li>{/if}
@@ -173,7 +187,7 @@
         <button class="rec-btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'shutter', on: true })}>
           <span class="glyph ring" aria-hidden="true"></span>{t('cam.record')}
         </button>
-        <button class="stop-btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'shutter', on: false })}>
+        <button class="stop-btn" type="button" disabled={!snap.stoppable} onclick={() => run({ kind: 'shutter', on: false })}>
           <span class="glyph square" aria-hidden="true"></span>{t('cam.stop')}
         </button>
       </div>
@@ -407,6 +421,17 @@
     gap: var(--s-2);
   }
 
+  .risk {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    padding: var(--s-2) var(--s-3);
+    border: 2px solid var(--rec);
+    border-radius: 6px;
+  }
   .offline .help {
     flex-basis: 100%;
     font-weight: 400;

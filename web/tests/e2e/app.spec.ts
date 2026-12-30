@@ -96,6 +96,59 @@ test.describe('demo with simulated cameras', () => {
     await expect(page.getByTestId('fleet-count')).toHaveText('4/4 台已連線');
   });
 
+  test('stop all works while another group command is still waiting for an answer', async ({ page }) => {
+    await openDemo(page, '&scenario=faults'); // D never answers the shutter
+    await waitReady(page, 4);
+    await page.getByTestId('record-all').click();
+    await expect(page.getByTestId('record-all')).toBeDisabled();
+    await expect(page.getByTestId('stop-all')).toBeEnabled();
+    await expect(strip(page, 'A').getByTestId('state')).toContainText(/\d\d:\d\d/);
+    await page.getByTestId('stop-all').click();
+    // A and B stop without waiting for D's record command to time out (3 s).
+    await expect(strip(page, 'A').getByTestId('state')).toHaveText('待機', { timeout: 1_500 });
+    await expect(strip(page, 'B').getByTestId('state')).toHaveText('待機', { timeout: 1_500 });
+    await expect(result(page)).toContainText('已停止', { timeout: 8_000 });
+  });
+
+  test('a camera lost while recording says so, and the stop follows when it is back', async ({ page }) => {
+    await openDemo(page);
+    await waitReady(page, 4);
+    await page.getByTestId('record-all').click();
+    await expect(result(page)).toContainText('4/4', { timeout: 8_000 });
+    const d = strip(page, 'D');
+    await expand(page, 'D');
+    await page.getByTestId('demo-dropout').click();
+    await expect(d.getByTestId('may-record')).toContainText('這台可能仍在錄影');
+    await expect(d.getByRole('button', { name: '取消補送停止' })).toHaveCount(0);
+
+    await page.getByTestId('stop-all').click();
+    await expect(result(page)).toContainText('3/4', { timeout: 8_000 });
+    await expect(result(page)).toContainText('GoPro 0942：未連線，重新連上後補送停止');
+    await expect(d.getByTestId('may-record')).toContainText('若仍在錄影會自動停止');
+    await d.getByRole('button', { name: '取消補送停止' }).click();
+    await expect(d.getByTestId('may-record')).not.toContainText('自動停止');
+    await d.getByRole('button', { name: '停止', exact: true }).click(); // ask again, on this camera alone
+    await expect(d.getByTestId('may-record')).toContainText('自動停止');
+
+    await page.getByTestId('demo-dropout').click();
+    await expect(d).toHaveAttribute('data-phase', 'ready', { timeout: 10_000 });
+    await expect(d.getByTestId('state')).toHaveText('待機');
+    const log = await openLog(page);
+    await expect(log.getByTestId('log-entry').filter({ hasText: '已補送停止' })).toHaveCount(1);
+  });
+
+  test('automatic reconnecting can be stopped, so a switched-off camera is left alone', async ({ page }) => {
+    await openDemo(page);
+    await waitReady(page, 4);
+    await expand(page, 'D');
+    await page.getByTestId('demo-dropout').click();
+    await strip(page, 'D').getByRole('button', { name: '停止連線' }).click();
+    await expect(strip(page, 'D')).toHaveAttribute('data-phase', 'disconnected');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(1_500);
+    await expect(strip(page, 'D')).toHaveAttribute('data-phase', 'disconnected');
+  });
+
   test('sleep all asks first; cancelling sends nothing', async ({ page }) => {
     await openDemo(page);
     await waitReady(page, 4);
@@ -322,9 +375,11 @@ test.describe('Web Bluetooth transport against a fake browser API (not a camera)
       filters: [{ services: [0xfea6] }],
       optionalServices: [0x180a, 0x180f, 'b5f90001-aa8d-11e3-9046-0002a5d5c51b', 'b5f90090-aa8d-11e3-9046-0002a5d5c51b'],
     });
-    expect([...new Set(seen.characteristics)].sort()).toEqual(['72', '73', '74', '75', '76', '77'].map((n) => `b5f900${n}-aa8d-11e3-9046-0002a5d5c51b`));
+    expect([...new Set(seen.characteristics)].sort()).toEqual(['72', '73', '74', '75', '76', '77', '91', '92'].map((n) => `b5f900${n}-aa8d-11e3-9046-0002a5d5c51b`));
     expect(seen.writes.find((w) => w.bytes[1] === 0x01)).toEqual({ uuid: 'b5f90072-aa8d-11e3-9046-0002a5d5c51b', bytes: [3, 1, 1, 1] });
-    expect(seen.writes[0]).toEqual({ uuid: 'b5f90072-aa8d-11e3-9046-0002a5d5c51b', bytes: [1, 0x3c] });
+    expect(seen.writes[0]!.uuid).toBe('b5f90091-aa8d-11e3-9046-0002a5d5c51b'); // pairing complete comes first
+    expect(seen.writes[0]!.bytes.slice(0, 5)).toEqual([14, 0x03, 0x01, 0x08, 0x00]);
+    expect(seen.writes[1]).toEqual({ uuid: 'b5f90072-aa8d-11e3-9046-0002a5d5c51b', bytes: [1, 0x3c] });
 
     await page.evaluate(() => (window as unknown as { __fakeBleDrop: () => void }).__fakeBleDrop());
     await expect(strip(page, 'A')).toHaveAttribute('data-phase', 'reconnecting');

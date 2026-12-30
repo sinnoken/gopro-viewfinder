@@ -8,10 +8,12 @@ export interface FakeGattOptions {
   subscribeMs?: number;
   /** When false, disconnect() does not cancel a pending connect(), which then completes late. */
   cancellable?: boolean;
+  /** The camera has no Camera Management service. */
+  noManagement?: boolean;
 }
 
 export function fakeDevice(options: FakeGattOptions = {}) {
-  const { connectMs = 50, subscribeMs = 0, cancellable = true } = options;
+  const { connectMs = 50, subscribeMs = 0, cancellable = true, noManagement = false } = options;
   const stats = { disconnectCalls: 0, connectCalls: 0, writes: [] as { uuid: string; bytes: number[] }[] };
   let pending: { promise: Promise<unknown>; cancel: () => void } | null = null;
   let firstSubscribe = true;
@@ -36,12 +38,15 @@ export function fakeDevice(options: FakeGattOptions = {}) {
   }
   const characteristics = new Map<string, Characteristic>();
   const server = {
-    getPrimaryService: async () => ({
-      getCharacteristic: async (uuid: string) => {
-        if (!characteristics.has(uuid)) characteristics.set(uuid, new Characteristic(uuid));
-        return characteristics.get(uuid)!;
-      },
-    }),
+    getPrimaryService: async (service: number | string) => {
+      if (noManagement && String(service).includes('0090-')) throw new DOMException('No Services matching UUID found.', 'NotFoundError');
+      return {
+        getCharacteristic: async (uuid: string) => {
+          if (!characteristics.has(uuid)) characteristics.set(uuid, new Characteristic(uuid));
+          return characteristics.get(uuid)!;
+        },
+      };
+    },
   };
 
   const target = new EventTarget();

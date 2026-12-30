@@ -77,6 +77,24 @@ export const keepAlive = (): Request => ({
   responseId: SETTING_LED,
 });
 
+/** Protobuf ids on the management channel (FeatureId / ActionId in the official SDK). */
+export const MANAGEMENT = { FEATURE: 0x03, SET_PAIRING_STATE: 0x01, SET_PAIRING_STATE_RSP: 0x81 } as const;
+
+/**
+ * "Pairing complete": tells the camera to leave its pairing screen. The
+ * official SDK sends it after every connect. Protobuf RequestPairingFinish:
+ * field 1 (varint) result = SUCCESS (0); field 2 (string) phoneName, which must
+ * not be empty but has no effect.
+ */
+export function pairingComplete(): Request {
+  const name = new TextEncoder().encode('Multicam');
+  return {
+    channel: 'management',
+    payload: Uint8Array.of(MANAGEMENT.FEATURE, MANAGEMENT.SET_PAIRING_STATE, 0x08, 0x00, 0x12, name.length, ...name),
+    responseId: MANAGEMENT.FEATURE,
+  };
+}
+
 function query(id: number, statusIds: readonly number[]): Request {
   for (const s of statusIds) assertUint(s, 0xff, 'status id');
   return { channel: 'query', payload: Uint8Array.of(id, ...statusIds), responseId: id };

@@ -1,6 +1,6 @@
 import { abortable, DeviceGate } from '../ble/device-gate';
 import type { CameraLink, DeviceHandle, LinkListeners } from '../ble/transport';
-import { CMD, LED_KEEP_ALIVE, QUERY, SETTING_LED } from '../protocol/commands';
+import { CMD, LED_KEEP_ALIVE, MANAGEMENT, QUERY, SETTING_LED } from '../protocol/commands';
 import { fragment, Reassembler } from '../protocol/framing';
 import { BATTERY_BARS_CHARGING, STATUS, WATCHED_STATUSES } from '../protocol/responses';
 import type { Channel } from '../protocol/uuids';
@@ -49,6 +49,10 @@ export interface MockCameraConfig {
   noPush?: boolean;
   /** 'error': shutter answers status 1. 'invalid': status 2. 'silent': shutter is never answered. */
   shutterFault?: 'error' | 'invalid' | 'silent' | null;
+  /** Model without the Camera Management service. */
+  noManagement?: boolean;
+  /** Go to sleep, dropping the link, without answering the sleep command. */
+  sleepsWithoutReply?: boolean;
   /** Never answer anything. */
   mute?: boolean;
   /** The first N connection attempts fail. */
@@ -101,14 +105,17 @@ export class MockCamera implements DeviceHandle {
     command: new Reassembler(),
     settings: new Reassembler(),
     query: new Reassembler(),
+    management: new Reassembler(),
   };
-  #outboundFree: Record<Channel, number> = { command: 0, settings: 0, query: 0 };
+  #outboundFree: Record<Channel, number> = { command: 0, settings: 0, query: 0, management: 0 };
   #registered = new Set<number>();
   #encoding: boolean;
   #durationS: number;
   #busy = false;
   #apOn = false;
   #locating = false;
+  /** ASSUMED: the camera shows its pairing screen until it is told that pairing is complete. */
+  pairingScreen = true;
   #unreachable = false;
   #ticks = 0;
 
@@ -138,6 +145,8 @@ export class MockCamera implements DeviceHandle {
       rejectsPresets: config.rejectsPresets ?? false,
       noPush: config.noPush ?? false,
       shutterFault: config.shutterFault ?? null,
+      noManagement: config.noManagement ?? false,
+      sleepsWithoutReply: config.sleepsWithoutReply ?? false,
       mute: config.mute ?? false,
       connectFailures: config.connectFailures ?? 0,
       connectError: config.connectError ?? { name: 'NetworkError', message: 'Connection attempt failed.' },
@@ -198,6 +207,7 @@ export class MockCamera implements DeviceHandle {
       this.#subscribers.add(listeners);
       this.#onServerDisconnect.add(onDrop);
       return {
+        supports: (channel) => channel !== 'management' || !this.config.noManagement,
         write: async (channel, packet) => {
           if (closed || !this.#gatt.connected) throw new DOMException('GATT Server is disconnected.', 'NetworkError');
           if (packet.length > 20) throw new DOMException('Value too long.', 'InvalidModificationError');
@@ -267,6 +277,11 @@ export class MockCamera implements DeviceHandle {
     this.#serverDown();
   }
 
+  /** Stop recording with the button on the camera, in or out of reach. */
+  stopByHand(): void {
+    this.#setEncoding(false);
+  }
+
   /** While true the link is down and every connection attempt fails. */
   setUnreachable(value: boolean): void {
     this.#unreachable = value;
@@ -327,6 +342,15 @@ export class MockCamera implements DeviceHandle {
       if (this.config.ignoresKeepAlive) return;
       if (id === SETTING_LED && payload[2] === LED_KEEP_ALIVE) reply(0);
       else reply(2);
+      return;
+    }
+
+    if (channel === 'management') {
+      if (id === MANAGEMENT.FEATURE && payload[1] === MANAGEMENT.SET_PAIRING_STATE && payload[3] === 0) {
+        this.pairingScreen = false;
+        // ResponseGeneric { result: RESULT_SUCCESS (1) }
+        this.#notify(channel, [MANAGEMENT.FEATURE, MANAGEMENT.SET_PAIRING_STATE_RSP, 0x08, 0x01]);
+      }
       return;
     }
 
@@ -391,7 +415,7 @@ export class MockCamera implements DeviceHandle {
           this.config.presetId = payload.slice(2, 6).reduce((acc, b) => acc * 256 + b, 0);
         } else {
           const group = ((payload[2] ?? 0) << 8) | (payload[3] ?? 0);
-          this.config.presetId = group === 1001 ? 10000 : group === 1002 ? 20001 : 0;
+          this.config.presetId = group === 1001 ? 0x00010000 : group === 1002 ? 0x00020001 : 0;
         }
         reply(0);
         this.#busy = true;
@@ -402,7 +426,7 @@ export class MockCamera implements DeviceHandle {
         });
       }
       case CMD.SLEEP:
-        reply(0);
+        if (!this.config.sleepsWithoutReply) reply(0);
         // ASSUMED: the camera drops the link shortly after acknowledging sleep.
         return this.#after(150, () => {
           this.#encoding = false;

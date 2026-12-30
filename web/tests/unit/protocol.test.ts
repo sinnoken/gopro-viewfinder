@@ -31,7 +31,8 @@ describe('command payloads (no length header)', () => {
     ['group photo', cmd.loadPresetGroup(cmd.PRESET_GROUP.photo), '3e 02 03 e9', 'command', 0x3e],
     ['group timelapse', cmd.loadPresetGroup(cmd.PRESET_GROUP.timelapse), '3e 02 03 ea', 'command', 0x3e],
     ['preset 0', cmd.loadPreset(0), '40 04 00 00 00 00', 'command', 0x40],
-    ['preset 10001', cmd.loadPreset(10001), '40 04 00 00 27 11', 'command', 0x40],
+    ['preset liveBurst', cmd.loadPreset(findPreset(0x00010001)!.id), '40 04 00 01 00 01', 'command', 0x40],
+    ['pairing complete', cmd.pairingComplete(), '03 01 08 00 12 08 4d 75 6c 74 69 63 61 6d', 'management', 0x03],
     ['preset 0xA0002', cmd.loadPreset(0xa0002), '40 04 00 0a 00 02', 'command', 0x40],
     ['preset max u32', cmd.loadPreset(0xffffffff), '40 04 ff ff ff ff', 'command', 0x40],
   ])('%s', (_name, request, bytes, channel, responseId) => {
@@ -122,12 +123,12 @@ describe('hardware info', () => {
 describe('presets', () => {
   it('has the ids from the spec', () => {
     expect(PRESETS.map((p) => p.id)).toEqual([
-      0, 1, 2, 3, 4, 5, 10000, 10001, 10002, 10003, 20000, 20001, 20002, 30000, 40000, 50000, 0xa0000, 0xa0001, 0xa0002,
+      0, 1, 2, 3, 4, 5, 65536, 65537, 65538, 65539, 131072, 131073, 131074, 196608, 262144, 327680, 0xa0000, 0xa0001, 0xa0002,
     ]);
   });
   it('returns null, not a crash, for unknown or missing ids', () => {
     expect(findPreset(123456)).toBeNull();
     expect(findPreset(undefined)).toBeNull();
-    expect(findPreset(10001)?.key).toBe('liveBurst');
+    expect(findPreset(65537)?.key).toBe('liveBurst');
   });
 });

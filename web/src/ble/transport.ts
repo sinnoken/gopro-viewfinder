@@ -5,6 +5,8 @@ export type Availability = 'ok' | 'insecure-context' | 'unsupported' | 'no-adapt
 
 /** An open GATT session with one camera. Packets are raw, already framed. */
 export interface CameraLink {
+  /** False when this camera lacks an optional channel. Required channels are always there. */
+  supports(channel: Channel): boolean;
   /** Write one packet (<= 20 bytes) to the channel's write characteristic. */
   write(channel: Channel, packet: Uint8Array): Promise<void>;
   /** Close the link. Does not fire the disconnect listener. */

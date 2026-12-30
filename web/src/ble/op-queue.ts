@@ -3,13 +3,20 @@
  * time per device, so each camera owns a queue; cameras never wait on each
  * other.
  *
- * Priorities: 'urgent' (shutter) runs before 'normal' (other user commands),
- * which run before 'background' (keep-alive, polling). An urgent operation
- * also aborts a background operation that is in flight, so the shutter never
- * waits for a slow status reply. Every operation has a timeout.
+ * Priorities: 'stop' (shutter off) runs before 'urgent' (shutter on), which runs
+ * before 'normal' (other user commands), which run before 'background'
+ * (keep-alive, polling). An urgent operation also aborts a background operation
+ * that is in flight; a stop aborts anything in flight except another stop, so
+ * it never waits for a camera that is slow to answer something else. Every
+ * operation has a timeout.
  */
-export type Priority = 'urgent' | 'normal' | 'background';
-const RANK: Record<Priority, number> = { urgent: 0, normal: 1, background: 2 };
+export type Priority = 'stop' | 'urgent' | 'normal' | 'background';
+const RANK: Record<Priority, number> = { stop: 0, urgent: 1, normal: 2, background: 3 };
+
+function preempts(next: Priority, current: Priority): boolean {
+  if (next === 'stop') return current !== 'stop';
+  return next === 'urgent' && current === 'background';
+}
 
 export class OpTimeout extends Error {
   constructor(readonly label: string) {
@@ -30,6 +37,8 @@ export interface OpOptions {
   readonly timeoutMs: number;
   /** Skip enqueueing when an operation with the same key is already waiting or running. */
   readonly dedupeKey?: string;
+  /** Drop waiting operations with this label: they are overtaken by this one and must not run after it. */
+  readonly supersedes?: string;
 }
 
 interface Entry<T = unknown> {
@@ -62,8 +71,13 @@ export class OpQueue {
   enqueue<T>(opts: OpOptions, run: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
     if (opts.dedupeKey !== undefined && this.#has(opts.dedupeKey)) return Promise.resolve(null);
     return new Promise<T | null>((resolve, reject) => {
+      if (opts.supersedes !== undefined) {
+        const overtaken = this.#waiting.filter((e) => e.opts.label === opts.supersedes);
+        this.#waiting = this.#waiting.filter((e) => e.opts.label !== opts.supersedes);
+        for (const e of overtaken) e.reject(new OpCancelled('preempted'));
+      }
       this.#waiting.push({ opts, run, resolve, reject, seq: this.#seq++ } as Entry);
-      if (opts.priority === 'urgent' && this.#current?.entry.opts.priority === 'background') {
+      if (this.#current && preempts(opts.priority, this.#current.entry.opts.priority)) {
         this.#current.abort.abort(new OpCancelled('preempted'));
       }
       this.#pump();
