@@ -49,6 +49,8 @@ export interface MockCameraConfig {
   noPush?: boolean;
   /** 'error': shutter answers status 1. 'invalid': status 2. 'silent': shutter is never answered. */
   shutterFault?: 'error' | 'invalid' | 'silent' | null;
+  /** Time from accepting a start to recording. A stop during it is refused. */
+  startDelayMs?: number;
   /** Model without the Camera Management service. */
   noManagement?: boolean;
   /** Go to sleep, dropping the link, without answering the sleep command. */
@@ -111,9 +113,10 @@ export class MockCamera implements DeviceHandle {
   #registered = new Set<number>();
   #encoding: boolean;
   #durationS: number;
-  /** While out of reach the camera keeps recording: when it was last in step with the clock. */
-  #awaySince: number | null = null;
+  /** The moment up to which #durationS counts. The camera keeps recording while out of reach. */
+  #countedTo = Date.now();
   #busy = false;
+  #starting = false;
   #apOn = false;
   #locating = false;
   /** ASSUMED: the camera shows its pairing screen until it is told that pairing is complete. */
@@ -147,6 +150,7 @@ export class MockCamera implements DeviceHandle {
       rejectsPresets: config.rejectsPresets ?? false,
       noPush: config.noPush ?? false,
       shutterFault: config.shutterFault ?? null,
+      startDelayMs: config.startDelayMs ?? 0,
       noManagement: config.noManagement ?? false,
       sleepsWithoutReply: config.sleepsWithoutReply ?? false,
       mute: config.mute ?? false,
@@ -239,8 +243,7 @@ export class MockCamera implements DeviceHandle {
           return;
         }
         this.#gatt.connected = true;
-        if (this.#encoding && this.#awaySince !== null) this.#durationS += Math.floor((Date.now() - this.#awaySince) / 1000);
-        this.#awaySince = null;
+        this.#count();
         this.#registered.clear();
         for (const r of Object.values(this.#inbound)) r.reset();
         this.#ticker = setInterval(() => this.#tick(), 1000);
@@ -267,7 +270,6 @@ export class MockCamera implements DeviceHandle {
   #serverDown(): void {
     if (!this.#gatt.connected) return;
     this.#gatt.connected = false;
-    this.#awaySince = Date.now();
     if (this.#ticker !== null) clearInterval(this.#ticker);
     this.#ticker = null;
     for (const timer of this.#timers) clearTimeout(timer);
@@ -325,11 +327,17 @@ export class MockCamera implements DeviceHandle {
     this.#timers.add(timer);
   }
 
+  #count(): void {
+    const seconds = Math.floor((Date.now() - this.#countedTo) / 1000);
+    this.#countedTo += seconds * 1000;
+    if (this.#encoding) this.#durationS += seconds;
+  }
+
   #tick(): void {
     this.#ticks += 1;
     const changed: number[] = [];
     if (this.#encoding) {
-      this.#durationS += 1;
+      this.#count();
       this.config.remainingKb = Math.max(0, this.config.remainingKb - 5_600);
       this.config.remainingVideoS = Math.max(0, this.config.remainingVideoS - 1);
       changed.push(STATUS.VIDEO_DURATION, STATUS.SD_REMAINING_KB, STATUS.REMAINING_VIDEO_TIME);
@@ -409,6 +417,16 @@ export class MockCamera implements DeviceHandle {
         if (fault === 'silent') return;
         if (fault === 'error') return reply(1);
         if (fault === 'invalid' || payload.length !== 3) return reply(2);
+        if (this.#starting) return reply(1);
+        if (payload[2] === 1 && !this.#encoding && this.config.startDelayMs > 0) {
+          this.#starting = true;
+          // Goes on without the link, unlike what #after() schedules
+          setTimeout(() => {
+            this.#starting = false;
+            this.#setEncoding(true);
+          }, this.config.startDelayMs);
+          return reply(0);
+        }
         this.#setEncoding(payload[2] === 1);
         return reply(0);
       }
@@ -458,7 +476,7 @@ export class MockCamera implements DeviceHandle {
     if (on === this.#encoding) return;
     this.#encoding = on;
     this.#durationS = 0;
-    if (!this.#gatt.connected) this.#awaySince = Date.now();
+    this.#countedTo = Date.now();
     this.#push([STATUS.ENCODING, STATUS.VIDEO_DURATION, STATUS.BUSY]);
   }
 

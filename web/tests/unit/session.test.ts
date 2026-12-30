@@ -372,3 +372,55 @@ describe('manual retry during an automatic attempt', () => {
     expect(camera.connected).toBe(false);
   });
 });
+
+describe('a camera that needs a moment to start recording', () => {
+  it.each([
+    ['before the start is answered', 30],
+    ['after the start is answered', 200],
+  ])('is stopped by a stop %s', async (_, gap) => {
+    const { session, camera } = await ready({ startDelayMs: 900 });
+    void session.run({ kind: 'shutter', on: true });
+    await vi.advanceTimersByTimeAsync(gap);
+    void session.run({ kind: 'shutter', on: false });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(camera.encoding).toBe(false);
+    expect(session.snapshot).toMatchObject({ phase: 'ready', recording: false, stopPending: false });
+    session.dispose();
+  });
+
+  it('is marked as possibly recording when lost, whatever a poll said meanwhile, and the stop follows', async () => {
+    for (let offset = 0; offset < 2_000; offset += 100) {
+      const { session, camera } = await ready({ startDelayMs: 700, noPush: true });
+      await vi.advanceTimersByTimeAsync(offset);
+      void session.run({ kind: 'shutter', on: true });
+      await vi.advanceTimersByTimeAsync(740);
+      expect(camera.encoding).toBe(true);
+      camera.setUnreachable(true);
+      expect(session.snapshot.mayStillRecord).toBe(true);
+      expect((await session.run({ kind: 'shutter', on: false })).outcome).toBe('queued');
+      camera.setUnreachable(false);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(camera.encoding).toBe(false);
+      session.dispose();
+    }
+  });
+
+  it('a start that led to no recording is not held against the camera', async () => {
+    const { session, camera } = await ready({ startDelayMs: 60_000 }); // like a photo: never encodes
+    void session.run({ kind: 'shutter', on: true });
+    await vi.advanceTimersByTimeAsync(TIMING.startSettleMs + 500);
+    camera.dropLink();
+    expect(session.snapshot).toMatchObject({ mayStillRecord: false, stoppable: false });
+    session.dispose();
+  });
+
+  it('a normal stop is reported without delay', async () => {
+    const { session } = await ready();
+    void session.run({ kind: 'shutter', on: true });
+    await vi.advanceTimersByTimeAsync(300);
+    const stop = session.run({ kind: 'shutter', on: false });
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await stop).toMatchObject({ outcome: 'ok' });
+    session.dispose();
+  });
+});

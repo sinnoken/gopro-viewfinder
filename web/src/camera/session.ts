@@ -67,6 +67,10 @@ export const TIMING = {
   /** Status checks, and the pause between them, when a stop's acknowledgement is ambiguous. */
   stopChecks: 3,
   stopCheckEveryMs: 300,
+  /** This long after a start, "not encoding" may only mean "not yet". */
+  startSettleMs: 2_000,
+  /** Pause before a stop is repeated to a camera that may still be starting. */
+  startingStopRetryMs: 700,
   /** Waits between further hardware-info attempts when the first one got no usable answer. */
   hardwareInfoRetryMs: [2_000, 5_000, 10_000],
   /** Waits between further tries to register for status pushes when the camera did not answer. */
@@ -101,8 +105,8 @@ interface SendOptions {
   supersedes?: string;
   /** Runs right before the first packet goes to the radio; not at all if the operation is dropped earlier. */
   onWrite?: () => void;
-  /** Runs when the browser has confirmed every packet of the request. */
-  onWritten?: () => void;
+  /** Runs when the browser has confirmed every packet of the request. `late`: the operation had already ended. */
+  onWritten?: (late: boolean) => void;
 }
 
 interface Waiter {
@@ -164,6 +168,8 @@ export class CameraSession {
   #sleepSent: { at: number; written: boolean } | null = null;
   /** A start was handed to the radio and no status has reported on encoding since. */
   #startUnconfirmed = false;
+  #startWrittenAt = 0;
+  #startCheckTimer: ReturnType<typeof setTimeout> | null = null;
   /** See CameraSnapshot.stopPending. */
   #stopWanted = false;
   /** When the operator pressed the stop that is wanted. */
@@ -303,6 +309,7 @@ export class CameraSession {
 
     const start = action.kind === 'shutter';
     let sleepWritten = false;
+    let earlierStart = false;
     try {
       const response = await this.#exchange(requestFor(action), {
         label: start ? 'shutter-on' : action.kind,
@@ -310,14 +317,19 @@ export class CameraSession {
         timeoutMs: start ? TIMING.shutterMs : TIMING.commandMs,
         onWrite: () => {
           this.#sleepSent = action.kind === 'sleep' ? { at: this.#now(), written: false } : null;
-          if (start) this.#startUnconfirmed = true;
+          if (start) {
+            earlierStart = this.#startUnconfirmed;
+            this.#startGoesOut();
+          }
         },
-        onWritten: () => {
-          if (this.#sleepSent) sleepWritten = this.#sleepSent.written = true;
+        onWritten: (late) => {
+          // A slow radio may deliver the start only now
+          if (start && this.#status.encoding !== true) this.#startGoesOut();
+          if (!late && this.#sleepSent) sleepWritten = this.#sleepSent.written = true;
         },
       });
       if (response.status !== RESULT_OK) {
-        if (start) this.#startUnconfirmed = false;
+        if (start) this.#startUnconfirmed = earlierStart; // an earlier one may still take effect
         if (action.kind === 'sleep') this.#sleepSent = null;
         return done('failed', response.status);
       }
@@ -361,12 +373,19 @@ export class CameraSession {
     const owe = (): boolean => era === this.#stopEra && this.#oweStop(pressedAt);
     try {
       const { response, ambiguous } = await this.#sendStop();
-      if (response.status !== RESULT_OK) return { outcome: 'failed', code: response.status };
-      if (ambiguous && !(await this.#confirmStopped())) {
+      if (response.status !== RESULT_OK) {
+        // A camera that is just starting may refuse the stop and then record.
+        if (this.#starting()) owe();
+        return { outcome: 'failed', code: response.status };
+      }
+      if ((ambiguous || this.#starting()) && !(await this.#confirmStopped())) {
         owe();
         return { outcome: 'timeout' };
       }
-      if (era === this.#stopEra) this.#settleStop();
+      if (era === this.#stopEra) {
+        this.#settleStop();
+        this.#startUnconfirmed = false;
+      }
       return { outcome: 'ok' };
     } catch (error) {
       if (this.#disposed || this.#phaseIs('sleeping')) return { outcome: 'offline' };
@@ -415,16 +434,38 @@ export class CameraSession {
     return { response, ambiguous };
   }
 
-  /** Ask the camera itself whether it is still encoding. */
+  /** A start went out moments ago and the camera has not reported to be encoding yet. */
+  #starting(): boolean {
+    return this.#startUnconfirmed && this.#now() - this.#startWrittenAt < TIMING.startSettleMs;
+  }
+
+  #startGoesOut(): void {
+    this.#startUnconfirmed = true;
+    this.#startWrittenAt = this.#now();
+    this.#scheduleStartCheck();
+  }
+
+  /** Once the start had its time, ask what came of it: a status before that proves nothing, and there may be no other. */
+  #scheduleStartCheck(): void {
+    if (this.#startCheckTimer !== null) clearTimeout(this.#startCheckTimer);
+    this.#startCheckTimer = setTimeout(() => {
+      this.#startCheckTimer = null;
+      if (this.#startUnconfirmed && this.#phase === 'ready') void this.#refreshEncoding();
+    }, Math.max(0, this.#startWrittenAt + TIMING.startSettleMs - this.#now()));
+  }
+
+  /** Ask the camera itself whether it is still encoding. While it may still be starting, a "no" is asked again. */
   async #confirmStopped(): Promise<boolean> {
-    for (let i = 0; i < TIMING.stopChecks; i++) {
-      if (i > 0) await pause(TIMING.stopCheckEveryMs);
+    let still = 0;
+    for (let first = true; still < TIMING.stopChecks; first = false) {
+      if (!first) await pause(TIMING.stopCheckEveryMs);
       const reply = await this.#exchange(cmd.getStatuses([STATUS.ENCODING]), {
         label: 'stop-check',
         priority: 'urgent',
         timeoutMs: TIMING.backgroundMs,
       });
-      if (reply.status === RESULT_OK && decodeStatuses(parseTlv(reply.body)).encoding === false) return true;
+      if (reply.status !== RESULT_OK || decodeStatuses(parseTlv(reply.body)).encoding !== false) still += 1;
+      else if (!this.#starting()) return true;
     }
     return false;
   }
@@ -445,6 +486,7 @@ export class CameraSession {
     const active = (): boolean => this.#link === link && this.#stopEra === era && this.#phaseIs('ready');
     try {
       while (active()) {
+        if (this.#starting()) await pause(TIMING.startingStopRetryMs);
         if (misses > 0) await this.#refreshEncoding();
         if (active() && isRecording(this.#status) && !this.#status.videoDurationS) await pause(TIMING.durationWaitMs);
         if (!active()) return;
@@ -493,7 +535,8 @@ export class CameraSession {
    */
   #recordingIsNewer(): boolean {
     if (!isRecording(this.#status) || !this.#status.videoDurationS || this.#recordingSince === null) return false;
-    return this.#recordingSince > this.#stopWantedAt + TIMING.newRecordingMs;
+    // A start from here that a slow radio delivered after the stop was pressed isn't somebody else's
+    return this.#recordingSince > Math.max(this.#stopWantedAt, this.#startWrittenAt) + TIMING.newRecordingMs;
   }
 
   // ---- connection lifecycle -------------------------------------------------
@@ -556,6 +599,7 @@ export class CameraSession {
       this.#startTimers();
       this.#setPhase('ready');
       this.#hooks.onEvent({ type: 'connected', model: this.#model?.modelName ?? null });
+      if (this.#startUnconfirmed) this.#scheduleStartCheck();
       if (this.#stopWanted) void this.#deliverOwedStop(0);
     } catch (error) {
       if (this.#disposed) return;
@@ -840,6 +884,8 @@ export class CameraSession {
     if (this.#pollTimer !== null) clearInterval(this.#pollTimer);
     if (this.#hardwareInfoTimer !== null) clearTimeout(this.#hardwareInfoTimer);
     if (this.#registerTimer !== null) clearTimeout(this.#registerTimer);
+    if (this.#startCheckTimer !== null) clearTimeout(this.#startCheckTimer);
+    this.#startCheckTimer = null;
     this.#keepAliveTimer = this.#pollTimer = this.#hardwareInfoTimer = this.#registerTimer = null;
     this.#queue.clear();
     this.#waiters.clear();
@@ -898,7 +944,7 @@ export class CameraSession {
         first = false;
         await this.#write(link, request, packet, signal, onWrite);
       }
-      if (!signal.aborted) opts.onWritten?.();
+      opts.onWritten?.(signal.aborted);
       return reply;
     });
     operation.catch((error: unknown) => {
@@ -982,9 +1028,10 @@ export class CameraSession {
     const before = this.#status;
     const next = { ...before, ...patch };
     this.#status = next;
-    if (patch.encoding !== undefined) this.#startUnconfirmed = false;
+    const notYet = patch.encoding === false && this.#starting();
+    if (patch.encoding !== undefined && !notYet) this.#startUnconfirmed = false;
     const recording = isRecording(next);
-    if (patch.encoding === false && this.#stopWanted) this.#settleStop();
+    if (patch.encoding === false && !notYet && this.#stopWanted) this.#settleStop();
     if (!recording) {
       this.#recordingSince = null;
     } else if (patch.videoDurationS !== undefined) {
