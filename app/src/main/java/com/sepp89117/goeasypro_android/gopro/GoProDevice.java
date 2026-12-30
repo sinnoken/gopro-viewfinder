@@ -40,6 +40,7 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
@@ -231,7 +232,7 @@ public class GoProDevice {
     private BluetoothGattCharacteristic nwManCmdCharacteristic = null;
     private BluetoothGattCharacteristic nwManRespCharacteristic = null;
     private int registerForAutoValueUpdatesCounter = 0;
-    private ByteBuffer packBuffer;
+    private final ResponseAssembler responseAssembler = new ResponseAssembler();
     private boolean communicationInitiated = false;
     public boolean camBtAvailable = false;
     public boolean isBusy = false;
@@ -249,8 +250,6 @@ public class GoProDevice {
     private boolean autoOffDisableAsked = false;
     // Parts of a message that the camera doesn't answer, because more parts follow
     private final Set<byte[]> partsWithoutAnswer = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
-    private int lastCommandId = -1;
-    private int lastPackNo = -1;
     public Calendar deviceTime;
     public boolean shouldNotBeReconnected = false;
     public boolean isPreviewStreaming = false;
@@ -583,73 +582,8 @@ public class GoProDevice {
 
     private void parseBtData(String characteristicUuid, byte[] valueBytes, boolean isCustomUuid) {
         if (isCustomUuid) { // onCharacteristicChanged
-            boolean isContPack = (valueBytes[0] & 128) > 0;
-            int currPackNo = valueBytes[0] & 0xff;
-
-            if (isContPack) {
-                if ((lastPackNo == -1 && currPackNo == 128) || (lastPackNo == 143 && currPackNo == 128) || (lastPackNo + 1 == currPackNo)) {
-                    lastPackNo = currPackNo;
-
-                    int dataLen = valueBytes.length - 1;
-
-                    if (packBuffer != null) {
-                        try {
-                            int putLen = Math.min(packBuffer.remaining(), dataLen);
-                            if (putLen != dataLen)
-                                Log.e("parseBtData", "Received data length is " + (dataLen - putLen) + " larger than the buffer");
-                            packBuffer.put(valueBytes, 1, putLen);
-                        } catch (Exception e) {
-                            Log.e("parseBtData", "Error: " + e);
-
-                            if (gattHelper != null)
-                                gattHelper.processNext();
-
-                            return;
-                        }
-
-                        //Log.d("GOPRO RESPONSE", "parseBtData() ContPack packNo: " + currPackNo + ", dataLen: " + dataLen + ", commandId: " + lastCommandId + ", packBuffer.remaining: " + packBuffer.remaining());
-
-                        if (packBuffer.remaining() <= 0) {
-                            //all data received
-                            handlePackage(characteristicUuid);
-                        }
-                    } else {
-                        //Log.e("parseBtData", "Cont pack buffer was null");
-                        if (gattHelper != null)
-                            gattHelper.processNext();
-                    }
-                } else if (packBuffer != null) {
-                    Log.e("parseBtData", "Invalid ContPack pack number received! lastPackNo: " + lastPackNo + ", currPackNo: " + currPackNo + " for commandId: " + lastCommandId);
-                    packBuffer = null;
-                }
-            } else {
-                GoHeader header = new GoHeader(valueBytes);
-
-                int headerLength = header.getHeaderLength();
-                int msgLen = header.getMsgLength();
-                int commandId = valueBytes[headerLength];
-                //int error = valueBytes[headerLength + 1];
-                int dataLen = valueBytes.length - headerLength;
-
-                if (packBuffer != null && packBuffer.remaining() > 0) {
-                    // handle unhandled data
-                    Log.e("parseBtData", String.format("New Response with command ID 0x%02X received while awaiting contPack data!", commandId));
-                }
-
-                packBuffer = ByteBuffer.allocate(msgLen);
-                int putLen = Math.min(packBuffer.remaining(), dataLen);
-                if (putLen != dataLen)
-                    Log.e("parseBtData", "Received data length is " + (dataLen - putLen) + " larger than the buffer");
-                packBuffer.put(valueBytes, headerLength, putLen);
-
-                lastCommandId = commandId;
-                lastPackNo = -1;
-                // Log.e("GOPRO RESPONSE", "parseBtData() msgLen: " + msgLen + ", dataLen: " + dataLen + ", commandId: " + commandId + ", error: " + error + ", packBuffer.remaining: " + packBuffer.remaining());
-
-                if (packBuffer.remaining() <= 0) {
-                    handlePackage(characteristicUuid);
-                }
-            }
+            byte[] message = responseAssembler.add(characteristicUuid, valueBytes);
+            if (message != null) handlePackage(characteristicUuid, message);
         } else { // onCharacteristicRead
             switch (characteristicUuid) {
                 case modelNoUUID:
@@ -680,15 +614,13 @@ public class GoProDevice {
         doIfBtConnected();
     }
 
-    private void handlePackage(String characteristicUuid) {
+    private void handlePackage(String characteristicUuid, byte[] message) {
         try {
-            parsePackage(characteristicUuid);
+            parsePackage(characteristicUuid, message);
         } catch (RuntimeException e) {
             // An unexpected layout must not block the operations that are still waiting
             Log.e("handlePackage", "Response can't be read", e);
         } finally {
-            packBuffer = null;
-
             if (gattHelper != null)
                 gattHelper.processNext();
         }
@@ -696,12 +628,12 @@ public class GoProDevice {
         if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
     }
 
-    private void parsePackage(String characteristicUuid) {
-        if (isProtobuf(packBuffer.array())) {
-            parseProtobuf();
+    private void parsePackage(String characteristicUuid, byte[] message) {
+        if (isProtobuf(message)) {
+            parseProtobuf(message);
         } else {
-            int commandId = packBuffer.get(0) & 0xFF;
-            int error = packBuffer.get(1);
+            int commandId = message[0] & 0xFF;
+            int error = message[1];
 
             if (error == 0) {
                 if (Objects.equals(characteristicUuid, settingsRespUUID)) {
@@ -714,7 +646,7 @@ public class GoProDevice {
                         }
                     }
                 } else {
-                    parseBtResponsePack();
+                    parseBtResponsePack(message);
                 }
             } else {
                 logErrorResponse(error, commandId);
@@ -722,7 +654,7 @@ public class GoProDevice {
         }
     }
 
-    private void parseProtobuf() {
+    private void parseProtobuf(byte[] message) {
         /*
          * Steps to compiling protocol buffers with Windows:
          * 1. Download compiler from 'https://github.com/protocolbuffers/protobuf/releases/latest' and extract
@@ -730,12 +662,10 @@ public class GoProDevice {
          * 3. Copy or move downloaded protocol buffers to path of protoc
          * 3. run 'protoc -I=C:\Users\%USER%\Downloads\protoc-29.2-win64\bin --java_out=C:\Users\%USER%\Downloads\protoc-29.2-win64\bin\java C:\Users\%USER%\Downloads\protoc-29.2-win64\bin\your.proto'
          */
-        // Remove FeatureID and ActionID from packBuffer to parse protobuf
-        byte[] byteArray = new byte[packBuffer.limit() - 2];
-        packBuffer.position(2);
-        packBuffer.get(byteArray);
+        // Remove FeatureID and ActionID to parse protobuf
+        byte[] byteArray = Arrays.copyOfRange(message, 2, message.length);
 
-        int responseActionID = packBuffer.get(1) & 0xff;
+        int responseActionID = message[1] & 0xff;
 
         Log.d("parseBtData", "Protobuf msg received with responseActionID: " + responseActionID);
 
@@ -927,9 +857,7 @@ public class GoProDevice {
         getAvailableOptions();
     }
 
-    private void parseBtResponsePack() {
-        byte[] byteArray = packBuffer.array();
-
+    private void parseBtResponsePack(byte[] byteArray) {
         int commandId = byteArray[0] & 0xFF;
         //int error = byteArray[1];
         int nextStart = 2;
@@ -1410,10 +1338,7 @@ public class GoProDevice {
         if (gattHelper != null)
             gattHelper.reset();
 
-        if (packBuffer != null) {
-            packBuffer.clear();
-            packBuffer = null;
-        }
+        responseAssembler.reset();
 
         btConnectionStage = BT_NOT_CONNECTED;
         expectedDisconnect = false;
@@ -2096,7 +2021,7 @@ public class GoProDevice {
                         Log.e("connectBt", "retryConnectBt");
                         closeGatt();
                         communicationInitiated = false;
-                        packBuffer = null;
+                        responseAssembler.reset();
                         bluetoothGatt = bluetoothDevice.connectGatt(_context, false, gattCallback);
                         initGattHelper();
                     }
