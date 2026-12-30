@@ -137,6 +137,15 @@ test.describe('demo with simulated cameras', () => {
     await expect(log.getByTestId('log-entry').filter({ hasText: '已補送停止' })).toHaveCount(1);
   });
 
+  test('every card has the same height, whatever its status', async ({ page }) => {
+    await openDemo(page); // B: low battery, C: overheating, D: charging
+    await waitReady(page, 4);
+    await page.getByTestId('record-all').click();
+    await expect(result(page)).toContainText('4/4', { timeout: 8_000 });
+    const heights = await page.locator('article.strip').evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().height));
+    expect(new Set(heights.map(Math.round)).size).toBe(1);
+  });
+
   test('time left on the card reads as in the Android app, and warns below ten minutes', async ({ page }) => {
     await openDemo(page, '&scenario=stuck'); // A: 9240 s left; B: 9 min left
     await waitReady(page, 2);

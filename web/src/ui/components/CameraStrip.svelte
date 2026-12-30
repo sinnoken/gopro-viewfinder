@@ -118,15 +118,31 @@
           <span class="visually-hidden">{t('cam.batteryUnknown')}</span><span aria-hidden="true">{UNKNOWN}</span>
         {:else}
           <span class="cell" aria-hidden="true"><span style:width="{Math.max(6, status.batteryPercent)}%"></span></span>
-          <span class="visually-hidden">{t('cam.battery', { percent: status.batteryPercent })}</span>
+          <span class="visually-hidden">{t(low ? 'cam.batteryLow' : 'cam.battery', { percent: status.batteryPercent })}</span>
           <span class="num" aria-hidden="true">{status.batteryPercent}%</span>
           {#if status.charging}<Icon name="bolt" size={14} /><span class="visually-hidden">{t('cam.charging')}</span>{/if}
         {/if}
       </span>
-      <span class="meter">
+      <span class={['meter', { low: cardAlmostFull }]}>
         <Icon name="card" size={15} />
-        <span class="visually-hidden">{t('cam.storage', { value: formatStorage(status.remainingKb) })}</span>
-        <span class="num" aria-hidden="true">{formatStorage(status.remainingKb)}</span>
+        {#if cardAlmostFull && remaining}
+          <span data-testid="card-low">{t('cam.remaining', { value: remaining })}</span>
+        {:else}
+          <span class="visually-hidden">{t('cam.storage', { value: formatStorage(status.remainingKb) })}</span>
+          <span class="num" aria-hidden="true">{formatStorage(status.remainingKb)}</span>
+        {/if}
+      </span>
+      <!-- One fixed place for each condition, so cards keep their height and can be compared at a glance. -->
+      <span class="cond temp">
+        {#if status.hot || status.cold}
+          <span class="chip" title={t(status.hot ? 'cam.hot' : 'cam.cold')}><Icon name={status.hot ? 'hot' : 'cold'} size={16} /><span class="word">{t(status.hot ? 'cam.hot' : 'cam.cold')}</span></span>
+        {/if}
+      </span>
+      <span class="cond">
+        {#if online && status.locating}<span title={t('cam.locating')}><Icon name="bell" size={16} /><span class="visually-hidden">{t('cam.locating')}</span></span>{/if}
+      </span>
+      <span class="cond">
+        {#if online && status.apOn}<span title={t('cam.wifiOn')}><Icon name="wifi" size={16} /><span class="visually-hidden">{t('cam.wifiOn')}</span></span>{/if}
       </span>
     </span>
 
@@ -167,14 +183,8 @@
     </div>
   {/if}
 
-  {#if low || cardAlmostFull || status.hot || status.cold || (online && (status.apOn || status.locating)) || showLast || busyKey}
+  {#if showLast || busyKey}
     <ul class="flags">
-      {#if low}<li class="flag warn"><Icon name="warn" size={16} />{t('cam.batteryLow', { percent: status.batteryPercent ?? 0 })}</li>{/if}
-      {#if cardAlmostFull && remaining}<li class="flag warn" data-testid="card-low"><Icon name="warn" size={16} />{t('cam.remaining', { value: remaining })}</li>{/if}
-      {#if status.hot}<li class="flag warn"><Icon name="hot" size={16} />{t('cam.hot')}</li>{/if}
-      {#if status.cold}<li class="flag warn"><Icon name="cold" size={16} />{t('cam.cold')}</li>{/if}
-      {#if online && status.apOn}<li class="flag"><Icon name="wifi" size={16} />{t('cam.wifiOn')}</li>{/if}
-      {#if online && status.locating}<li class="flag"><Icon name="bell" size={16} />{t('cam.locating')}</li>{/if}
       {#if busyKey}
         <li class="flag">{t(busyKey)}：{t('deck.sending')}</li>
       {:else if showLast && last}
@@ -255,7 +265,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       'slate who state chev'
-      'slate meters meters chev';
+      'slate meters meters meters';
     column-gap: var(--s-3);
     row-gap: 2px;
     align-items: center;
@@ -358,9 +368,10 @@
 
   .meters {
     grid-area: meters;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px var(--s-4);
+    display: grid;
+    grid-template-columns: 5.1rem minmax(5.1rem, 1fr) repeat(3, 1.5rem);
+    align-items: center;
+    min-height: 1.6rem;
     font-size: 0.875rem;
   }
   .meter {
@@ -399,6 +410,48 @@
   .meter.low {
     color: var(--rec-ink);
     font-weight: 700;
+  }
+
+  .cond {
+    display: grid;
+    place-items: center;
+  }
+  .cond > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .chip {
+    padding: 0.15rem;
+    border-radius: 4px;
+    background: var(--warn-bg);
+    color: var(--warn-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  /* On a phone the symbol alone; its name shows as soon as there is room. */
+  .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @container (min-width: 25rem) {
+    .meters {
+      grid-template-columns: 6rem minmax(6rem, 1fr) 4.5rem repeat(2, 1.75rem);
+    }
+    .chip {
+      padding: 0.2rem 0.45rem;
+    }
+    .word {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
   }
 
   .chev {
@@ -476,11 +529,6 @@
     border-radius: 4px;
     font-size: 0.8125rem;
     font-weight: 600;
-  }
-  .flag.warn {
-    background: var(--warn-bg);
-    color: var(--warn-ink);
-    border-color: var(--warn-ink);
   }
   .flag.bad {
     color: var(--rec-ink);
@@ -595,7 +643,11 @@
     justify-self: start;
   }
 
-  @container (min-width: 30rem) {
+  /* One line, only where the name still gets its share. */
+  @container (min-width: 46rem) {
+    .meters {
+      grid-template-columns: 6rem 6rem 4.5rem repeat(2, 1.75rem);
+    }
     .head {
       grid-template-areas: 'slate who meters state chev';
       grid-template-columns: auto minmax(0, 1fr) auto minmax(5.5rem, auto) auto;
