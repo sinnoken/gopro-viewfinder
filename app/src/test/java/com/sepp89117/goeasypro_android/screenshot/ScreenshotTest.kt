@@ -108,7 +108,7 @@ class EnglishScreenshotTest : ScreenshotTest("en")
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "b+zh+Hant+TW-$PORTRAIT")
+@Config(sdk = [34], qualifiers = "zh-rTW-$PORTRAIT")
 class ChineseScreenshotTest : ScreenshotTest("zh")
 
 /** Stand-in for the camera picture: evening by the sea, horizon exactly on the center line. */
