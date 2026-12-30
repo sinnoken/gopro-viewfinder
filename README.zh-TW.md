@@ -30,6 +30,10 @@
 
 Hero 9 和 10 錄影時預計不會有預覽，停止錄影後畫面會自動回來。連線不穩時，請把相機的 WiFi 頻段改成 2.4 GHz。
 
+## 用瀏覽器控制多台相機
+
+[`web/`](web/README.zh-TW.md) 是獨立的網頁 app「Multicam Remote」，用藍牙同時控制多台相機開拍和停止。它沒有預覽畫面，也沒有和 Android app 共用程式碼。還沒有實機測試。
+
 ## 來源與授權
 
 改自 [sepp89117](https://github.com/sepp89117) 的 [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2。相機協定、藍牙、WiFi、媒體與設定的程式都出自原作者，完整 commit 紀錄保留在這個 repo，功能、致謝與函式庫清單見[原版 README](docs/README.upstream.md)。原版功能都在「更多」裡。

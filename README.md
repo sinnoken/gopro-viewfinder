@@ -30,6 +30,10 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 
 HERO9 and HERO10 are expected to stop the preview while they record; the picture comes back afterwards. If the connection is unstable, set the camera's WiFi band to 2.4 GHz.
 
+## Several cameras from a browser
+
+[`web/`](web/) holds Multicam Remote, a separate web app that starts and stops several cameras at once over Bluetooth. It has no preview and doesn't share code with the Android app. Not yet tested on real cameras.
+
 ## Origin and license
 
 Based on [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2 by [sepp89117](https://github.com/sepp89117), who wrote the camera protocol, Bluetooth, WiFi, media and settings code. Its full history is part of this repository, and its [original README](docs/README.upstream.md) lists features, credits and libraries. All of its functions are still there under **More**.
