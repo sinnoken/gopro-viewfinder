@@ -284,6 +284,8 @@ export class Fleet {
         return this.#write('info', 'log.retryStopped', {}, member);
       case 'owed-stop':
         return this.#write(event.ok ? 'info' : 'error', event.ok ? 'log.owedStopOk' : 'log.owedStopFailed', {}, member);
+      case 'owed-stop-void':
+        return this.#write('warn', 'log.owedStopVoid', {}, member);
     }
   }
 

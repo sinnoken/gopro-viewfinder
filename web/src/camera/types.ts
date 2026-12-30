@@ -103,5 +103,7 @@ export type SessionEvent =
   | { type: 'protocol-error'; reason: string }
   | { type: 'unresponsive' }
   | { type: 'retry-stopped' }
-  /** Outcome of a stop that was owed from before a reconnect. */
-  | { type: 'owed-stop'; ok: boolean };
+  /** Outcome of sending an unconfirmed stop again. */
+  | { type: 'owed-stop'; ok: boolean }
+  /** An unconfirmed stop was dropped: the running recording began after the operator asked for it. */
+  | { type: 'owed-stop-void' };

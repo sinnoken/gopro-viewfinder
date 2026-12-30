@@ -384,3 +384,217 @@ describe('9. shutter against background requests', () => {
     session.dispose();
   });
 });
+
+describe('second review', () => {
+  it('A. a stop does not end a recording that began after it', async () => {
+    const make = (id: string, extra: Partial<MockCameraConfig> = {}): MockCameraConfig => ({ id, name: id, modelId: 62, modelName: 'HERO12 Black', ...extra });
+    // c has never been reached; when it finally is, its recording is only 5 s old.
+    const transport = new MockTransport({ known: [make('a'), make('c', { recordingForS: 5 })] });
+    const c = transport.camera('c')!;
+    expect(c.encoding).toBe(true);
+    c.setUnreachable(true);
+    const fleet = new Fleet({ transport, store: memoryStore(), onChange: () => {} });
+    await fleet.restoreKnown();
+    await wait(1_000);
+    void fleet.runAll({ kind: 'shutter', on: false });
+    await wait(60 * 60_000);
+    c.setUnreachable(false);
+    await wait(60_000);
+    expect(c.encoding).toBe(true);
+    fleet.dispose();
+  });
+
+  it('B. a recording camera lost while sleep is being sent is not shown as asleep', async () => {
+    const { camera, session, radio } = await stalling();
+    void session.run({ kind: 'shutter', on: true });
+    await wait(500);
+    radio.stalled = true;
+    const sleep = session.run({ kind: 'sleep' });
+    await wait(1_500);
+    camera.setUnreachable(true); // the sleep command never got there
+    await wait(500);
+    expect(camera.encoding).toBe(true);
+    expect((await sleep).outcome).not.toBe('ok');
+    expect(session.snapshot).toMatchObject({ mayStillRecord: true, stoppable: true });
+    session.dispose();
+  });
+
+  it('C. an unconfirmed stop is sent again on a link that stays up', async () => {
+    const { camera, session, radio } = await stalling();
+    void session.run({ kind: 'shutter', on: true });
+    await wait(500);
+    radio.stalled = true;
+    await wait(3_500); // a keep-alive is stuck in the radio
+    void session.run({ kind: 'shutter', on: false });
+    await wait(TIMING.shutterMs + 500);
+    radio.recover();
+    await wait(60_000);
+    expect(camera.encoding).toBe(false);
+    session.dispose();
+  });
+
+  it('C. a link whose writes are stuck is given up, although pushes keep coming', async () => {
+    const { camera, session, radio } = await stalling();
+    void session.run({ kind: 'shutter', on: true });
+    await wait(500);
+    radio.stalled = true;
+    void session.run({ kind: 'shutter', on: false });
+    await wait(60_000);
+    expect(camera.connectCount).toBeGreaterThan(1);
+    session.dispose();
+  });
+});
+
+describe('second review, edge cases', () => {
+  it('A. tells a recording restarted on the camera from the one the stop was meant for', async () => {
+    const restarted = await recording();
+    restarted.camera.setUnreachable(true);
+    await restarted.session.run({ kind: 'shutter', on: false });
+    await wait(60_000);
+    restarted.camera.stopByHand();
+    restarted.camera.startByHand();
+    await wait(60_000);
+    restarted.camera.setUnreachable(false);
+    await wait(TIMING.owedStopRetryMs + 5_000);
+    expect(restarted.session.snapshot).toMatchObject({ phase: 'ready', recording: true, stopPending: false });
+    expect(shutters(restarted.camera)).toEqual([ON]);
+    expect(restarted.events).toContainEqual({ type: 'owed-stop-void' });
+
+    const same = await recording();
+    same.camera.setUnreachable(true);
+    await same.session.run({ kind: 'shutter', on: false });
+    await wait(10 * 60_000);
+    same.camera.setUnreachable(false);
+    await wait(TIMING.owedStopRetryMs + 5_000);
+    expect(same.camera.encoding).toBe(false);
+    expect(same.events).toContainEqual({ type: 'owed-stop', ok: true });
+  });
+
+  it('A. a recording begun within moments of the stop is stopped', async () => {
+    const { session, camera } = await recording();
+    camera.dropLink();
+    await session.run({ kind: 'shutter', on: false });
+    camera.stopByHand();
+    await wait(900);
+    camera.startByHand();
+    await wait(10_000);
+    // Begun within the margin of the stop: too close to call, so the stop wins.
+    expect(camera.encoding).toBe(false);
+  });
+
+  it('A. leaves a recording alone that began seconds before the link came back', async () => {
+    const { session, camera } = await recording();
+    camera.setUnreachable(true);
+    await session.run({ kind: 'shutter', on: false });
+    camera.stopByHand();
+    await wait(6_500);
+    camera.setUnreachable(false);
+    void session.retryNow();
+    await wait(100);
+    camera.startByHand(); // duration still 0 when the state is read
+    await wait(10_000);
+    expect(session.snapshot).toMatchObject({ phase: 'ready', recording: true, stopPending: false });
+    expect(shutters(camera)).toEqual([ON]);
+  });
+
+  it('A. does not chase a camera whose state was never known', async () => {
+    const { session, camera } = rig({ connectFailures: 1_000 });
+    void session.start();
+    await wait(1_000);
+    expect((await session.run({ kind: 'shutter', on: false })).outcome).toBe('queued');
+    await wait(60 * 60_000);
+    expect(session.snapshot.phase).toBe('disconnected');
+    expect(camera.connectCount).toBeLessThanOrEqual(1 + TIMING.backoffMs.length);
+  });
+
+  it('B. a recording camera that never answers sleep and walks away is still shown as recording', async () => {
+    const { session, camera } = await recording({ silentOn: [0x05] });
+    const sleep = session.run({ kind: 'sleep' });
+    await wait(1_000);
+    camera.setUnreachable(true);
+    expect((await sleep).outcome).toBe('offline');
+    expect(session.snapshot).toMatchObject({ phase: 'reconnecting', mayStillRecord: true, stoppable: true });
+    session.dispose();
+  });
+
+  it('B. a camera that reported the end of its recording before dropping the link is asleep', async () => {
+    const { session, camera } = await recording({ silentOn: [0x05] });
+    void session.run({ kind: 'sleep' });
+    await wait(200);
+    camera.stopByHand(); // stops recording on its way to sleep
+    await wait(200);
+    const connects = camera.connectCount;
+    camera.dropLink();
+    await wait(60_000);
+    expect(session.snapshot).toMatchObject({ phase: 'sleeping', mayStillRecord: false });
+    expect(camera.connectCount).toBe(connects);
+  });
+
+  it('B. keeps an owed stop when sleep fails', async () => {
+    const { session, camera } = await recording({ silentOn: [0x05] });
+    camera.config.shutterFault = 'silent';
+    void session.run({ kind: 'shutter', on: false });
+    await wait(TIMING.shutterMs + 100);
+    void session.run({ kind: 'sleep' });
+    await wait(100);
+    camera.dropLink();
+    expect(session.snapshot.stopPending).toBe(true);
+    camera.config.shutterFault = null;
+    await wait(5_000);
+    expect(camera.encoding).toBe(false);
+  });
+
+  it('B. does not claim success for an idle camera when the write never completed', async () => {
+    const { camera, session, radio } = await stalling();
+    radio.stalled = true;
+    const sleep = session.run({ kind: 'sleep' });
+    await wait(500);
+    camera.dropLink();
+    expect((await sleep).outcome).toBe('offline');
+    expect(session.snapshot.phase).toBe('sleeping'); // still left alone: it may have got there
+  });
+
+  it('C. gives a stuck link up without any stop involved', async () => {
+    const { camera, session, radio, events } = await stalling({ recordingForS: 5 });
+    radio.stalled = true;
+    await wait(20_000); // keep-alives time out while pushes arrive every second
+    expect(events).toContainEqual({ type: 'unresponsive' });
+    radio.recover();
+    await wait(60_000);
+    expect(session.snapshot.phase).toBe('ready');
+    expect(camera.encoding).toBe(true);
+    session.dispose();
+  });
+
+  it('C. reconnects once for a camera that ignores only the stop, then keeps asking slowly', async () => {
+    const { session, camera, events } = await recording();
+    camera.config.shutterFault = 'silent';
+    const connects = camera.connectCount;
+    void session.run({ kind: 'shutter', on: false });
+    await wait(10 * 60_000);
+    expect(camera.connectCount).toBe(connects + 1);
+    expect(session.snapshot).toMatchObject({ phase: 'ready', stopPending: true });
+    expect(events.filter((e) => e.type === 'owed-stop')).toEqual([{ type: 'owed-stop', ok: false }]);
+    const stops = shutters(camera).filter((m) => m === OFF).length;
+    expect(stops).toBeGreaterThan(10);
+    expect(stops).toBeLessThan(30);
+    camera.config.shutterFault = null;
+    await wait(TIMING.owedStopRetryMs + 5_000);
+    expect(camera.encoding).toBe(false);
+    expect(session.snapshot.stopPending).toBe(false);
+  });
+
+  it('C. stops asking when cancelled or when a new recording is started from here', async () => {
+    const { session, camera } = await recording();
+    camera.config.shutterFault = 'silent';
+    void session.run({ kind: 'shutter', on: false });
+    await wait(TIMING.shutterMs + 100);
+    session.cancelStop();
+    await wait(5_000);
+    const count = shutters(camera).length;
+    await wait(5 * 60_000);
+    expect(shutters(camera)).toHaveLength(count);
+    expect(session.snapshot.stopPending).toBe(false);
+    session.dispose();
+  });
+});

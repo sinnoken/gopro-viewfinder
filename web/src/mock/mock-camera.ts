@@ -111,6 +111,8 @@ export class MockCamera implements DeviceHandle {
   #registered = new Set<number>();
   #encoding: boolean;
   #durationS: number;
+  /** While out of reach the camera keeps recording: when it was last in step with the clock. */
+  #awaySince: number | null = null;
   #busy = false;
   #apOn = false;
   #locating = false;
@@ -237,6 +239,8 @@ export class MockCamera implements DeviceHandle {
           return;
         }
         this.#gatt.connected = true;
+        if (this.#encoding && this.#awaySince !== null) this.#durationS += Math.floor((Date.now() - this.#awaySince) / 1000);
+        this.#awaySince = null;
         this.#registered.clear();
         for (const r of Object.values(this.#inbound)) r.reset();
         this.#ticker = setInterval(() => this.#tick(), 1000);
@@ -263,6 +267,7 @@ export class MockCamera implements DeviceHandle {
   #serverDown(): void {
     if (!this.#gatt.connected) return;
     this.#gatt.connected = false;
+    this.#awaySince = Date.now();
     if (this.#ticker !== null) clearInterval(this.#ticker);
     this.#ticker = null;
     for (const timer of this.#timers) clearTimeout(timer);
@@ -280,6 +285,11 @@ export class MockCamera implements DeviceHandle {
   /** Stop recording with the button on the camera, in or out of reach. */
   stopByHand(): void {
     this.#setEncoding(false);
+  }
+
+  /** Start recording with the button on the camera, in or out of reach. */
+  startByHand(): void {
+    this.#setEncoding(true);
   }
 
   /** While true the link is down and every connection attempt fails. */
@@ -442,6 +452,7 @@ export class MockCamera implements DeviceHandle {
     if (on === this.#encoding) return;
     this.#encoding = on;
     this.#durationS = 0;
+    if (!this.#gatt.connected) this.#awaySince = Date.now();
     this.#push([STATUS.ENCODING, STATUS.VIDEO_DURATION, STATUS.BUSY]);
   }
 

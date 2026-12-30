@@ -46,10 +46,20 @@ export const TIMING = {
   backoffMs: [1_000, 2_000, 4_000, 8_000, 15_000, 30_000],
   /** Consecutive silent keep-alive periods after which the link is treated as dead. */
   keepAliveMisses: 3,
-  /** While a stop is owed the camera is retried at this pace after the backoff schedule runs out. */
+  /**
+   * Slow pace while a stop is owed: for reconnecting to a camera known to be
+   * recording once the backoff schedule runs out, and for sending the stop
+   * again on a link that stays up.
+   */
   owedStopRetryMs: 30_000,
-  /** Tries to deliver an owed stop on one link. */
+  /** Unconfirmed stops in a row, on one link, before the link itself is suspected. */
   owedStopAttempts: 3,
+  /** A recording that began this long after the stop was pressed is a new one. Covers whole-second durations and latency. */
+  newRecordingMs: 3_000,
+  /** How long to wait for a usable duration when a recording camera reports 0. */
+  durationWaitMs: 2_500,
+  /** A single write pending for this long means the link no longer carries commands, even if pushes arrive. */
+  writeStuckMs: 9_000,
   /** A link that drops this soon after a sleep command means the camera went to sleep. */
   sleepGraceMs: 15_000,
   /** Longest wait for the camera to acknowledge "pairing complete"; nothing depends on the answer. */
@@ -89,6 +99,8 @@ interface SendOptions {
   supersedes?: string;
   /** Runs right before the first packet goes to the radio; not at all if the operation is dropped earlier. */
   onWrite?: () => void;
+  /** Runs when the browser has confirmed every packet of the request. */
+  onWritten?: () => void;
 }
 
 interface Waiter {
@@ -143,14 +155,22 @@ export class CameraSession {
   #lastFailure: ConnectFailure | null = null;
   /** The operator ended the automatic retries: only a manual retry may connect again. */
   #retryHeld = false;
-  /** When a sleep command was handed to the radio, until something shows the camera is staying awake. */
-  #sleepSentAt: number | null = null;
+  /** A sleep command handed to the radio, until something shows the camera is staying awake. */
+  #sleepSent: { at: number; written: boolean } | null = null;
   /** A start was handed to the radio and no status has reported on encoding since. */
   #startUnconfirmed = false;
   /** See CameraSnapshot.stopPending. */
   #stopWanted = false;
-  /** Changes when a start or a cancel voids earlier stops, so that one still in progress cannot revive itself. */
+  /** When the operator pressed the stop that is wanted. */
+  #stopWantedAt = 0;
+  /** This stop has already cost one link: do not keep reconnecting to a camera that answers everything else. */
+  #stopCostLink = false;
+  /** Changes whenever a stop is settled or voided, so that one still in progress cannot revive itself. */
   #stopEra = 0;
+  /** The running delivery of an owed stop, if any. */
+  #delivery: { link: CameraLink; era: number } | null = null;
+  /** When the write now in the browser's hands was started. */
+  #writingSince: number | null = null;
   /** Shutter commands written on this link whose answer has not arrived: a later answer may be theirs. */
   #shutterUnanswered = 0;
   #connecting: Promise<void> | null = null;
@@ -217,9 +237,13 @@ export class CameraSession {
 
   /** Forget a stop that has not been confirmed. The camera keeps doing whatever it is doing. */
   cancelStop(): void {
-    this.#stopEra += 1;
-    this.#stopWanted = false;
+    this.#settleStop();
     this.#emit();
+  }
+
+  #settleStop(): void {
+    this.#stopEra += 1;
+    this.#stopWanted = this.#stopCostLink = false;
   }
 
   /**
@@ -260,20 +284,23 @@ export class CameraSession {
     if (this.#phase !== 'ready' || !this.#link) return done('offline');
 
     const start = action.kind === 'shutter';
+    let sleepWritten = false;
     try {
       const response = await this.#exchange(requestFor(action), {
         label: start ? 'shutter-on' : action.kind,
         priority: start ? 'urgent' : 'normal',
         timeoutMs: start ? TIMING.shutterMs : TIMING.commandMs,
         onWrite: () => {
-          if (action.kind === 'sleep') this.#sleepSentAt = this.#now();
-          else this.#sleepSentAt = null;
+          this.#sleepSent = action.kind === 'sleep' ? { at: this.#now(), written: false } : null;
           if (start) this.#startUnconfirmed = true;
+        },
+        onWritten: () => {
+          if (this.#sleepSent) sleepWritten = this.#sleepSent.written = true;
         },
       });
       if (response.status !== RESULT_OK) {
         if (start) this.#startUnconfirmed = false;
-        if (action.kind === 'sleep') this.#sleepSentAt = null;
+        if (action.kind === 'sleep') this.#sleepSent = null;
         return done('failed', response.status);
       }
       if (action.kind === 'sleep') this.#enterSleep();
@@ -282,7 +309,8 @@ export class CameraSession {
       if (action.kind === 'sleep') {
         // The write can fail a moment before the browser reports the disconnect.
         if (error instanceof WriteFailed) await pause(TIMING.stopCheckEveryMs);
-        if (this.#phaseIs('sleeping')) return done('ok');
+        // Without a completed write nothing says the command got there.
+        if (this.#phaseIs('sleeping')) return done(sleepWritten ? 'ok' : 'offline');
       }
       if (error instanceof OpTimeout) return done('timeout');
       if (error instanceof OpCancelled) return done(error.reason === 'preempted' ? 'cancelled' : 'offline');
@@ -305,13 +333,14 @@ export class CameraSession {
   /**
    * Stop recording. If the camera cannot be reached, or the stop goes
    * unanswered while the camera may be recording, remember it: it is sent
-   * again after the next reconnect unless cancelled or overtaken by a start.
+   * again, on this link or the next, until it is confirmed, cancelled or
+   * overtaken by a start.
    */
-  async #stop(): Promise<{ outcome: Outcome; code?: number }> {
+  async #stop(pressedAt = this.#now()): Promise<{ outcome: Outcome; code?: number }> {
     if (this.#phase === 'sleeping') return { outcome: 'offline' };
-    if (this.#phase !== 'ready' || !this.#link) return { outcome: this.#oweStop() ? 'queued' : 'offline' };
+    if (this.#phase !== 'ready' || !this.#link) return { outcome: this.#oweStop(pressedAt) ? 'queued' : 'offline' };
     const era = this.#stopEra;
-    const owe = (): boolean => era === this.#stopEra && this.#oweStop();
+    const owe = (): boolean => era === this.#stopEra && this.#oweStop(pressedAt);
     try {
       const { response, ambiguous } = await this.#sendStop();
       if (response.status !== RESULT_OK) return { outcome: 'failed', code: response.status };
@@ -319,7 +348,7 @@ export class CameraSession {
         owe();
         return { outcome: 'timeout' };
       }
-      this.#stopWanted = false;
+      if (era === this.#stopEra) this.#settleStop();
       return { outcome: 'ok' };
     } catch (error) {
       if (this.#disposed || this.#phaseIs('sleeping')) return { outcome: 'offline' };
@@ -332,13 +361,20 @@ export class CameraSession {
   }
 
   /** Remember an undelivered stop. Returns false when the camera is known not to be recording. */
-  #oweStop(): boolean {
+  #oweStop(pressedAt: number): boolean {
     if (!this.#mayBeRecording()) return false;
     this.#stopWanted = true;
-    // Automatic retries had run out: a camera that is owed a stop is worth looking for again.
-    if (this.#phase === 'disconnected' && !this.#retryHeld) this.#scheduleRetry();
+    this.#stopWantedAt = pressedAt;
+    // Automatic retries had run out: a recording camera that is owed a stop is worth looking for again.
+    if (this.#phase === 'disconnected' && !this.#retryHeld && this.#knownRecording()) this.#scheduleRetry();
     else this.#emit();
+    if (this.#phase === 'ready') void this.#deliverOwedStop(1);
     return true;
+  }
+
+  /** Recording when last heard from, or told to start since. Unlike #mayBeRecording, "no idea" is a no. */
+  #knownRecording(): boolean {
+    return isRecording(this.#status) || this.#startUnconfirmed;
   }
 
   /**
@@ -355,7 +391,7 @@ export class CameraSession {
       supersedes: 'shutter-on',
       onWrite: () => {
         ambiguous = this.#shutterUnanswered > 0;
-        this.#sleepSentAt = null;
+        this.#sleepSent = null;
       },
     });
     return { response, ambiguous };
@@ -375,17 +411,71 @@ export class CameraSession {
     return false;
   }
 
-  /** Deliver a stop that was owed when this link came up. A status saying "not encoding" settles it too. */
-  async #deliverOwedStop(): Promise<void> {
+  /**
+   * Send an owed stop until the camera confirms it. A status saying "not
+   * encoding" settles it too. `misses` is how many stops in a row have already
+   * gone unconfirmed on this link. After a few, the link is given up once, in
+   * case it is at fault; a camera that still does not confirm on the next link
+   * is asked again at a slow pace.
+   */
+  async #deliverOwedStop(misses: number): Promise<void> {
     const link = this.#link;
-    for (let i = 0; i < TIMING.owedStopAttempts; i++) {
-      if (!this.#stopWanted || this.#link !== link) return;
-      const { outcome } = await this.#stop();
-      if (outcome === 'ok') return this.#hooks.onEvent({ type: 'owed-stop', ok: true });
-      if (this.#link !== link) return; // still owed; the next link tries again
-      if (outcome === 'failed') break;
+    const era = this.#stopEra;
+    if (!link || (this.#delivery?.link === link && this.#delivery.era === era)) return;
+    const mine = { link, era };
+    this.#delivery = mine;
+    const active = (): boolean => this.#link === link && this.#stopEra === era && this.#phaseIs('ready');
+    try {
+      while (active()) {
+        if (misses > 0) await this.#refreshEncoding();
+        if (active() && isRecording(this.#status) && !this.#status.videoDurationS) await pause(TIMING.durationWaitMs);
+        if (!active()) return;
+        if (this.#recordingIsNewer()) {
+          this.#settleStop();
+          this.#emit();
+          return this.#hooks.onEvent({ type: 'owed-stop-void' });
+        }
+        const { outcome } = await this.#stop(this.#stopWantedAt);
+        if (outcome === 'ok') {
+          this.#emit();
+          return this.#hooks.onEvent({ type: 'owed-stop', ok: true });
+        }
+        if (!active()) return;
+        misses += 1;
+        if (misses < TIMING.owedStopAttempts) continue;
+        if (outcome !== 'failed' && !this.#stopCostLink) {
+          this.#stopCostLink = true;
+          return this.#giveUpLink();
+        }
+        if (misses === TIMING.owedStopAttempts) this.#hooks.onEvent({ type: 'owed-stop', ok: false });
+        await pause(TIMING.owedStopRetryMs);
+      }
+    } finally {
+      if (this.#delivery === mine) this.#delivery = null;
     }
-    if (this.#stopWanted) this.#hooks.onEvent({ type: 'owed-stop', ok: false });
+  }
+
+  /** Ask for the encoding state and duration; the answer lands in #status. */
+  async #refreshEncoding(): Promise<void> {
+    try {
+      await this.#exchange(cmd.getStatuses([STATUS.ENCODING, STATUS.VIDEO_DURATION]), {
+        label: 'stop-check',
+        priority: 'urgent',
+        timeoutMs: TIMING.backgroundMs,
+      });
+    } catch {
+      // Go by what is known.
+    }
+  }
+
+  /**
+   * True when the camera's own duration shows that the running recording began
+   * after the operator pressed stop, so somebody started it on the camera. A
+   * camera that reports no duration gets the benefit of the stop.
+   */
+  #recordingIsNewer(): boolean {
+    if (!isRecording(this.#status) || !this.#status.videoDurationS || this.#recordingSince === null) return false;
+    return this.#recordingSince > this.#stopWantedAt + TIMING.newRecordingMs;
   }
 
   // ---- connection lifecycle -------------------------------------------------
@@ -435,7 +525,7 @@ export class CameraSession {
       this.#packetsSeen = 0;
       this.#keepAliveAnswered = false;
       this.#keepAliveMisses = 0;
-      this.#sleepSentAt = null;
+      this.#sleepSent = null;
       this.#shutterUnanswered = 0;
       await this.#initialise();
       if (this.#disposed) return;
@@ -447,7 +537,7 @@ export class CameraSession {
       this.#startTimers();
       this.#setPhase('ready');
       this.#hooks.onEvent({ type: 'connected', model: this.#model?.modelName ?? null });
-      if (this.#stopWanted) void this.#deliverOwedStop();
+      if (this.#stopWanted) void this.#deliverOwedStop(0);
     } catch (error) {
       if (this.#disposed) return;
       if (this.#retryHeld) return this.#teardownLink(); // stopRetrying() has set the phase
@@ -639,8 +729,9 @@ export class CameraSession {
     this.#clearRetry();
     this.#teardownLink();
     this.#status = { ...this.#status, encoding: false, busy: false };
-    this.#startUnconfirmed = this.#stopWanted = false;
-    this.#sleepSentAt = null;
+    this.#startUnconfirmed = false;
+    this.#settleStop();
+    this.#sleepSent = null;
     this.#recordingSince = null;
     this.#setPhase('sleeping');
   }
@@ -648,9 +739,18 @@ export class CameraSession {
   #onLinkLost(kind: ErrorKind): void {
     if (this.#disposed || this.#phase === 'sleeping') return;
     const wasReady = this.#phase === 'ready';
-    // The camera may drop the link before its answer to the sleep command gets
-    // through. Reconnecting would wake it again.
-    if (wasReady && this.#sleepSentAt !== null && this.#now() - this.#sleepSentAt <= TIMING.sleepGraceMs) {
+    // An idle camera may drop the link before its answer to the sleep command
+    // gets through. Reconnecting would wake it again. One that is, or may be,
+    // recording is never taken for asleep: it has to stay visible as such. When it
+    // is we who give the link up, a command that was never written says nothing.
+    const slept = this.#sleepSent;
+    if (
+      wasReady &&
+      slept &&
+      (slept.written || kind === 'link-lost') &&
+      !this.#mayBeRecording() &&
+      this.#now() - slept.at <= TIMING.sleepGraceMs
+    ) {
       return this.#enterSleep();
     }
     this.#teardownLink();
@@ -661,7 +761,7 @@ export class CameraSession {
   }
 
   #scheduleRetry(): void {
-    const delay = TIMING.backoffMs[this.#retryAttempt] ?? (this.#stopWanted ? TIMING.owedStopRetryMs : undefined);
+    const delay = TIMING.backoffMs[this.#retryAttempt] ?? (this.#stopWanted && this.#knownRecording() ? TIMING.owedStopRetryMs : undefined);
     if (delay === undefined) {
       this.#retryAt = null;
       this.#setPhase('disconnected');
@@ -697,6 +797,7 @@ export class CameraSession {
     const link = this.#link;
     this.#link = null;
     this.#writeTail = Promise.resolve();
+    this.#writingSince = null;
     link?.close();
   }
 
@@ -726,7 +827,7 @@ export class CameraSession {
     opts: SendOptions & { dedupeKey?: string },
   ): Promise<Response | null> {
     const key = `${request.channel}:${request.responseId}`;
-    return this.#queue.enqueue(opts, async (signal) => {
+    const operation = this.#queue.enqueue(opts, async (signal) => {
       const link = this.#link;
       if (!link) throw new OpCancelled('cleared');
       const waiter: Waiter = { resolve: () => {} };
@@ -747,8 +848,27 @@ export class CameraSession {
         first = false;
         await this.#write(link, request, packet, signal, onWrite);
       }
+      if (!signal.aborted) opts.onWritten?.();
       return reply;
     });
+    operation.catch((error: unknown) => {
+      if (error instanceof OpTimeout) this.#checkStuckWrite();
+    });
+    return operation;
+  }
+
+  /**
+   * A write that never settles blocks every later one, while status pushes may
+   * keep arriving and make the link look alive. Give such a link up.
+   */
+  #checkStuckWrite(): void {
+    if (this.#phase !== 'ready' || this.#writingSince === null) return;
+    if (this.#now() - this.#writingSince >= TIMING.writeStuckMs) this.#giveUpLink();
+  }
+
+  #giveUpLink(): void {
+    this.#hooks.onEvent({ type: 'unresponsive' });
+    this.#onLinkLost('unresponsive');
   }
 
   /**
@@ -768,10 +888,13 @@ export class CameraSession {
       signal.throwIfAborted();
       onWrite?.();
       if (isShutter(request.channel, request.responseId)) this.#shutterUnanswered += 1;
+      this.#writingSince = this.#now();
       try {
         await link.write(request.channel, packet);
       } catch (error) {
         throw new WriteFailed(describe(error));
+      } finally {
+        if (this.#link === link) this.#writingSince = null;
       }
     });
     this.#writeTail = write.catch(() => {});
@@ -811,7 +934,7 @@ export class CameraSession {
     this.#status = next;
     if (patch.encoding !== undefined) this.#startUnconfirmed = false;
     const recording = isRecording(next);
-    if (patch.encoding === false) this.#stopWanted = false;
+    if (patch.encoding === false && this.#stopWanted) this.#settleStop();
     if (!recording) {
       this.#recordingSince = null;
     } else if (patch.videoDurationS !== undefined) {
