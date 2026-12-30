@@ -55,6 +55,7 @@ import com.google.android.exoplayer2.upstream.DefaultDataSource;
 import com.sepp89117.goeasypro_android.adapters.FileListAdapter;
 import com.sepp89117.goeasypro_android.gopro.GoMediaFile;
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
+import com.sepp89117.goeasypro_android.gopro.GroupFiles;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -64,9 +65,8 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.Iterator;
+import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.Semaphore;
 import java.util.stream.Collectors;
 
 import me.saket.cascade.CascadePopupMenu;
@@ -100,10 +100,11 @@ public class StorageBrowserActivity extends AppCompatActivity {
     private FileListAdapter fileListAdapter;
     private GoMediaFile clickedFile = null;
     private ProgressBar progressBar = null;
-    private ArrayList<okhttp3.Call> calls = null;
+    private volatile Call currentDownload = null;
+    private volatile boolean dlCancelled = false;
     private AlertDialog dlDialog = null;
     private int dlTotalCount;
-    private int dlCompleteCount;
+    private volatile int dlCompleteCount;
 
     private boolean isFullscreen = false;
     private Dialog fullScreenDialog;
@@ -124,6 +125,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (((MyApplication) getApplication()).restartWithoutCamera(this)) return;
 
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -134,7 +136,8 @@ public class StorageBrowserActivity extends AppCompatActivity {
         goMediaFiles = ((MyApplication) this.getApplication()).getGoMediaFiles();
 
         focusedDevice.getDataChanges(() -> runOnUiThread(() -> {
-            if (focusedDevice.btConnectionStage == BT_NOT_CONNECTED) finish();
+            // Files come over WiFi, so a short loss of Bluetooth alone doesn't end a download
+            if (focusedDevice.btConnectionStage == BT_NOT_CONNECTED && !focusedDevice.isWifiConnected()) finish();
         }));
 
         for (GoMediaFile file : goMediaFiles) {
@@ -217,7 +220,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
                     @Override
                     public void onFailure(@NonNull Call call, @NonNull IOException e) {
                         Log.e("getImage", "fail");
-                        imagePlayer.setImageResource(R.drawable.ic_baseline_no_photography_24);
+                        runOnUiThread(() -> imagePlayer.setImageResource(R.drawable.ic_baseline_no_photography_24));
                         e.printStackTrace();
                     }
 
@@ -225,7 +228,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
                     public void onResponse(@NonNull Call call, @NonNull Response response) {
                         if (!response.isSuccessful()) {
                             Log.e("getImage", "Request response = not success");
-                            imagePlayer.setImageResource(R.drawable.ic_baseline_no_photography_24);
+                            runOnUiThread(() -> imagePlayer.setImageResource(R.drawable.ic_baseline_no_photography_24));
                         } else {
                             try {
                                 Bitmap bmp = BitmapFactory.decodeStream(response.body().byteStream());
@@ -255,12 +258,6 @@ public class StorageBrowserActivity extends AppCompatActivity {
         handleOrientation();
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-
-        ((MyApplication) this.getApplication()).resetIsAppPaused();
-    }
 
     public void onDlMenuClick(View v) {
         CascadePopupMenu popupMenu = new CascadePopupMenu(StorageBrowserActivity.this, v, Gravity.BOTTOM | Gravity.START);
@@ -325,6 +322,8 @@ public class StorageBrowserActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        cancelDownload();
+        if (client != null) client.dispatcher().cancelAll();
     }
     //endregion
 
@@ -464,60 +463,28 @@ public class StorageBrowserActivity extends AppCompatActivity {
 
     //region Media functions
     private void getThumbNailsAsync() {
-        // Semaphore mit maximal 5 "Permits"
-        Semaphore semaphore = new Semaphore(5);
+        for (GoMediaFile file : goMediaFiles) {
+            Request request = new Request.Builder().url(file.thumbNail_path).build();
 
-        for (int i = 0; i < goMediaFiles.size(); i++) {
-            GoMediaFile file = goMediaFiles.get(i);
-            String tn_url = file.thumbNail_path;
-
-            Request request = new Request.Builder().url(tn_url).build();
-            Log.d("HTTP GET", tn_url);
-
-            final int finalI = i;
-
-            // Task in separatem Thread starten
-            new Thread(() -> {
-                try {
-                    // Warten, bis ein Permit verfügbar ist
-                    semaphore.acquire();
-
-                    client.newCall(request).enqueue(new Callback() {
-                        @Override
-                        public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                            Log.e("getThumbNailsAsync", "GET '" + call.request().url() + "' failed!");
-                            e.printStackTrace();
-
-                            if (finalI == goMediaFiles.size() - 1)
-                                runOnUiThread(() -> fileListView.setAdapter(fileListAdapter));
-
-                            // Permit freigeben
-                            semaphore.release();
-                        }
-
-                        @Override
-                        public void onResponse(@NonNull Call call, @NonNull Response response) {
-                            try {
-                                if (!response.isSuccessful()) {
-                                    Log.e("getThumbNailsAsync", "GET '" + call.request().url() + "' not successful! Response code: " + response.code());
-                                    file.thumbNail = null;
-                                } else {
-                                    file.thumbNail = BitmapFactory.decodeStream(response.body().byteStream());
-                                }
-                            } finally {
-                                response.close();
-                                if (finalI == goMediaFiles.size() - 1)
-                                    runOnUiThread(() -> fileListView.setAdapter(fileListAdapter));
-
-                                // Permit freigeben
-                                semaphore.release();
-                            }
-                        }
-                    });
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
+            // OkHttp has its own queue and runs only a few at a time
+            client.newCall(request).enqueue(new Callback() {
+                @Override
+                public void onFailure(@NonNull Call call, @NonNull IOException e) {
+                    if (!call.isCanceled()) Log.e("getThumbNailsAsync", "GET '" + call.request().url() + "' failed!", e);
                 }
-            }).start();
+
+                @Override
+                public void onResponse(@NonNull Call call, @NonNull Response response) {
+                    try (Response r = response) {
+                        if (r.isSuccessful()) {
+                            file.thumbNail = BitmapFactory.decodeStream(r.body().byteStream());
+                            runOnUiThread(() -> fileListAdapter.notifyDataSetChanged());
+                        } else {
+                            Log.e("getThumbNailsAsync", "GET '" + call.request().url() + "' not successful! Response code: " + r.code());
+                        }
+                    }
+                }
+            });
         }
     }
 
@@ -556,9 +523,14 @@ public class StorageBrowserActivity extends AppCompatActivity {
             return;
         }
 
-        focusedDevice.requestSetTurboActive(true);
-
         ArrayList<DlInfo> dlInfos = files.stream().flatMap(file -> getFileDlInfo(lrv, file).stream()).collect(Collectors.toCollection(ArrayList::new));
+        if (dlInfos.isEmpty()) return;
+
+        focusedDevice.requestSetTurboActive(true);
+        ((MyApplication) getApplication()).setTransferRunning(true);
+
+        isLrvDownload = lrv;
+        dlCancelled = false;
         dlTotalCount = dlInfos.size();
         multiDlSize = lrv ? dlTotalCount : dlInfos.stream().mapToLong(dlInfo -> dlInfo.FileSize).sum();
         dlCompleteCount = 0;
@@ -568,185 +540,144 @@ public class StorageBrowserActivity extends AppCompatActivity {
         dlDialog.show();
 
         new Thread(() -> {
-            calls = new ArrayList<>();
-            for (DlInfo dlInfo : dlInfos) {
-                Request request = new Request.Builder().url(dlInfo.Url).build();
-                Log.d("HTTP GET", dlInfo.Url);
-                final Call currentCall = client.newCall(request);
-                synchronized (calls) {
-                    calls.add(currentCall);
+            for (int i = 0; i < dlInfos.size() && !dlCancelled; i++) {
+                DlInfo dlInfo = dlInfos.get(i);
+                try {
+                    if (downloadFile(dlInfo)) dlCompleteCount++;
+                } catch (Exception e) {
+                    if (!dlCancelled) Log.e("dlFile", "File '" + dlInfo.FileName + "' download error!", e);
                 }
+                multiDlDoneSize += dlInfo.FileSize;
+                if (isLrvDownload) progressBar.setProgress(100 * (i + 1) / dlInfos.size());
             }
-            executeCalls(dlInfos);
+            runOnUiThread(this::finishDownload);
         }).start();
     }
 
-    private void executeCalls(ArrayList<DlInfo> dlInfos) {
-        Call currentCall = null;
-        int callsLen = calls.size();
+    /** Runs once after every download, whether it worked, failed or was cancelled. */
+    private void finishDownload() {
+        currentDownload = null;
+        ((MyApplication) getApplication()).setTransferRunning(false);
+        focusedDevice.requestSetTurboActive(false);
+        if (isDestroyed()) return;
 
-        for (int i = 0; i < callsLen; i++) {
-            try {
-                synchronized (calls) {
-                    currentCall = calls.get(i);
-                }
-            } catch (Exception ignored) {
+        progressBar.setProgress(0);
+        if (dlDialog != null) dlDialog.dismiss();
+        updateList();
+        if (dlCancelled) return;
+
+        String text = getResources().getString(R.string.str_dl_completed);
+        if (dlCompleteCount < dlTotalCount) text = text + " (" + dlCompleteCount + "/" + dlTotalCount + ")";
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+    }
+
+    /** Saves one file. An incomplete one is removed again. */
+    private boolean downloadFile(DlInfo dlInfo) throws IOException {
+        Log.d("HTTP GET", dlInfo.Url);
+        Call call = client.newCall(new Request.Builder().url(dlInfo.Url).build());
+        currentDownload = call;
+        if (dlCancelled) return false;
+
+        try (Response response = call.execute()) {
+            if (!response.isSuccessful()) {
+                Log.e("downloadFile", "GET '" + dlInfo.Url + "' not successful!");
+                return false;
             }
 
-            DlInfo dlInfo = dlInfos.get(i);
-
-            if (currentCall != null) {
-                try {
-                    Response response = currentCall.execute();
-
-                    if (!response.isSuccessful()) {
-                        Log.e("downloadFile", "GET '" + currentCall.request().url() + "' not successful!");
-                    } else {
-                        InputStream inputStream = response.body().byteStream();
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                            if (!baseDir.exists() && !baseDir.mkdir()) {
-                                Log.e("dlFile", "Could not create directory '" + baseDir.getPath() + "'!");
-                                continue;
-                            }
-                        }
-
-                        int fileIndex = 1;
-                        String localFilename = focusedDevice.btDeviceName + "_" + dlInfo.FileName;
-                        File file = new File(baseDir, localFilename);
-                        while (file.exists()) {
-                            if (fileIndex >= 10000) {
-                                Log.e("dlFile", "There are more then 10000 files withe the same name in the directory '" + baseDir.getPath() + "'!");
-                                return;
-                            }
-                            file = new File(baseDir, focusedDevice.btDeviceName + "_" + dlInfo.FileName.substring(0, dlInfo.FileName.length() - 4) + "(" + fileIndex + ")" + dlInfo.FileName.substring(dlInfo.FileName.length() - 4));
-                            fileIndex++;
-                        }
-
-                        OutputStream outputStream;
-                        String fileName = file.getName();
-
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            if (dlInfo.MimeType == null) {
-                                Log.e("dlFile", "Mime type for file '" + fileName + "' unknown!");
-                                continue;
-                            }
-
-                            ContentResolver contentResolver = StorageBrowserActivity.this.getContentResolver();
-                            ContentValues values = new ContentValues();
-                            values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                            values.put(MediaStore.MediaColumns.MIME_TYPE, dlInfo.MimeType);
-                            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DCIM + MY_DIR);
-
-                            Uri fileUri = null;
-
-                            if (dlInfo.MimeType.contains("image")) {
-                                fileUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                            } else if (dlInfo.MimeType.contains("video")) {
-                                fileUri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
-                            }
-
-                            if (fileUri == null) {
-                                Log.e("dlFile", "File uri for file '" + fileName + "' unknown!");
-                                continue;
-                            }
-
-                            outputStream = contentResolver.openOutputStream(fileUri);
-                        } else {
-                            outputStream = new FileOutputStream(file);
-                        }
-
-                        try {
-                            byte[] buffer = new byte[8 * 1024];
-                            int read;
-
-                            while ((read = inputStream.read(buffer)) != -1)
-                                outputStream.write(buffer, 0, read);
-
-                            outputStream.flush();
-                            outputStream.close();
-
-                            dlCompleteCount++;
-                            multiDlDoneSize += dlInfo.FileSize;
-                            if (isLrvDownload)
-                                progressBar.setProgress((int) ((float) (dlCompleteCount / dlTotalCount) * 100.0f));
-
-                            if (dlCompleteCount == dlTotalCount) {
-                                progressBar.setProgress(0);
-                                dlDialog.dismiss();
-                                runOnUiThread(() -> Toast.makeText(StorageBrowserActivity.this, getResources().getString(R.string.str_dl_completed), Toast.LENGTH_SHORT).show());
-                                updateList();
-                                focusedDevice.requestSetTurboActive(false);
-                            }
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                            if (file.delete())
-                                runOnUiThread(() -> Toast.makeText(StorageBrowserActivity.this, String.format(getResources().getString(R.string.str_incompletely_file_deleted), fileName), Toast.LENGTH_SHORT).show());
-                        } finally {
-                            inputStream.close();
-                        }
-                    }
-                    response.close();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    Log.e("dlFile", "File '" + dlInfo.FileName + "' download error!");
+            File file = unusedFile(dlInfo.FileName);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                if (!baseDir.exists() && !baseDir.mkdir()) {
+                    Log.e("dlFile", "Could not create directory '" + baseDir.getPath() + "'!");
+                    return false;
                 }
+                try (OutputStream out = new FileOutputStream(file)) {
+                    copy(response.body().byteStream(), out);
+                    return true;
+                } catch (IOException e) {
+                    if (file.delete()) showIncompleteDeleted(file.getName());
+                    throw e;
+                }
+            }
+
+            if (dlInfo.MimeType == null) {
+                Log.e("dlFile", "Mime type for file '" + file.getName() + "' unknown!");
+                return false;
+            }
+
+            ContentResolver contentResolver = getContentResolver();
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, file.getName());
+            values.put(MediaStore.MediaColumns.MIME_TYPE, dlInfo.MimeType);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DCIM + MY_DIR);
+
+            Uri fileUri = null;
+            if (dlInfo.MimeType.contains("image")) {
+                fileUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            } else if (dlInfo.MimeType.contains("video")) {
+                fileUri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+            }
+            if (fileUri == null) {
+                Log.e("dlFile", "File uri for file '" + file.getName() + "' unknown!");
+                return false;
+            }
+
+            try (OutputStream out = contentResolver.openOutputStream(fileUri)) {
+                if (out == null) throw new IOException("Can't write " + fileUri);
+                copy(response.body().byteStream(), out);
+                return true;
+            } catch (IOException e) {
+                if (contentResolver.delete(fileUri, null, null) > 0) showIncompleteDeleted(file.getName());
+                throw e;
             }
         }
+    }
+
+    private void copy(InputStream in, OutputStream out) throws IOException {
+        byte[] buffer = new byte[64 * 1024];
+        int read;
+        while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+        out.flush();
+    }
+
+    private File unusedFile(String cameraFileName) throws IOException {
+        String name = focusedDevice.btDeviceName + "_" + cameraFileName;
+        int dot = name.lastIndexOf('.');
+        if (dot < 0) dot = name.length();
+
+        File file = new File(baseDir, name);
+        for (int i = 1; file.exists(); i++) {
+            if (i >= 10000) throw new IOException("Too many files named " + name);
+            file = new File(baseDir, name.substring(0, dot) + "(" + i + ")" + name.substring(dot));
+        }
+        return file;
+    }
+
+    private void showIncompleteDeleted(String fileName) {
+        runOnUiThread(() -> Toast.makeText(this, String.format(getResources().getString(R.string.str_incompletely_file_deleted), fileName), Toast.LENGTH_SHORT).show());
     }
 
     private ArrayList<DlInfo> getFileDlInfo(boolean lrv, GoMediaFile file) {
         ArrayList<DlInfo> dlInfos = new ArrayList<>();
-
-        String dlUrl = lrv ? file.lrvUrl : file.url;
+        String firstUrl = lrv && file.lrvUrl != null ? file.lrvUrl : file.url;
+        long size = lrv ? 1 : file.fileByteSize;
 
         if (file.isGroup) {
-            String fileName = file.fileName;
-            String dlUrlI = dlUrl;
-
-            int start = Integer.parseInt(file.groupBegin);
-            int end = Integer.parseInt(file.groupLast);
-
-            String lastFileName;
-
-            dlInfos.add(new DlInfo(dlUrlI, file.fileName, file.mimeType, lrv ? 1 : file.fileByteSize));
-
-            for (int i = start + 1; i < end + 1; i++) {
-                String lastInt = String.valueOf(i - 1);
-                String nextInt = String.valueOf(i);
-                lastFileName = fileName;
-
-                fileName = fileName.replace(lastInt, nextInt);
-                if (lastInt.length() != nextInt.length()) {
-                    int delta = Math.abs(nextInt.length() - lastInt.length());
-                    int intIndex = fileName.indexOf(nextInt);
-                    String fileNameEnding = fileName.substring(intIndex);
-                    fileName = fileName.substring(0, intIndex - delta) + fileNameEnding;
-                }
-                dlUrlI = dlUrlI.replace(lastFileName, fileName);
-
-                dlInfos.add(new DlInfo(dlUrlI, file.fileName, file.mimeType, lrv ? 1 : file.fileByteSize));
-            }
-        } else {
-            dlInfos.add(new DlInfo(dlUrl, file.fileName, file.mimeType, lrv ? 1 : file.fileByteSize));
+            String directoryUrl = file.url.substring(0, file.url.length() - file.fileName.length());
+            for (String name : groupMembers(file)) dlInfos.add(new DlInfo(directoryUrl + name, name, file.mimeType, size));
         }
+        if (dlInfos.isEmpty()) dlInfos.add(new DlInfo(firstUrl, file.fileName, file.mimeType, size));
 
         return dlInfos;
     }
 
+    private static List<String> groupMembers(GoMediaFile file) {
+        return GroupFiles.names(file.fileName, Integer.parseInt(file.groupBegin), Integer.parseInt(file.groupLast));
+    }
+
     private void cancelDownload() {
-        synchronized (calls) {
-            for (Iterator<Call> iterator = calls.iterator(); iterator.hasNext(); ) {
-                Call call = iterator.next();
-                if (call != null) call.cancel();
-
-                iterator.remove();
-            }
-        }
-
-        if (dlDialog != null) dlDialog.dismiss();
-
-        updateList();
-        focusedDevice.requestSetTurboActive(false);
+        dlCancelled = true;
+        Call call = currentDownload;
+        if (call != null) call.cancel();
     }
 
     final ProgressListener progressListener = (bytesRead, contentLength, done) -> {
@@ -757,46 +688,26 @@ public class StorageBrowserActivity extends AppCompatActivity {
     };
 
     private void deleteFile(int pos) {
-        if (isPlaying()) player.stop();
+        if (player != null) player.stop();
 
         final GoMediaFile goMediaFile = goMediaFiles.get(pos);
+        final String firstPath = goMediaFile.url.substring(33); // directory/name
+        final String deleteUrl = "http://10.5.5.9/gp/gpControl/command/storage/delete?p=";
 
         ArrayList<String> fileDelCmds = new ArrayList<>();
 
         if (goMediaFile.isGroup) {
-            String fileName = goMediaFile.fileName;
-            String delCmdI = "http://10.5.5.9/gp/gpControl/command/storage/delete?p=" + goMediaFile.url.substring(33);
+            String directory = firstPath.substring(0, firstPath.length() - goMediaFile.fileName.length());
+            for (String name : groupMembers(goMediaFile)) fileDelCmds.add(deleteUrl + directory + name);
 
-            int start = Integer.parseInt(goMediaFile.groupBegin);
-            int end = Integer.parseInt(goMediaFile.groupLast);
-
-            if (!fileName.contains(String.valueOf(start))) {
-                Log.e("delFile", "File name '" + fileName + "' doesn't contains '" + start + "'");
+            if (fileDelCmds.isEmpty()) {
+                // Better delete nothing than the photos of another group
+                Log.e("delFile", "File name '" + goMediaFile.fileName + "' doesn't fit group " + goMediaFile.groupBegin + "-" + goMediaFile.groupLast);
+                Toast.makeText(this, getResources().getString(R.string.str_something_wrong), Toast.LENGTH_SHORT).show();
                 return;
             }
-
-            String lastFileName;
-
-            fileDelCmds.add(delCmdI);
-
-            for (int i = start + 1; i < end + 1; i++) {
-                String lastInt = String.valueOf(i - 1);
-                String nextInt = String.valueOf(i);
-                lastFileName = fileName;
-
-                fileName = fileName.replace(lastInt, nextInt);
-                if (lastInt.length() != nextInt.length()) {
-                    int delta = Math.abs(nextInt.length() - lastInt.length());
-                    int intIndex = fileName.indexOf(nextInt);
-                    String fileNameEnding = fileName.substring(intIndex);
-                    fileName = fileName.substring(0, intIndex - delta) + fileNameEnding;
-                }
-                delCmdI = delCmdI.replace(lastFileName, fileName);
-
-                fileDelCmds.add(delCmdI);
-            }
         } else {
-            fileDelCmds.add("http://10.5.5.9/gp/gpControl/command/storage/delete?p=" + goMediaFile.url.substring(33));
+            fileDelCmds.add(deleteUrl + firstPath);
         }
 
         for (int i = 0; i < fileDelCmds.size(); i++) {
@@ -819,10 +730,10 @@ public class StorageBrowserActivity extends AppCompatActivity {
                         Log.e("deleteFile", "GET '" + call.request().url() + "' not successful!");
                         runOnUiThread(() -> Toast.makeText(StorageBrowserActivity.this, getResources().getString(R.string.str_something_wrong), Toast.LENGTH_SHORT).show());
                     } else {
-                        if (finalI == 0) {
+                        if (finalI == 0) runOnUiThread(() -> {
                             goMediaFiles.remove(goMediaFile);
                             updateList();
-                        }
+                        });
                     }
                     response.close();
                 }

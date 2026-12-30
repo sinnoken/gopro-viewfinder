@@ -45,7 +45,7 @@ public final class NotificationHelper {
         NotificationChannel connected = new NotificationChannel(
                 CHANNEL_CONNECTED_ID,
                 context.getString(R.string.str_notif_channel_connected_name),
-                NotificationManager.IMPORTANCE_HIGH
+                NotificationManager.IMPORTANCE_LOW
         );
         connected.setDescription(context.getString(R.string.str_notif_channel_connected_desc));
         connected.setShowBadge(false);
@@ -61,6 +61,11 @@ public final class NotificationHelper {
 
         nm.createNotificationChannel(connected);
         nm.createNotificationChannel(disconnected);
+    }
+
+    public static void cancelConnected(@NonNull Context context) {
+        NotificationManager nm = ContextCompat.getSystemService(context, NotificationManager.class);
+        if (nm != null) nm.cancel(NOTIF_ID_CONNECTED);
     }
 
     /** Call whenever connection states may have changed. */

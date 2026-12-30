@@ -33,17 +33,12 @@ public class PreviewActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (((MyApplication) getApplication()).restartWithoutCamera(this)) return;
         setContentView(R.layout.activity_preview);
 
         init();
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-
-        ((MyApplication) this.getApplication()).resetIsAppPaused();
-    }
 
     @Override
     protected void onRestart() {

@@ -30,12 +30,6 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-
-        ((MyApplication) this.getApplication()).resetIsAppPaused();
-    }
 
     public static class SettingsFragment extends PreferenceFragmentCompat {
 
@@ -62,10 +56,6 @@ public class SettingsActivity extends AppCompatActivity {
             super.onResume();
             updateNotifSwitchState();
 
-            try {
-                ((MyApplication) requireActivity().getApplication()).resetIsAppPaused();
-            } catch (Exception ignore) {
-            }
         }
 
         private void updateNotifSwitchState() {

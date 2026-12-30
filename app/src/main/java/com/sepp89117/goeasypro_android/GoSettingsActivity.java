@@ -37,6 +37,7 @@ public class GoSettingsActivity extends AppCompatActivity {
                 .setCancelable(true)
                 .create();
 
+        if (((MyApplication) getApplication()).restartWithoutCamera(this)) return;
         focusedDevice = ((MyApplication) this.getApplication()).getFocusedDevice();
 
         if (!focusedDevice.providesAvailableOptions)
@@ -64,11 +65,11 @@ public class GoSettingsActivity extends AppCompatActivity {
         });
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
 
-        ((MyApplication) this.getApplication()).resetIsAppPaused();
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (focusedDevice != null) focusedDevice.getSettingsChanges(null);
     }
 
     @Override

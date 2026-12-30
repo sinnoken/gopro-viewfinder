@@ -26,8 +26,6 @@ import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.Settings;
 import android.text.InputFilter;
 import android.text.Spanned;
@@ -107,6 +105,8 @@ public class MainActivity extends AppCompatActivity {
     private int lastCamClickedIndex = -1;
     private final Map<Integer, String> firmwareCatalog = new HashMap<>();
     private MyApplication myApplication;
+    private boolean inFront = false;
+    private boolean appStarted = false;
 
     private GoProStreamManager streamManager;
 
@@ -204,6 +204,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        inFront = true;
 
         SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(this);
         Configuration configuration = new Configuration(this.getResources().getConfiguration());
@@ -216,7 +217,6 @@ public class MainActivity extends AppCompatActivity {
         goListView.setAdapter(goListAdapter);
         setOnDataChanged();
 
-        myApplication.resetIsAppPaused();
         if (hasBtPermissions())
             bluetoothAdapter.startDiscovery();
     }
@@ -224,6 +224,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        inFront = false;
         if (hasBtPermissions())
             bluetoothAdapter.cancelDiscovery();
     }
@@ -236,7 +237,10 @@ public class MainActivity extends AppCompatActivity {
             streamManager.stopStream();
         }
 
-        for (GoProDevice goProDevice : goProDevices) goProDevice.getDataChanges(null); // they'd call this dead screen
+        for (GoProDevice goProDevice : goProDevices) { // they'd call this dead screen
+            goProDevice.getDataChanges(null);
+            goProDevice.getNetworkChanges(null);
+        }
 
         // Bluetooth connections stay up: QuickPreviewActivity below this screen owns them and closes them when the app ends.
 
@@ -423,7 +427,10 @@ public class MainActivity extends AppCompatActivity {
                     case R.id.del_device:
                         //Delete device
                         final AlertDialog alert = new AlertDialog.Builder(MainActivity.this).setTitle(getResources().getString(R.string.str_Delete_device)).setMessage(String.format(getResources().getString(R.string.str_sure_delete), goProDevice.displayName)).setPositiveButton(getResources().getString(R.string.str_Yes), (dialog, which) -> {
-                            if (goProDevice.removeBtBond()) goProDevices.remove(position);
+                            if (goProDevice.removeBtBond()) {
+                                goProDevices.remove(goProDevice);
+                                goListAdapter.notifyDataSetChanged();
+                            }
                         }).setNegativeButton(getResources().getString(R.string.str_Cancel), (dialog, which) -> dialog.dismiss()).create();
                         alert.show();
                         break;
@@ -1210,43 +1217,37 @@ public class MainActivity extends AppCompatActivity {
     private final PopupMenu.OnMenuItemClickListener presetMenuItemClickListener = item -> {
         if (item.hasSubMenu()) return true;
 
-        GoProDevice goProDevice = goProDevices.get(lastCamClickedIndex);
-
-        if (goProDevice.hasProtoPresets()) {
-
-        } else {
-            switch (item.getItemId()) {
-                case R.id.preset_standard:
-                    setPresets("standard");
-                    break;
-                case R.id.preset_activity:
-                    setPresets("activity");
-                    break;
-                case R.id.preset_cinematic:
-                    setPresets("cinematic");
-                    break;
-                case R.id.preset_photo:
-                    setPresets("photo");
-                    break;
-                case R.id.preset_liveBurst:
-                    setPresets("liveBurst");
-                    break;
-                case R.id.preset_burstPhoto:
-                    setPresets("burstPhoto");
-                    break;
-                case R.id.preset_nightPhoto:
-                    setPresets("nightPhoto");
-                    break;
-                case R.id.preset_timeWarp:
-                    setPresets("timeWarp");
-                    break;
-                case R.id.preset_timeLapse:
-                    setPresets("timeLapse");
-                    break;
-                case R.id.preset_nightLapse:
-                    setPresets("nightLapse");
-                    break;
-            }
+        switch (item.getItemId()) {
+            case R.id.preset_standard:
+                setPresets("standard");
+                break;
+            case R.id.preset_activity:
+                setPresets("activity");
+                break;
+            case R.id.preset_cinematic:
+                setPresets("cinematic");
+                break;
+            case R.id.preset_photo:
+                setPresets("photo");
+                break;
+            case R.id.preset_liveBurst:
+                setPresets("liveBurst");
+                break;
+            case R.id.preset_burstPhoto:
+                setPresets("burstPhoto");
+                break;
+            case R.id.preset_nightPhoto:
+                setPresets("nightPhoto");
+                break;
+            case R.id.preset_timeWarp:
+                setPresets("timeWarp");
+                break;
+            case R.id.preset_timeLapse:
+                setPresets("timeLapse");
+                break;
+            case R.id.preset_nightLapse:
+                setPresets("nightLapse");
+                break;
         }
         return true;
     };
@@ -1259,6 +1260,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startApp() {
+        if (appStarted) return;
+        appStarted = true;
+
         // Android 13+: needed to actually show notifications.
         requestNotificationPermissionIfNeeded();
 
@@ -1385,12 +1389,13 @@ public class MainActivity extends AppCompatActivity {
                         break;
                 }
 
-                if (hasBtPermissions()) {
-                    if (isBtEnabled()) {
-                        startApp();
-                    }
-                    setOnDataChanged();
+            }
+
+            if (hasBtPermissions()) {
+                if (isBtEnabled()) {
+                    startApp();
                 }
+                setOnDataChanged();
             }
         }
 
@@ -1505,8 +1510,8 @@ public class MainActivity extends AppCompatActivity {
                         });
                         break;
                     case BluetoothAdapter.ACTION_DISCOVERY_FINISHED:
-                        if (!((MyApplication) getApplication()).isAppPaused())
-                            bluetoothAdapter.startDiscovery();
+                        // Endless scanning slows down everything else on the radio, so only while this list is visible
+                        if (inFront) bluetoothAdapter.startDiscovery();
                         break;
                 }
             }
@@ -1586,9 +1591,8 @@ public class MainActivity extends AppCompatActivity {
                         String currentVersionName = BuildConfig.VERSION_NAME;
 
                         if (content_type.equals("application/vnd.android.package-archive") && isNewerVersion(currentVersionName, latestVersionName)) {
-                            new Thread(() -> {
-                                Looper.prepare();
-                                new Handler(Looper.getMainLooper()).post(() -> {
+                            runOnUiThread(() -> {
+                                    if (isFinishing() || isDestroyed()) return;
                                     final AlertDialog alertDialog = new AlertDialog.Builder(MainActivity.this)
                                             .setTitle(getString(R.string.str_app_update_available_title))
                                             .setMessage(getString(R.string.str_app_update_available_message, body))
@@ -1598,12 +1602,10 @@ public class MainActivity extends AppCompatActivity {
                                     }).setNegativeButton(getString(R.string.str_No), (dialog, which) -> dialog.dismiss()).setCancelable(true).create();
 
                                     alertDialog.show();
-                                });
-                                Looper.loop();
-                            }).start();
+                            });
                         }
 
-                    } catch (JSONException e) {
+                    } catch (JSONException | NumberFormatException e) {
                         e.printStackTrace();
                     }
                 } else {

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
@@ -12,6 +13,7 @@ import androidx.preference.PreferenceManager;
 
 import com.sepp89117.goeasypro_android.gopro.GoMediaFile;
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
+import com.sepp89117.goeasypro_android.quick.QuickPreviewActivity;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -50,15 +52,25 @@ public class MyApplication extends Application {
         // Create notification channels (both are BLOCKED by default so users can enable them individually).
         NotificationHelper.ensureChannels(this);
 
+        NotificationHelper.cancelConnected(this); // may be left over if Android ended the app
+
         SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(this);
+        readPreferences(sharedPref);
+        sharedPref.registerOnSharedPreferenceChangeListener(preferenceListener);
+
+        loadSettingsValuesFromRes();
+        watchVisibility();
+    }
+
+    // Android keeps only a weak reference to it, so it needs this field
+    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener = (prefs, key) -> readPreferences(prefs);
+
+    private void readPreferences(SharedPreferences sharedPref) {
         ignoreAutoOff = sharedPref.getBoolean("ignore_auto_off", false);
         autoConnect = sharedPref.getBoolean("auto_connect", false);
         checkFirmware = sharedPref.getBoolean("check_firmware", true);
         checkAppUpdate = sharedPref.getBoolean("check_app_update", true);
         keepAliveWhenPaused = sharedPref.getBoolean("keep_alive_when_paused", false);
-
-        loadSettingsValuesFromRes();
-        watchVisibility();
     }
 
     /** Hidden means: no screen of the app is started. Also true when the phone's display is off. */
@@ -109,8 +121,28 @@ public class MyApplication extends Application {
         return appIsPaused;
     }
 
-    public void resetIsAppPaused() {
-        appIsPaused = false;
+    private volatile boolean transferRunning = false;
+
+    /** While files are downloaded, the camera must stay connected even if the app is hidden. */
+    public boolean isTransferRunning() {
+        return transferRunning;
+    }
+
+    public void setTransferRunning(boolean running) {
+        transferRunning = running;
+    }
+
+    /**
+     * Android may end the app in the background and later restore only its last screen, without a camera.
+     * Such a screen starts over from the beginning; it returns true and must not go on.
+     */
+    public boolean restartWithoutCamera(Activity screen) {
+        if (_focusedDevice != null) return false;
+        Intent intent = new Intent(screen, QuickPreviewActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        screen.startActivity(intent);
+        screen.finish();
+        return true;
     }
 
     public boolean isAutoOffToIgnore() {

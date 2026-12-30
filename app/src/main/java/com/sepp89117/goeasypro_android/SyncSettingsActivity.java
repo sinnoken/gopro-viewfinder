@@ -48,6 +48,12 @@ public class SyncSettingsActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (goProDevices != null) for (GoProDevice device : goProDevices) device.getSettingsChanges(null);
+    }
+
     private ArrayList<GoSetting> calculateCommonSettings(ArrayList<GoProDevice> devices) {
         Map<Integer, Map<Integer, Integer>> settingOptionsMap = new HashMap<>();
         Map<Integer, Integer> currentOptionMap = new HashMap<>();

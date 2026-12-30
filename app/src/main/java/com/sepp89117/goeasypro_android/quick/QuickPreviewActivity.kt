@@ -159,7 +159,7 @@ class QuickPreviewActivity : AppCompatActivity() {
             var hiddenFor = 0
             while (hiddenFor < 20) {
                 delay(1_000)
-                hiddenFor = if (app.isAppPaused) hiddenFor + 1 else 0
+                hiddenFor = if (app.isAppPaused && !app.isTransferRunning) hiddenFor + 1 else 0
             }
             session?.cancelAndJoin()
             val connected = connectedCameras()
@@ -172,11 +172,6 @@ class QuickPreviewActivity : AppCompatActivity() {
     }
 
     private fun connectedCameras() = app.goProDevices.filter { it.btConnectionStage != GoProDevice.BT_NOT_CONNECTED }
-
-    override fun onResume() {
-        super.onResume()
-        app.resetIsAppPaused()
-    }
 
     override fun onDestroy() {
         super.onDestroy()

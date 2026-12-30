@@ -8,6 +8,7 @@ import static com.sepp89117.goeasypro_android.gopro.GoProDevice.BT_NOT_CONNECTED
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -37,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 public class PairActivity extends AppCompatActivity {
+    private boolean receiverRegistered = false;
     private ListView listView;
     private ArrayList<String> mDeviceStrList;
     private ArrayList<GoProDevice> pairedGoProDevices;
@@ -54,26 +56,13 @@ public class PairActivity extends AppCompatActivity {
         setContentView(R.layout.activity_pair);
 
         //get globals
-        bluetoothAdapter = ((MyApplication) this.getApplication()).getBluetoothAdapter();
+        bluetoothAdapter = getSystemService(BluetoothManager.class).getAdapter();
         pairedGoProDevices = ((MyApplication) this.getApplication()).getGoProDevices();
 
         newGoProDevices = new ArrayList<>();
 
         //set mDeviceStrList
         mDeviceStrList = new ArrayList<>();
-        /*for (int i = 0; i < pairedGoProDevices.size(); i++) {
-            GoProDevice goProDevice = pairedGoProDevices.get(i);
-
-            if (goProDevice.btConnectionStage == BT_CONNECTED) {
-                mDeviceStrList.add(i, goProDevice.name + " (connected)\n" + goProDevice.btMacAddress); //green
-            } else if (goProDevice.btConnectionStage == BT_CONNECTING || goProDevice.btConnectionStage == BT_FETCHING_DATA) {
-                mDeviceStrList.add(goProDevice.name + " (connecting...)\n" + goProDevice.btMacAddress); //red
-            } else if (goProDevice.btPaired) {
-                mDeviceStrList.add(goProDevice.name + " (paired but not found)\n" + goProDevice.btMacAddress); //red
-            } else {
-                mDeviceStrList.add(i, goProDevice.name + " (disconnected)\n" + goProDevice.btMacAddress); //red
-            }
-        }*/
 
         listView = findViewById(R.id.file_listView);
         listView.setOnItemClickListener((parent, view, position, id) -> {
@@ -140,12 +129,6 @@ public class PairActivity extends AppCompatActivity {
         }
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-
-        ((MyApplication) this.getApplication()).resetIsAppPaused();
-    }
 
     public void onClickScan(View v) {
         if (isBtEnabled()) {
@@ -165,56 +148,14 @@ public class PairActivity extends AppCompatActivity {
 
     @SuppressLint("MissingPermission")
     private void findBtDevices() {
-        /*Set<BluetoothDevice> pairedDevices = bluetoothAdapter.getBondedDevices();
-
-        if (pairedDevices.size() > 0) {
-            // There are paired devices. Get the name and address of each paired device.
-            for (BluetoothDevice device : pairedDevices) {
-                String deviceName = device.getName();
-                String deviceHardwareAddress = device.getAddress(); // MAC address
-
-                if (deviceName != null && deviceName.contains("GoPro ")) {
-                    boolean inList = false;
-                    if (pairedGoProDevices.size() > 0) {
-                        for (int i = 0; i < pairedGoProDevices.size(); i++) {
-                            GoProDevice goProDevice = pairedGoProDevices.get(i);
-                            if (Objects.equals(goProDevice.btMacAddress, device.getAddress())) {
-                                inList = true;
-                            }
-                        }
-                    }
-
-                    if (!inList) {
-                        GoProDevice goProDevice = new GoProDevice(PairActivity.this, this.getApplication(), deviceName);
-                        goProDevice.bluetoothDevice = device;
-                        goProDevice.btPaired = true;
-                        //goProDevice.name = deviceName;
-                        goProDevice.btMacAddress = deviceHardwareAddress;
-
-                        if (MyApplication.checkBtDevConnected(device)) {
-                            goProDevice.disconnectBt();
-                            goProDevice.btConnectionStage = BT_NOT_CONNECTED;
-                        }
-
-                        pairedGoProDevices.add(goProDevice);
-                        if (goProDevice.btConnectionStage == BT_CONNECTED) {
-                            mDeviceStrList.add(deviceName + " (connected)\n" + deviceHardwareAddress); //green
-                        } else if (goProDevice.btConnectionStage == BT_CONNECTING || goProDevice.btConnectionStage == BT_FETCHING_DATA) {
-                            mDeviceStrList.add(goProDevice.name + " (connecting...)\n" + goProDevice.btMacAddress); //red
-                        } else {
-                            mDeviceStrList.add(deviceName + " (paired but not found)\n" + deviceHardwareAddress); //red
-                        }
-                        setListAdapter();
-                    }
-                }
-            }
-        }*/
-
         // Register for broadcasts when a device is discovered.
-        registerReceiver(receiver, new IntentFilter(BluetoothDevice.ACTION_FOUND));
-        registerReceiver(receiver, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
-        registerReceiver(receiver, new IntentFilter(BluetoothAdapter.ACTION_DISCOVERY_STARTED));
-        registerReceiver(receiver, new IntentFilter(BluetoothAdapter.ACTION_DISCOVERY_FINISHED));
+        if (!receiverRegistered) {
+            receiverRegistered = true;
+            registerReceiver(receiver, new IntentFilter(BluetoothDevice.ACTION_FOUND));
+            registerReceiver(receiver, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
+            registerReceiver(receiver, new IntentFilter(BluetoothAdapter.ACTION_DISCOVERY_STARTED));
+            registerReceiver(receiver, new IntentFilter(BluetoothAdapter.ACTION_DISCOVERY_FINISHED));
+        }
 
         bluetoothAdapter.startDiscovery();
     }
