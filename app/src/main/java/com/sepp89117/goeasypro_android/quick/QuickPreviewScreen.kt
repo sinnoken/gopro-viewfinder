@@ -226,7 +226,7 @@ private fun Shutter(recording: Boolean, enabled: Boolean, onClick: () -> Unit, m
 
 /** Fixed lines on the picture. They don't measure tilt: a level horizon has to be compared with them by eye. */
 enum class GuideLines(val grid: Boolean, val center: Boolean) {
-    GRID(true, false), GRID_AND_CENTER(true, true), NONE(false, false);
+    GRID_AND_CENTER(true, true), GRID(true, false), NONE(false, false);
 
     fun next() = entries[(ordinal + 1) % entries.size]
 }

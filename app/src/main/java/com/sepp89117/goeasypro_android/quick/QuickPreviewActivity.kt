@@ -76,7 +76,7 @@ class QuickPreviewActivity : AppCompatActivity() {
     private var battery by mutableIntStateOf(0)
     private var aspect by mutableFloatStateOf(16f / 9f)
     private var cameraCount by mutableIntStateOf(0)
-    private var lines by mutableStateOf(GuideLines.GRID)
+    private var lines by mutableStateOf(GuideLines.GRID_AND_CENTER)
 
     private var permissionAsked = false
     private var bluetoothAsked = false
@@ -88,7 +88,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lines = GuideLines.entries.firstOrNull { it.name == prefs.getString("lines", null) } ?: GuideLines.GRID
+        lines = GuideLines.entries.firstOrNull { it.name == prefs.getString("lines", null) } ?: GuideLines.GRID_AND_CENTER
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {

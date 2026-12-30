@@ -5,7 +5,7 @@
 Use your Android phone as a wireless viewfinder: open the app and see what the camera sees. Made for placing a GoPro where you can't look at its screen.
 
 - One paired camera connects by itself. With several, the app opens the one that is switched on and asks only when more than one is.
-- The screen shows the picture, a grid and a shutter button. Tap the picture for everything else.
+- The screen shows the picture, a grid with center lines and a shutter button. Tap the picture for everything else.
 - No Location switch needed from Android 12.
 
 **Status:** early version. Made for HERO9, HERO10 and HERO12 Black on Android 13; not yet tested on real devices.
