@@ -277,7 +277,12 @@ public class WiFiHelper {
         Handler handler = new Handler(handlerThread.getLooper());
 
         if (_released) return;
-        _connectivityManager.requestNetwork(networkRequest, networkCallback, handler);
+        try {
+            _connectivityManager.requestNetwork(networkRequest, networkCallback, handler);
+        } catch (RuntimeException e) { // e.g. too many requests; would crash the app on this thread
+            Log.e(TAG, "requestNetwork failed", e);
+            setState(WIFI_DISCONNECTED);
+        }
     }
 
     private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {

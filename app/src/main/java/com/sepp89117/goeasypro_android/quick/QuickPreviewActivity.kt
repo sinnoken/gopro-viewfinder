@@ -10,6 +10,7 @@ import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.setContent
@@ -25,9 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.exoplayer2.ui.StyledPlayerView
 import com.sepp89117.goeasypro_android.MainActivity
 import com.sepp89117.goeasypro_android.MyApplication
@@ -37,7 +36,9 @@ import com.sepp89117.goeasypro_android.gopro.GoProDevice
 import com.sepp89117.goeasypro_android.stream.GoProStreamManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -50,8 +51,8 @@ import java.net.URL
 /**
  * Start screen: goes from the launcher icon to the live picture without a tap.
  *
- * Bluetooth -> camera WiFi -> preview stream. The session runs only while this screen is visible;
- * leaving it stops the stream and gives the phone its normal WiFi back. Bluetooth stays connected.
+ * Bluetooth -> camera WiFi -> preview stream. Leaving this screen stops the stream and gives the phone its
+ * normal WiFi back; once the whole app is hidden, the cameras are released too, so they can fall asleep.
  */
 @SuppressLint("MissingPermission") // checked in runSession() before anything needs it
 class QuickPreviewActivity : AppCompatActivity() {
@@ -61,10 +62,17 @@ class QuickPreviewActivity : AppCompatActivity() {
     private var state by mutableStateOf<QuickState>(QuickState.Starting)
     private var selected by mutableStateOf<String?>(null)
     private var askAgain = false
+    private var current: GoProDevice? = null
+    private var session: Job? = null
+    private var stopping: Job? = null
+    private var resting: Job? = null
+    private var joiningWifi = false
+    private var lastReconnect = 0L
     private var attempt by mutableIntStateOf(0)
 
     private var live by mutableStateOf(false)
     private var recording by mutableStateOf(false)
+    private var bluetooth by mutableStateOf(true)
     private var battery by mutableIntStateOf(0)
     private var aspect by mutableFloatStateOf(16f / 9f)
     private var cameraCount by mutableIntStateOf(0)
@@ -91,7 +99,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         setContent {
             QuickPreviewScreen(
                 state = state,
-                info = PreviewInfo(live, recording, battery, aspect, lines, cameraCount > 1),
+                info = PreviewInfo(live, recording, bluetooth, battery, aspect, lines, cameraCount > 1),
                 actions = PreviewActions(
                     choose = { selected = it.btMacAddress },
                     chooseAgain = { selected = null; askAgain = true; attempt++ },
@@ -107,13 +115,52 @@ class QuickPreviewActivity : AppCompatActivity() {
                 ),
             )
         }
+    }
 
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // A new choice or retry cancels the running session; its clean-up finishes before the next one starts.
-                snapshotFlow { selected to attempt }.collectLatest { runSession() }
+    override fun onStart() {
+        super.onStart()
+        stopping?.cancel()
+        resting?.cancel()
+        if (session?.isActive == true) {
+            // Back quickly. Look again where the screen was waiting for something, e.g. a newly paired camera.
+            when (state) {
+                is QuickState.Choose, is QuickState.Failed, QuickState.NoCamera, QuickState.NeedPermission -> attempt++
+                else -> Unit
             }
+            return
         }
+        val previous = session
+        session = lifecycleScope.launch {
+            previous?.join()
+            // A new choice or retry cancels the running attempt; its clean-up finishes before the next one starts.
+            snapshotFlow { selected to attempt }.collectLatest { runSession() }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val running = session
+        stopping = lifecycleScope.launch {
+            // On some phones the system's WiFi question covers the whole screen. Stopping at once would withdraw it.
+            delay(if (joiningWifi) 45_000 else 1_500)
+            running?.cancelAndJoin()
+        }
+        resting = lifecycleScope.launch { letCamerasRest() }
+    }
+
+    /** Once the whole app is out of sight, stop keeping the cameras awake. A running recording is not affected. */
+    private suspend fun letCamerasRest() {
+        if (app.shouldKeptAliveWhenPaused()) return
+        var hiddenFor = 0
+        while (hiddenFor < 20) {
+            delay(1_000)
+            hiddenFor = if (app.isAppPaused) hiddenFor + 1 else 0
+        }
+        session?.cancelAndJoin()
+        val connected = app.goProDevices.filter { it.btConnectionStage != GoProDevice.BT_NOT_CONNECTED }
+        connected.forEach { it.wifiApOff() }
+        delay(1_000) // the command has to go out before Bluetooth closes
+        connected.forEach { it.disconnectGoProDevice() }
     }
 
     override fun onResume() {
@@ -231,65 +278,112 @@ class QuickPreviewActivity : AppCompatActivity() {
         return known.filter { it.btPaired }
     }
 
-    /** Connects, shows the picture, and returns when the connection is lost. */
+    /** Connects and shows the picture until the WiFi link is lost. */
     private suspend fun previewUntilLost(device: GoProDevice) {
         app.setFocusedDevice(device)
-        var manager: GoProStreamManager? = null
-        var broken = false
+        current = device
         try {
             connectBluetooth(device)
             connectWifi(device)
 
-            state = QuickState.Working(R.string.quick_step_stream, device.displayName)
-            stopCameraStream(device)
+            var misses = 0
+            while (true) {
+                val startedAt = SystemClock.elapsedRealtime()
+                val problem = try {
+                    showStream(device)
+                } catch (e: QuickFailure) {
+                    if (!device.isRecording) throw e
+                    e.detail.orEmpty()
+                }
+                if (!device.isWifiConnected) return
 
-            for (tryNo in 1..2) {
-                val firstFrame = CompletableDeferred<String?>() // null = picture is there, otherwise the problem
-                val view = StyledPlayerView(this).apply { useController = false; keepScreenOn = true }
-                live = false
-                broken = false
-                manager = GoProStreamManager(this, view, device, true, object : GoProStreamManager.Listener {
-                    override fun onVideoSize(width: Int, height: Int) {
-                        aspect = width.toFloat() / height
+                if (device.isRecording) {
+                    // Some models (HERO9 and HERO10 by all accounts) end the preview when recording starts
+                    state = QuickState.RecordingBlind(device.displayName)
+                    while (device.isRecording) {
+                        if (!device.isWifiConnected) return
+                        watch(device)
+                        delay(300)
                     }
+                    recording = false
+                    misses = 0
+                    delay(1_000)
+                    continue
+                }
 
-                    override fun onFirstFrame() {
-                        live = true
-                        prefs.edit().putString("last_camera", device.btMacAddress).apply()
-                        firstFrame.complete(null)
-                    }
-
-                    override fun onStreamError(message: String) {
-                        Log.w(TAG, message)
-                        broken = true
-                        firstFrame.complete(message)
-                    }
-                })
-                state = QuickState.Preview(device, view)
-                manager.startStream()
-
-                val problem = withTimeoutOrNull(15_000) { firstFrame.await() ?: "" } ?: "timeout"
-                if (problem.isEmpty()) break
-
-                manager.stopStream()
-                if (tryNo == 2) throw QuickFailure(R.string.quick_error_no_picture, problem)
+                if (SystemClock.elapsedRealtime() - startedAt > 60_000) misses = 0
+                if (++misses >= 3) throw QuickFailure(R.string.quick_error_no_picture, problem)
                 delay(1_000) // let FFmpeg release the UDP port
-            }
-
-            while (!broken && device.isWifiConnected && device.btConnectionStage != GoProDevice.BT_NOT_CONNECTED) {
-                recording = device.isRecording
-                battery = device.remainingBatteryPercent
-                delay(300)
             }
         } finally {
             withContext(NonCancellable) {
-                live = false
-                manager?.stopStream()
                 withContext(Dispatchers.IO) {
                     if (device.isWifiConnected) runCatching { httpGet(device.stopStream_query, 1_500) }
                 }
                 device.releaseWifi()
             }
+        }
+    }
+
+    /** Runs one stream and returns why it ended. */
+    private suspend fun showStream(device: GoProDevice): String {
+        state = QuickState.Working(R.string.quick_step_stream, device.displayName)
+        stopCameraStream(device)
+
+        var problem: String? = null
+        var waitingSince = SystemClock.elapsedRealtime()
+        var waiting = true
+        live = false
+        val view = StyledPlayerView(this).apply { useController = false; keepScreenOn = true }
+        val manager = GoProStreamManager(this, view, device, true, object : GoProStreamManager.Listener {
+            override fun onVideoSize(width: Int, height: Int) {
+                aspect = width.toFloat() / height
+            }
+
+            override fun onFirstFrame() {
+                live = true
+                prefs.edit().putString("last_camera", device.btMacAddress).apply()
+            }
+
+            override fun onStreamError(message: String) {
+                problem = message
+            }
+
+            override fun onWaiting(now: Boolean) {
+                if (now && !waiting) waitingSince = SystemClock.elapsedRealtime()
+                waiting = now
+            }
+        })
+        try {
+            state = QuickState.Preview(device, view)
+            manager.startStream()
+            while (device.isWifiConnected) {
+                problem?.let { return it }
+                watch(device)
+                val stoodStill = if (waiting) SystemClock.elapsedRealtime() - waitingSince else 0
+                val patience = if (!live) 15_000 else if (device.isRecording) 2_500 else 6_000
+                if (stoodStill > patience) return "timeout"
+                delay(300)
+            }
+            return "WiFi"
+        } finally {
+            live = false
+            manager.stopStream()
+        }
+    }
+
+    /**
+     * Updates the status and brings Bluetooth back when it drops. The picture only needs WiFi,
+     * and a camera in an awkward place may well lose Bluetooth first.
+     */
+    private fun watch(device: GoProDevice) {
+        recording = device.isRecording
+        battery = device.remainingBatteryPercent
+        bluetooth = device.btConnectionStage == GoProDevice.BT_CONNECTED
+        val now = SystemClock.elapsedRealtime()
+        if (device.btConnectionStage == GoProDevice.BT_NOT_CONNECTED && now - lastReconnect > 5_000) {
+            lastReconnect = now
+            device.connectBt(null)
         }
     }
 
@@ -322,10 +416,16 @@ class QuickPreviewActivity : AppCompatActivity() {
         if (device.isWifiConnected) return
 
         val result = CompletableDeferred<Boolean>()
-        // Blocks for a second while the camera turns its access point on
-        withContext(Dispatchers.IO) { device.connectWifi { result.complete(device.isWifiConnected) } }
-        // Long, because the first time Android asks the person to confirm the camera's WiFi
-        when (withTimeoutOrNull(45_000) { result.await() }) {
+        // Long timeout: the first time, Android asks the person to confirm the camera's WiFi.
+        // connectWifi() blocks for a second while the camera turns its access point on
+        joiningWifi = true
+        val joined = try {
+            withContext(Dispatchers.IO) { device.connectWifi { result.complete(device.isWifiConnected) } }
+            withTimeoutOrNull(45_000) { result.await() }
+        } finally {
+            joiningWifi = false
+        }
+        when (joined) {
             true -> Unit
             // Turned down in the dialog, or Android gave up: asking again at once would only annoy
             false -> throw QuickFailure(R.string.quick_error_wifi, retryHelps = false)
@@ -369,7 +469,7 @@ class QuickPreviewActivity : AppCompatActivity() {
     // region Actions
 
     private fun toggleShutter() {
-        val device = (state as? QuickState.Preview)?.device ?: return
+        val device = current ?: return
         if (device.isRecording) device.shutterOff() else device.shutterOn()
     }
 

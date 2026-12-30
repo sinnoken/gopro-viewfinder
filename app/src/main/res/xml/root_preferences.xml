@@ -40,7 +40,7 @@
             app:summary="@string/str_Ignore_auto_off_desc" />
 
         <SwitchPreference
-            android:defaultValue="true"
+            android:defaultValue="false"
             android:key="keep_alive_when_paused"
             android:title="@string/str_keep_alive_at_pause"
             app:summary="@string/str_keep_alive_at_pause_desc" />

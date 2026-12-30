@@ -60,6 +60,9 @@ public class GoProStreamManager {
         void onFirstFrame();
 
         void onStreamError(String message);
+
+        /** The picture stands still because nothing arrives, or runs again. */
+        void onWaiting(boolean waiting);
     }
 
     private final Listener listener;
@@ -291,6 +294,11 @@ public class GoProStreamManager {
                 public void onVideoSizeChanged(@NonNull VideoSize size) {
                     if (size.width > 0 && size.height > 0)
                         listener.onVideoSize(size.width, size.height);
+                }
+
+                @Override
+                public void onPlaybackStateChanged(int state) {
+                    listener.onWaiting(state != Player.STATE_READY);
                 }
 
                 @Override

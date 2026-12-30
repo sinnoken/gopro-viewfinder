@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -60,6 +61,7 @@ import kotlinx.coroutines.delay
 data class PreviewInfo(
     val live: Boolean,
     val recording: Boolean,
+    val bluetooth: Boolean,
     val battery: Int,
     val aspect: Float,
     val lines: GuideLines,
@@ -126,6 +128,10 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                     }
                 }
                 is QuickState.Preview -> Preview(state, info, actions)
+                is QuickState.RecordingBlind -> {
+                    Message(R.string.quick_recording_blind, state.camera) {}
+                    Shutter(true, info.bluetooth, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
+                }
                 is QuickState.Failed -> Message(state.message, state.detail) {
                     BigButton(R.string.quick_retry, actions.retry)
                     if (info.severalCameras) SmallButton(R.string.quick_switch_camera, actions.chooseAgain)
@@ -194,18 +200,18 @@ private fun Preview(state: QuickState.Preview, info: PreviewInfo, actions: Previ
         }
 
         if (info.live) {
-            Shutter(info.recording, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
+            Shutter(info.recording, info.bluetooth, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
         }
     }
 }
 
 /** Ring with a dot, or with a square while recording, as on phone cameras. */
 @Composable
-private fun Shutter(recording: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun Shutter(recording: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val label = stringResource(if (recording) R.string.quick_stop else R.string.quick_shutter)
     Canvas(
-        modifier.size(64.dp).clip(CircleShape).background(Scrim)
-            .clickable(role = Role.Button, onClick = onClick)
+        modifier.size(64.dp).alpha(if (enabled) 1f else 0.4f).clip(CircleShape).background(Scrim)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
     ) {
         drawCircle(Color.White, radius = size.minDimension / 2 - 3.dp.toPx(), style = Stroke(3.dp.toPx()))

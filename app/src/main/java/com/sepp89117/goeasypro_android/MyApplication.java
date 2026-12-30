@@ -32,7 +32,7 @@ public class MyApplication extends Application {
     private boolean autoConnect = false;
     private boolean checkFirmware = true;
     private boolean checkAppUpdate = true;
-    private boolean keepAliveWhenPaused = true;
+    private boolean keepAliveWhenPaused = false;
     private boolean appIsPaused = false;
 
     private BluetoothAdapter _bluetoothAdapter;
@@ -53,7 +53,7 @@ public class MyApplication extends Application {
         autoConnect = sharedPref.getBoolean("auto_connect", false);
         checkFirmware = sharedPref.getBoolean("check_firmware", true);
         checkAppUpdate = sharedPref.getBoolean("check_app_update", true);
-        keepAliveWhenPaused = sharedPref.getBoolean("keep_alive_when_paused", true);
+        keepAliveWhenPaused = sharedPref.getBoolean("keep_alive_when_paused", false);
 
         loadSettingsValuesFromRes();
     }

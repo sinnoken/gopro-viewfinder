@@ -1318,18 +1318,18 @@ public class GoProDevice {
     }
 
     public void disconnectGoProDevice() {
-        disconnectGoProDevice(false);
+        disconnectGoProDevice(false, false);
     }
 
     public void disconnectGoProDeviceByUser() {
-        disconnectGoProDevice(true);
+        disconnectGoProDevice(true, false);
     }
 
-    private void disconnectGoProDevice(boolean withoutReconnect) {
+    private void disconnectGoProDevice(boolean withoutReconnect, boolean keepWifi) {
         Log.d("disconnectBt", "Disconnect forced");
         expectedDisconnect = true;
         this.shouldNotBeReconnected = withoutReconnect;
-        if (isWifiConnected()) wiFiHelper.disconnectWifi();
+        if (!keepWifi && isWifiConnected()) wiFiHelper.disconnectWifi();
 
         if (bluetoothGatt != null) {
             gattHelper.setNotification(commandRespCharacteristic, false, null);
@@ -2114,7 +2114,8 @@ public class GoProDevice {
                 public void run() {
                     if (btConnectionStage != BT_CONNECTED) {
                         Log.e("connectBt", "BT connection timeout");
-                        disconnectGoProDevice();
+                        // A preview over WiFi may still be running while Bluetooth reconnects: leave it alone
+                        disconnectGoProDevice(false, true);
                         if (connectBtCallback != null)
                             connectBtCallback.onBtConnectionStateChange(false);
                     }
@@ -2171,8 +2172,11 @@ public class GoProDevice {
             }
         }
 
+        // The thread below must use this helper even if a newer attempt replaces the field meanwhile
+        final WiFiHelper helper;
         try {
-            wiFiHelper = new WiFiHelper(_context, _wifiConnectionChangedCallback);
+            helper = new WiFiHelper(_context, _wifiConnectionChangedCallback);
+            wiFiHelper = helper;
         } catch (Exception e) {
             e.printStackTrace();
             showToast("WiFi error: " + e.getMessage(), Toast.LENGTH_SHORT);
@@ -2187,7 +2191,7 @@ public class GoProDevice {
             }
 
             try {
-                wiFiHelper.connectWifi(wifiSSID, wifiPSK, wifiBSSID);
+                helper.connectWifi(wifiSSID, wifiPSK, wifiBSSID);
             } catch (Exception e) {
                 e.printStackTrace();
                 showToast("Error connectWifi!", Toast.LENGTH_SHORT);

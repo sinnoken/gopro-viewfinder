@@ -236,6 +236,8 @@ public class MainActivity extends AppCompatActivity {
             streamManager.stopStream();
         }
 
+        for (GoProDevice goProDevice : goProDevices) goProDevice.getDataChanges(null); // they'd call this dead screen
+
         // Bluetooth connections stay up: QuickPreviewActivity below this screen owns them and closes them when the app ends.
 
         try {

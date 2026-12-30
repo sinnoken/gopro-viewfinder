@@ -2,7 +2,7 @@
 
 Modified version of [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) by sepp89117, changed by sinnoken in December 2026. License: GPL-3.0, as the original.
 
-Changes: opens straight into the live preview (choose a camera only when several are paired), grid and center lines, shorter preview delay, no Location switch needed from Android 12, installs next to the original app. All original functions are under "More".
+Changes: opens straight into the live preview (asks which camera only when several are switched on), grid and center lines, shorter preview delay, no Location switch needed from Android 12, installs next to the original app. All original functions are under "More" (tap the picture).
 
 ---
 
