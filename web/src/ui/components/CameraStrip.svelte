@@ -1,0 +1,563 @@
+<script lang="ts">
+  import type { Action } from '../../camera/types';
+  import type { CameraEntry } from '../../fleet/fleet';
+  import { formatClock, formatStorage, splitMinutes, UNKNOWN } from '../../lib/format';
+  import { NICKNAME_MAX } from '../../lib/storage';
+  import { findPreset } from '../../protocol/presets';
+  import type { App } from '../app.svelte';
+  import { t } from '../i18n.svelte';
+  import Icon from './Icon.svelte';
+
+  let { entry, app, onpreset }: { entry: CameraEntry; app: App; onpreset: (entry: CameraEntry) => void } = $props();
+
+  let open = $state(false);
+  let draftName = $state('');
+  /** Demo only: this simulated camera is being held out of range. */
+  let dropped = $state(false);
+
+  const snap = $derived(entry.snapshot);
+  const status = $derived(snap.status);
+  const online = $derived(snap.phase === 'ready');
+  const name = $derived(entry.nickname || snap.deviceName);
+  const low = $derived(status.batteryPercent !== undefined && status.batteryPercent <= 15 && !status.charging);
+  const busyKey = $derived(app.cameraBusy[entry.id] ?? null);
+  const last = $derived(app.lastSingle[entry.id] ?? null);
+  const showLast = $derived(last !== null && app.now - last.at < 8000);
+  const detailId = $derived(`detail-${entry.id}`);
+
+  const presetLabel = $derived.by(() => {
+    if (!snap.presetStatusSupported) return null;
+    const known = findPreset(status.presetId);
+    if (known) return t(`preset.${known.key}`);
+    return status.presetId === undefined ? null : t('cam.presetUnknown', { id: status.presetId });
+  });
+
+  const elapsed = $derived(
+    snap.recording
+      ? formatClock(snap.recordingSince !== null ? (app.now - snap.recordingSince) / 1000 : status.videoDurationS)
+      : null,
+  );
+
+  const remaining = $derived.by(() => {
+    const split = splitMinutes(status.remainingVideoS);
+    if (!split) return null;
+    return split.hours > 0 ? t('cam.hm', split) : t('cam.m', { minutes: split.minutes });
+  });
+
+  const offlineText = $derived.by(() => {
+    switch (snap.phase) {
+      case 'connecting':
+        return t('cam.connecting');
+      case 'reconnecting':
+        return snap.retryAt !== null
+          ? t('cam.reconnectingIn', { seconds: Math.max(0, Math.ceil((snap.retryAt - app.now) / 1000)), attempt: snap.retryAttempt })
+          : t('cam.reconnectingNow', { attempt: Math.max(1, snap.retryAttempt) });
+      case 'disconnected':
+        return t('cam.disconnected');
+      case 'sleeping':
+        return t('cam.sleeping');
+      default:
+        return null;
+    }
+  });
+
+  function run(action: Action): void {
+    void app.run(entry.id, action);
+  }
+
+  function toggle(): void {
+    open = !open;
+    if (open) draftName = entry.nickname;
+  }
+
+  function toggleDropout(): void {
+    dropped = !dropped;
+    app.demoSetUnreachable(entry.id, dropped);
+  }
+
+  function saveName(event: SubmitEvent): void {
+    event.preventDefault();
+    app.rename(entry.id, draftName);
+  }
+</script>
+
+<article
+  class={['strip', { rec: online && snap.recording, off: !online }]}
+  data-testid="camera-{entry.letter}"
+  data-phase={snap.phase}
+  aria-label={t('cam.unit', { letter: entry.letter }) + ' ' + name}
+>
+  <button class="head" type="button" aria-expanded={open} aria-controls={detailId} onclick={toggle}>
+    <span class="slate num" aria-hidden="true">{entry.letter}</span>
+    <span class="visually-hidden">{t('cam.expand', { letter: entry.letter })}</span>
+
+    <span class="who">
+      <span class="name">{name}</span>
+      <span class="sub">
+        {snap.model?.modelName || t('cam.modelUnknown')}{#if presetLabel}<span class="sep" aria-hidden="true">/</span><span data-testid="preset">{presetLabel}</span>{/if}
+      </span>
+    </span>
+
+    <span class="state" data-testid="state">
+      {#if !online}
+        <span class="st-off"><Icon name="unlink" size={18} /></span>
+      {:else if snap.recording}
+        <span class="st-rec"><span class="dot" aria-hidden="true"></span><span class="visually-hidden">{t('cam.recording')}</span><span class="num clock">{elapsed}</span></span>
+      {:else if status.busy}
+        <span class="st-idle">{t('cam.busy')}</span>
+      {:else}
+        <span class="st-idle">{t('cam.standby')}</span>
+      {/if}
+    </span>
+
+    <span class="meters">
+      <span class={['meter', { low }]} title={status.charging ? t('cam.charging') : undefined}>
+        {#if status.batteryPercent === undefined}
+          <span class="visually-hidden">{t('cam.batteryUnknown')}</span><span aria-hidden="true">{UNKNOWN}</span>
+        {:else}
+          <span class="cell" aria-hidden="true"><span style:width="{Math.max(6, status.batteryPercent)}%"></span></span>
+          <span class="visually-hidden">{t('cam.battery', { percent: status.batteryPercent })}</span>
+          <span class="num" aria-hidden="true">{status.batteryPercent}%</span>
+          {#if status.charging}<Icon name="bolt" size={14} /><span class="visually-hidden">{t('cam.charging')}</span>{/if}
+        {/if}
+      </span>
+      <span class="meter">
+        <Icon name="card" size={15} />
+        <span class="visually-hidden">{t('cam.storage', { value: formatStorage(status.remainingKb) })}</span>
+        <span class="num" aria-hidden="true">{formatStorage(status.remainingKb)}</span>
+      </span>
+    </span>
+
+    <span class={['chev', { open }]} aria-hidden="true"><Icon name="chevron" size={18} /></span>
+  </button>
+
+  {#if offlineText}
+    <div class="offline" role="status">
+      <p><Icon name="unlink" size={18} /><span>{offlineText}</span></p>
+      {#if snap.phase !== 'connecting'}
+        <button class="btn" type="button" onclick={() => app.retry(entry.id)}>
+          <Icon name="retry" size={18} />{snap.phase === 'sleeping' ? t('cam.wake') : t('cam.retry')}
+        </button>
+      {/if}
+      {#if snap.lastFailure && snap.phase !== 'sleeping'}
+        <p class="help" data-testid="help">{t(`help.${snap.lastFailure.reason}`)}</p>
+      {/if}
+    </div>
+  {/if}
+
+  {#if low || status.hot || status.cold || (online && (status.apOn || status.locating)) || showLast || busyKey}
+    <ul class="flags">
+      {#if low}<li class="flag warn"><Icon name="warn" size={16} />{t('cam.batteryLow', { percent: status.batteryPercent ?? 0 })}</li>{/if}
+      {#if status.hot}<li class="flag warn"><Icon name="hot" size={16} />{t('cam.hot')}</li>{/if}
+      {#if status.cold}<li class="flag warn"><Icon name="cold" size={16} />{t('cam.cold')}</li>{/if}
+      {#if online && status.apOn}<li class="flag"><Icon name="wifi" size={16} />{t('cam.wifiOn')}</li>{/if}
+      {#if online && status.locating}<li class="flag"><Icon name="bell" size={16} />{t('cam.locating')}</li>{/if}
+      {#if busyKey}
+        <li class="flag">{t(busyKey)}：{t('deck.sending')}</li>
+      {:else if showLast && last}
+        <li class={['flag', { bad: last.result.outcome !== 'ok' }]} data-testid="last-result" role="status">
+          <Icon name={last.result.outcome === 'ok' ? 'check' : 'close'} size={16} />
+          {t('cam.result', {
+            action: last.actionKey,
+            outcome: t(`outcome.${last.result.outcome}`, { code: last.result.code ?? 0 }),
+          })}
+        </li>
+      {/if}
+    </ul>
+  {/if}
+
+  {#if open}
+    <div class="detail" id={detailId}>
+      {#if !online}<p class="stale">{t('cam.lastSeen')}</p>{/if}
+      <div class="pair">
+        <button class="rec-btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'shutter', on: true })}>
+          <span class="glyph ring" aria-hidden="true"></span>{t('cam.record')}
+        </button>
+        <button class="stop-btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'shutter', on: false })}>
+          <span class="glyph square" aria-hidden="true"></span>{t('cam.stop')}
+        </button>
+      </div>
+      <div class="tools">
+        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'hilight' })}><Icon name="flag" />{t('cam.hilight')}</button>
+        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => onpreset(entry)}><Icon name="modes" />{t('cam.preset')}</button>
+        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'locate', on: true })}><Icon name="bell" />{t('cam.locateOn')}</button>
+        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'locate', on: false })}><Icon name="bellOff" />{t('cam.locateOff')}</button>
+        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'wifi', on: true })}><Icon name="wifi" />{t('cam.wifiOnBtn')}</button>
+        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'wifi', on: false })}><Icon name="wifiOff" />{t('cam.wifiOffBtn')}</button>
+        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'sleep' })}><Icon name="moon" />{t('cam.sleep')}</button>
+        {#if app.demo}
+          <button class="btn demo" type="button" onclick={toggleDropout} data-testid="demo-dropout">
+            {dropped ? t('demo.restore') : t('demo.drop')}
+          </button>
+        {/if}
+      </div>
+
+      <dl class="facts">
+        {#if remaining}<div><dt class="visually-hidden">{t('cam.remaining', { value: '' })}</dt><dd>{t('cam.remaining', { value: remaining })}</dd></div>{/if}
+        {#if !snap.presetStatusSupported}<div><dd>{t('cam.presetUnsupported')}</dd></div>{/if}
+        <div><dd>{t('cam.deviceName', { value: snap.deviceName })}</dd></div>
+        {#if snap.model?.firmware}<div><dd>{t('cam.firmware', { value: snap.model.firmware })}</dd></div>{/if}
+      </dl>
+
+      <form class="rename" onsubmit={saveName}>
+        <label for="nick-{entry.id}">{t('cam.rename')}</label>
+        <input id="nick-{entry.id}" type="text" bind:value={draftName} maxlength={NICKNAME_MAX} placeholder={t('cam.renamePlaceholder')} autocomplete="off" />
+        <button class="btn" type="submit">{t('cam.renameSave')}</button>
+      </form>
+
+      <button class="btn plain remove" type="button" onclick={() => app.remove(entry.id)}><Icon name="trash" size={18} />{t('cam.remove')}</button>
+    </div>
+  {/if}
+</article>
+
+<style>
+  .strip {
+    background: var(--plate);
+    border: 1.5px solid var(--ink);
+    border-radius: 8px;
+    overflow: clip;
+    container-type: inline-size;
+  }
+  .strip.rec {
+    border-color: var(--rec);
+    box-shadow: inset 0 0 0 1.5px var(--rec);
+  }
+  .strip.off {
+    border-style: dashed;
+    background: var(--plate-2);
+  }
+
+  .head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'slate who state chev'
+      'slate meters meters chev';
+    column-gap: var(--s-3);
+    row-gap: 2px;
+    align-items: center;
+    width: 100%;
+    min-height: 4.5rem;
+    padding: var(--s-2) var(--s-2) var(--s-2) var(--s-2);
+    border: 0;
+    background: none;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  /* The slate letter is the camera's identity on set: "A cam", "B cam". */
+  .slate {
+    grid-area: slate;
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 4px;
+    background: var(--slate);
+    color: var(--on-slate);
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .rec .slate {
+    background: var(--rec);
+    color: var(--on-rec);
+  }
+  .off .slate {
+    background: repeating-linear-gradient(135deg, transparent 0 5px, var(--rule) 5px 7px);
+    color: var(--ink);
+    outline: 1.5px dashed var(--ink);
+    outline-offset: -1.5px;
+  }
+
+  .who {
+    grid-area: who;
+    min-width: 0;
+    display: grid;
+  }
+  .name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sub {
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sep {
+    margin-inline: 0.35em;
+    color: var(--rule);
+  }
+
+  .state {
+    grid-area: state;
+    justify-self: end;
+    align-self: start;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .st-idle {
+    color: var(--ink-2);
+  }
+  .st-off {
+    color: var(--ink);
+  }
+  .st-rec {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--rec-ink);
+  }
+  .clock {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: var(--rec);
+    animation: tally 1.2s steps(2, jump-none) infinite;
+  }
+  @keyframes tally {
+    to {
+      opacity: 0.25;
+    }
+  }
+
+  .meters {
+    grid-area: meters;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--s-4);
+    font-size: 0.875rem;
+  }
+  .meter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+  }
+  .meter .num {
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+  .cell {
+    position: relative;
+    width: 1.6rem;
+    height: 0.8rem;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+    padding: 1px;
+    margin-inline-end: 2px;
+  }
+  .cell::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: -4px;
+    top: 2px;
+    bottom: 2px;
+    width: 2px;
+    background: currentColor;
+  }
+  .cell > span {
+    display: block;
+    height: 100%;
+    background: currentColor;
+  }
+  .meter.low {
+    color: var(--rec-ink);
+    font-weight: 700;
+  }
+
+  .chev {
+    grid-area: chev;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    color: var(--ink-2);
+    transition: rotate 0.15s;
+  }
+  .chev.open {
+    rotate: 180deg;
+  }
+
+  .offline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-3);
+    padding: var(--s-2) var(--s-3);
+    border-top: 1.5px dashed var(--ink);
+    font-weight: 700;
+    font-size: 0.9375rem;
+  }
+  .offline p {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .offline .help {
+    flex-basis: 100%;
+    font-weight: 400;
+    font-size: 0.875rem;
+    max-width: 60ch;
+  }
+
+  .flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    padding: 0 var(--s-3) var(--s-3);
+  }
+  .offline + .flags {
+    padding-top: 0;
+  }
+  .flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.5rem;
+    border: 1.5px solid var(--ink-2);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .flag.warn {
+    background: var(--warn-bg);
+    color: var(--warn-ink);
+    border-color: var(--warn-ink);
+  }
+  .flag.bad {
+    color: var(--rec-ink);
+    border-color: var(--rec-ink);
+  }
+
+  .detail {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-3);
+    border-top: 1.5px solid var(--ink);
+    background: var(--plate-2);
+  }
+  .stale {
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-3);
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr));
+    gap: var(--s-2);
+  }
+  .btn.demo {
+    border-style: dotted;
+  }
+
+  .rec-btn,
+  .stop-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    min-height: 3.25rem;
+    border: 0;
+    font-weight: 700;
+    font-size: 1.0625rem;
+    cursor: pointer;
+  }
+  .rec-btn {
+    border-radius: 999px;
+    background: var(--rec);
+    color: var(--on-rec);
+  }
+  .stop-btn {
+    border-radius: 6px;
+    background: var(--slate);
+    color: var(--on-slate);
+  }
+  .rec-btn:disabled,
+  .stop-btn:disabled {
+    background: none;
+    color: var(--ink-2);
+    outline: 1.5px dashed var(--rule);
+    outline-offset: -1.5px;
+    cursor: not-allowed;
+  }
+  .glyph {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+  .ring {
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 2px var(--rec), 0 0 0 4px currentColor;
+    scale: 0.7;
+  }
+  .rec-btn:disabled .ring {
+    box-shadow: none;
+  }
+  .square {
+    background: currentColor;
+    border-radius: 2px;
+  }
+
+  .facts {
+    margin: 0;
+    display: grid;
+    gap: 2px;
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+  }
+  .facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .rename {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--s-1) var(--s-2);
+    align-items: center;
+  }
+  .rename label {
+    grid-column: 1 / -1;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .rename input {
+    min-height: var(--hit);
+    min-width: 0;
+    padding: 0 var(--s-3);
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--plate);
+  }
+  .remove {
+    justify-self: start;
+  }
+
+  @container (min-width: 30rem) {
+    .head {
+      grid-template-areas: 'slate who meters state chev';
+      grid-template-columns: auto minmax(0, 1fr) auto minmax(5.5rem, auto) auto;
+    }
+    .state {
+      align-self: center;
+    }
+  }
+</style>
