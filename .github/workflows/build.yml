@@ -51,8 +51,9 @@ jobs:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         if: env.DEBUG_KEYSTORE_BASE64 != ''
         run: |
-          mkdir -p ~/.android
-          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          key="$RUNNER_TEMP/signing.keystore"
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > "$key"
+          echo "SIGNING_KEYSTORE=$key" >> "$GITHUB_ENV"
 
       - name: Unit tests and APK
         run: >
@@ -64,7 +65,12 @@ jobs:
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E '^package|^sdkVersion|^targetSdk|^application-label|launchable'
-          "$tools/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          "$tools/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee certs.txt
+          if [ -n "$SIGNING_KEYSTORE" ]; then
+            want=$(keytool -exportcert -keystore "$SIGNING_KEYSTORE" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+            grep -q "$want" certs.txt || { echo "::error::The APK isn't signed with the fixed key"; exit 1; }
+            echo "Signed with the fixed key"
+          fi
 
       - name: Name the APK
         run: mv app/build/outputs/apk/release/app-release.apk "Viewfinder-${{ steps.version.outputs.name }}.apk"

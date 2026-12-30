@@ -20,10 +20,24 @@ android {
         vectorDrawables.useSupportLibrary = true
     }
 
+    signingConfigs {
+        // Fixed key from CI, so updates install over the old version. Named explicitly because the
+        // place where the Android plugin looks for debug.keystore depends on the machine.
+        // Without it, the normal debug key of this machine is used.
+        def keystore = System.getenv('SIGNING_KEYSTORE')
+        if (keystore) {
+            debug {
+                storeFile file(keystore)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            // CI restores a fixed key to ~/.android/debug.keystore, so updates install over the old version
             signingConfig signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
