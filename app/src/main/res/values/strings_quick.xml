@@ -11,7 +11,7 @@
     <string name="quick_pair">Pair a camera</string>
     <string name="quick_all_functions">All functions</string>
     <string name="quick_choose">Which camera?</string>
-    <string name="quick_switch_camera">Switch camera</string>
+    <string name="quick_switch_camera">Switch</string>
     <string name="quick_step_bluetooth">Connecting over Bluetooth. Is the camera switched on?</string>
     <string name="quick_step_wifi">Joining the camera’s WiFi. Confirm if Android asks.</string>
     <string name="quick_step_stream">Starting the picture</string>
@@ -33,8 +33,24 @@
     <string name="quick_recording_blind">● Recording. This camera shows no picture while it records.</string>
     <string name="quick_hot">Camera overheating</string>
     <string name="quick_camera_battery">Camera battery: %1$d percent</string>
-    <string name="quick_time_left_hours">%1$d h %2$d min left</string>
-    <string name="quick_time_left_minutes">%1$d min left</string>
     <string name="quick_direct_title">Direct preview (experiment)</string>
     <string name="quick_direct_desc">Android receives the picture itself, without FFmpeg. Should be faster. Switch it off if the picture stays black.</string>
+    <string name="quick_label_battery">BATT</string>
+    <string name="quick_label_shutter">SHUTTER</string>
+    <string name="quick_label_iso">ISO</string>
+    <string name="quick_label_ev">EV</string>
+    <string name="quick_label_left">LEFT</string>
+    <string name="quick_label_lens">LENS</string>
+    <string name="quick_label_fps">FPS</string>
+    <string name="quick_label_resolution">RES</string>
+    <string name="quick_label_white_balance">WB</string>
+    <string name="quick_minutes">%1$d min</string>
+    <string name="quick_hours_minutes">%1$d h %2$d min</string>
+    <string name="quick_auto">Auto</string>
+    <string name="quick_native">Native</string>
+    <string name="quick_wide">Wide</string>
+    <string name="quick_narrow">Narrow</string>
+    <string name="quick_linear">Linear</string>
+    <string name="quick_linear_leveled">Linear+HL</string>
+    <string name="quick_linear_locked">Linear+Lock</string>
 </resources>

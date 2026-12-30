@@ -78,6 +78,14 @@ class QuickPreviewActivity : AppCompatActivity() {
     private var hot by mutableStateOf(false)
     private var battery by mutableIntStateOf(0)
     private var minutesLeft by mutableIntStateOf(-1)
+    private var recordingSeconds by mutableIntStateOf(0)
+    private var readout by mutableStateOf(Readout())
+    private val words by lazy {
+        Readout.Words(
+            getString(R.string.quick_auto), getString(R.string.quick_native), getString(R.string.quick_wide), getString(R.string.quick_narrow),
+            getString(R.string.quick_linear), getString(R.string.quick_linear_leveled), getString(R.string.quick_linear_locked),
+        )
+    }
     private var aspect by mutableFloatStateOf(16f / 9f)
     private var cameraCount by mutableIntStateOf(0)
     private var lines by mutableStateOf(GuideLines.GRID_AND_CENTER)
@@ -103,7 +111,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         setContent {
             QuickPreviewScreen(
                 state = state,
-                info = PreviewInfo(live, recording, bluetooth, battery, minutesLeft, aspect, lines, cameraCount > 1, hot),
+                info = PreviewInfo(live, recording, bluetooth, battery, minutesLeft, aspect, lines, cameraCount > 1, hot, recordingSeconds, readout),
                 actions = PreviewActions(
                     choose = { selected = it.btMacAddress },
                     chooseAgain = { selected = null; askAgain = true; attempt++ },
@@ -367,6 +375,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         })
         try {
             state = QuickState.Preview(device, view)
+            device.setSettingsListener(this) {} // being listened to, the device asks for its settings more often
             manager.startStream()
             while (device.isWifiConnected) {
                 problem?.let { return it }
@@ -379,6 +388,7 @@ class QuickPreviewActivity : AppCompatActivity() {
             return "WiFi"
         } finally {
             live = false
+            device.setSettingsListener(this, null)
             manager.stopStream()
         }
     }
@@ -389,6 +399,8 @@ class QuickPreviewActivity : AppCompatActivity() {
      */
     private fun watch(device: GoProDevice) {
         recording = device.isRecording
+        recordingSeconds = device.recordingSeconds
+        readout = Readout.of(device, words)
         battery = device.remainingBatteryPercent
         minutesLeft = device.remainingVideoSeconds.let { if (it < 0) -1 else it / 60 }
         bluetooth = device.btConnectionStage == GoProDevice.BT_CONNECTED

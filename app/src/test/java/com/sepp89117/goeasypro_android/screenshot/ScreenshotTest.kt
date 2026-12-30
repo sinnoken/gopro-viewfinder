@@ -28,6 +28,7 @@ import com.sepp89117.goeasypro_android.quick.PreviewInfo
 import com.sepp89117.goeasypro_android.quick.PreviewLayout
 import com.sepp89117.goeasypro_android.quick.QuickPreviewScreen
 import com.sepp89117.goeasypro_android.quick.QuickState
+import com.sepp89117.goeasypro_android.quick.Readout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,6 +53,8 @@ abstract class ScreenshotTest(private val lang: String) {
     private val info = PreviewInfo(
         live = true, recording = false, bluetooth = true, battery = 82, minutesLeft = 134, aspect = 16f / 9f,
         lines = GuideLines.GRID_AND_CENTER, severalCameras = true,
+        readout = if (lang == "zh") Readout("1/60", "100–1600", "−0.5", "線性+水平", "60", "5.3K 8:7", "5500K")
+        else Readout("1/60", "100–1600", "−0.5", "Linear+HL", "60", "5.3K 8:7", "5500K"),
     )
     private val actions = PreviewActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
@@ -77,11 +80,11 @@ abstract class ScreenshotTest(private val lang: String) {
     }
 
     @Test @Config(qualifiers = "+$LANDSCAPE")
-    fun controls() {
+    fun cleared() {
         show { PreviewLayout("HERO12 Black", info, actions) { Scene() } }
         compose.onRoot().performTouchInput { click(center) }
         compose.waitForIdle()
-        save("controls")
+        save("cleared")
     }
 
     @Test @Config(qualifiers = "+$LANDSCAPE")
@@ -103,13 +106,13 @@ abstract class ScreenshotTest(private val lang: String) {
 
     @Test @Config(qualifiers = "+$PORTRAIT")
     fun previewPortrait() {
-        show { PreviewLayout("HERO12 Black", info.copy(recording = true), actions) { Scene() } }
+        show { PreviewLayout("HERO12 Black", info.copy(recording = true, recordingSeconds = 252), actions) { Scene() } }
         save("recording_portrait")
     }
 
     @Test @Config(qualifiers = "+$LANDSCAPE")
     fun hot() {
-        show { PreviewLayout("HERO12 Black", info.copy(recording = true, hot = true), actions) { Scene() } }
+        show { PreviewLayout("HERO12 Black", info.copy(recording = true, recordingSeconds = 252, minutesLeft = 7, battery = 14, hot = true), actions) { Scene() } }
         save("hot")
     }
 

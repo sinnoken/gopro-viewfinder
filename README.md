@@ -6,7 +6,7 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 
 <p>
   <img src="docs/screenshots/en_preview.png" width="49%" alt="Preview with grid and center lines">
-  <img src="docs/screenshots/en_controls.png" width="49%" alt="After a tap: controls">
+  <img src="docs/screenshots/en_hot.png" width="49%" alt="Recording, with warnings">
 </p>
 <p>
   <img src="docs/screenshots/en_recording_portrait.png" width="24%" alt="Recording, phone upright">
@@ -17,7 +17,8 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 <sub>Real app screens, drawn by the automated tests. The picture inside the preview is an illustration.</sub>
 
 - One paired camera connects by itself. With several, the app opens the one that is switched on and asks only when more than one is.
-- The screen shows the picture, a grid with center lines and a shutter button. Tap the picture for everything else.
+- The camera's settings, battery and recording time stay above the picture, the buttons beside the shutter. Tap the picture to clear it.
+- On Auto, a GoPro doesn't tell which shutter speed or ISO it picked, so the app shows "Auto".
 - No Location switch needed from Android 12.
 
 **Status:** early version. Made for HERO9, HERO10 and HERO12 Black on Android 13; not yet tested on real devices.

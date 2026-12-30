@@ -212,6 +212,8 @@ public class GoProDevice {
     public String remainingMemory;
     /** Recording time left on the card with the current settings, -1 while unknown. */
     public int remainingVideoSeconds = -1;
+    /** Length of the running recording, 0 while there is none. */
+    public volatile int recordingSeconds = 0;
     private boolean autoValueUpdatesRegistered = false;
     public int btRssi = 0;
     private Date lastKeepAlive = new Date();
@@ -1161,6 +1163,7 @@ public class GoProDevice {
                 lastVideoProgressReceived = new Date();
                 buffer.flip();
                 int videoProgress = buffer.getInt();
+                recordingSeconds = videoProgress;
 
                 boolean wasRecording = isRecording;
                 isRecording = videoProgress != 0;

@@ -9,35 +9,43 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +62,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,12 +71,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.sepp89117.goeasypro_android.R
 import com.sepp89117.goeasypro_android.gopro.GoProDevice
-import kotlinx.coroutines.delay
+import java.util.Locale
 import kotlin.math.abs
 
 data class PreviewInfo(
@@ -81,7 +93,12 @@ data class PreviewInfo(
     val severalCameras: Boolean,
     /** The camera itself says that it is overheating. It gives no temperature. */
     val hot: Boolean = false,
-)
+    val recordingSeconds: Int = 0,
+    val readout: Readout = Readout(),
+) {
+    val lowBattery get() = battery in 1..20
+    val cardAlmostFull get() = minutesLeft in 0..9
+}
 
 class PreviewActions(
     val choose: (GoProDevice) -> Unit,
@@ -100,6 +117,9 @@ class PreviewActions(
 private val Accent = Color(0xFF4FC3F7)
 private val RecordRed = Color(0xFFD32F2F)
 private val Scrim = Color(0x99000000)
+private val StripBack = Color(0xE6000000) // the guide lines must not run through the values
+private val Warning = Color(0xFFFF8A80)
+private val Dim = Color(0xFFB0BEC5)
 
 @Composable
 fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewActions) {
@@ -148,6 +168,7 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                 }
                 is QuickState.RecordingBlind -> {
                     Message(R.string.quick_recording_blind, state.camera) { if (info.hot) HotWarning() }
+                    TopStrip(info, Modifier.align(Alignment.TopCenter))
                     Shutter(true, info.bluetooth, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
                 }
                 is QuickState.Failed -> Message(state.message, state.detail) {
@@ -161,8 +182,11 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
     }
 }
 
-/** Only the picture, the guide lines and the shutter. Everything else appears after a tap and leaves by itself. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The picture with the camera's values above it and the buttons beside the shutter, each always in the same place
+ * (arranged like a cinema camera app, for the thumb's memory). A tap clears everything off the picture except the
+ * guide lines, the shutter and warnings.
+ */
 @Composable
 internal fun PreviewLayout(
     camera: String,
@@ -171,17 +195,9 @@ internal fun PreviewLayout(
     level: MutableFloatState = remember { mutableFloatStateOf(LEVEL_CENTER) },
     picture: @Composable () -> Unit,
 ) {
-    var controls by remember { mutableStateOf(false) }
-    var lastTap by remember { mutableIntStateOf(0) }
-    LaunchedEffect(controls, lastTap) {
-        if (controls) {
-            delay(5_000)
-            controls = false
-        }
-    }
+    var controls by rememberSaveable { mutableStateOf(true) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Sideways, the shutter goes to the black bar at the right, where it doesn't cover the picture
         val wide = maxWidth > maxHeight
 
         // Same shape as the video, so the guide lines sit on the picture and not on the black bars
@@ -202,51 +218,164 @@ internal fun PreviewLayout(
                 }
         )
 
-        val lowBattery = info.battery in 1..20
-        val showBattery = info.battery > 0 && (controls || lowBattery)
-        val cardAlmostFull = info.minutesLeft in 0..9
-        val showTime = info.minutesLeft >= 0 && (controls || cardAlmostFull)
-        val status = listOfNotNull("● REC".takeIf { info.recording }, camera.takeIf { controls })
-        if (status.isNotEmpty() || showBattery || showTime || info.hot) {
-            val color = if (info.recording || lowBattery || cardAlmostFull) Color(0xFFFF8A80) else Color.White
+        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (controls) TopStrip(info, Modifier) else Essentials(info)
+            if (info.hot) Box(Modifier.padding(top = 8.dp)) { HotWarning() }
+        }
+
+        val shutter = @Composable {
+            if (info.live) Shutter(info.recording, info.bluetooth, actions.shutter, Modifier) else Spacer(Modifier.size(64.dp))
+        }
+        val before = @Composable {
+            if (controls) {
+                IconControl(R.drawable.quick_lines, R.string.quick_lines, actions.nextLines)
+                if (info.severalCameras) IconControl(R.drawable.quick_switch, R.string.quick_switch_camera, actions.chooseAgain)
+            }
+        }
+        val after = @Composable {
+            if (controls) {
+                IconControl(R.drawable.quick_restart, R.string.quick_restart, actions.retry)
+                IconControl(R.drawable.quick_more, R.string.quick_more, actions.allFunctions)
+            }
+        }
+        // Sideways the buttons go to the black bar at the right, where they don't cover the picture
+        if (wide) {
+            Column(
+                Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(top = STRIP, end = 4.dp).width(72.dp).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(Modifier.weight(1f), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) { before() }
+                shutter()
+                Column(Modifier.weight(1f), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) { after() }
+            }
+        } else {
             Row(
-                Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp)
-                    .background(Scrim, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(vertical = 16.dp).fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (info.hot) HotWarning()
-                status.forEach { Text(it, color = color) }
-                if (showBattery) CameraBattery(info.battery, color)
-                if (showTime) {
-                    val hours = info.minutesLeft / 60
-                    val minutes = info.minutesLeft % 60
-                    Text(
-                        if (hours > 0) stringResource(R.string.quick_time_left_hours, hours, minutes)
-                        else stringResource(R.string.quick_time_left_minutes, minutes),
-                        color = color,
-                    )
-                }
+                Row(Modifier.weight(1f), Arrangement.SpaceEvenly, Alignment.CenterVertically) { before() }
+                shutter()
+                Row(Modifier.weight(1f), Arrangement.SpaceEvenly, Alignment.CenterVertically) { after() }
             }
         }
 
-        if (controls) {
-            FlowRow(
-                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = if (wide) 12.dp else 96.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                Control(R.string.quick_lines) { lastTap++; actions.nextLines() }
-                if (info.severalCameras) Control(R.string.quick_switch_camera, actions.chooseAgain)
-                Control(R.string.quick_restart, actions.retry)
-                Control(R.string.quick_more, actions.allFunctions)
+        if (controls && info.severalCameras) {
+            Text(
+                camera, color = Color.White, fontSize = 12.sp,
+                modifier = Modifier.align(if (wide) Alignment.BottomStart else Alignment.CenterStart).safeDrawingPadding()
+                    .padding(8.dp).offset(y = if (wide) 0.dp else 136.dp)
+                    .background(Scrim, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+    }
+}
+
+private val STRIP = 48.dp
+
+/** Clear of the camera hole and rounded corners, without the space that only matters at the bottom edge. */
+@Composable
+private fun Modifier.topInsets() = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+
+/** Every value has its place, also when the camera doesn't tell it, so the eye finds it without looking. */
+@Composable
+private fun TopStrip(info: PreviewInfo, modifier: Modifier) {
+    val values = info.readout
+    val left = @Composable { cell: Modifier ->
+        val battery = stringResource(R.string.quick_camera_battery, info.battery)
+        Value(R.string.quick_label_battery, if (info.battery > 0) "${info.battery}%" else null, cell, if (info.lowBattery) Warning else Color.White, battery)
+        Value(R.string.quick_label_shutter, values.shutter, cell)
+        Value(R.string.quick_label_iso, values.iso, cell)
+        Value(R.string.quick_label_ev, values.ev, cell)
+    }
+    val right = @Composable { cell: Modifier ->
+        Value(R.string.quick_label_lens, values.lens, cell)
+        Value(R.string.quick_label_fps, values.fps, cell)
+        Value(R.string.quick_label_resolution, values.resolution, cell)
+        Value(R.string.quick_label_white_balance, values.whiteBalance, cell)
+    }
+    BoxWithConstraints(modifier.fillMaxWidth().background(StripBack).topInsets().alpha(if (info.bluetooth) 1f else 0.5f)) {
+        if (maxWidth > 560.dp) {
+            Row(Modifier.fillMaxWidth().height(STRIP), verticalAlignment = Alignment.CenterVertically) {
+                left(Modifier.weight(1f))
+                Time(info, Modifier.width(136.dp))
+                right(Modifier.weight(1f))
+            }
+        } else {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+                Time(info, Modifier)
+                Row(Modifier.fillMaxWidth()) { left(Modifier.weight(1f)) }
+                Row(Modifier.fillMaxWidth()) { right(Modifier.weight(1f)) }
             }
         }
+    }
+}
 
-        if (info.live) {
-            val place = if (wide) Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(end = 8.dp)
-            else Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp)
-            Shutter(info.recording, info.bluetooth, actions.shutter, place)
+@Composable
+private fun Value(label: Int, value: String?, modifier: Modifier, color: Color = Color.White, spoken: String? = null) {
+    val name = stringResource(label)
+    Column(
+        modifier.clearAndSetSemantics { contentDescription = if (value == null) name else spoken ?: "$name $value" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Line(14.sp) { Text(name, color = Dim, fontSize = 10.sp, maxLines = 1) }
+        Line(20.sp) {
+            Text(value ?: "–", color = color, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/** Chinese and Latin letters have fonts of different height: a fixed line keeps the values level. */
+@Composable
+private fun Line(height: TextUnit, text: @Composable () -> Unit) {
+    Box(Modifier.height(with(LocalDensity.current) { height.toDp() }).wrapContentHeight(unbounded = true), Alignment.Center) { text() }
+}
+
+/** Before a recording the time that fits on the card; during one its length, on red. */
+@Composable
+private fun Time(info: PreviewInfo, modifier: Modifier) {
+    val left = when {
+        info.minutesLeft < 0 -> "–"
+        info.minutesLeft < 60 -> stringResource(R.string.quick_minutes, info.minutesLeft)
+        else -> stringResource(R.string.quick_hours_minutes, info.minutesLeft / 60, info.minutesLeft % 60)
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (info.recording) {
+            Text(
+                info.recordingSeconds.let { "%02d:%02d:%02d".format(Locale.ROOT, it / 3600, it / 60 % 60, it % 60) },
+                color = Color.White, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"), // digits of one width don't jump
+                modifier = Modifier.background(RecordRed, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp),
+            )
+            if (info.cardAlmostFull) Text(stringResource(R.string.quick_label_left) + " " + left, color = Warning, fontSize = 12.sp, lineHeight = 14.sp)
+        } else {
+            Line(14.sp) { Text(stringResource(R.string.quick_label_left), color = Dim, fontSize = 10.sp) }
+            Line(20.sp) { Text(left, color = if (info.cardAlmostFull) Warning else Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        }
+    }
+}
+
+/** What stays on a cleared picture: a running recording, and whatever is about to end it. */
+@Composable
+private fun Essentials(info: PreviewInfo) {
+    if (!info.recording && !info.lowBattery && !info.cardAlmostFull) return
+    Row(
+        Modifier.topInsets().padding(8.dp).background(Scrim, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (info.recording || info.cardAlmostFull) Time(info, Modifier)
+        if (info.lowBattery) CameraBattery(info.battery, Warning)
+    }
+}
+
+@Composable
+private fun IconControl(icon: Int, label: Int, onClick: () -> Unit) {
+    Column(
+        Modifier.width(72.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(painterResource(icon), null, Modifier.background(Scrim, CircleShape).padding(5.dp).size(24.dp), tint = Color.White)
+        Text(stringResource(label), color = Color.White, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false)
     }
 }
 
@@ -356,15 +485,6 @@ private fun Guides(lines: GuideLines, level: Float, handles: Boolean) {
 private fun DrawScope.guide(from: Offset, to: Offset, color: Color) {
     drawLine(Color.Black.copy(alpha = 0.4f), from, to, strokeWidth = 3.dp.toPx())
     drawLine(color.copy(alpha = 0.8f), from, to, strokeWidth = 1.dp.toPx())
-}
-
-@Composable
-private fun Control(label: Int, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(containerColor = Scrim, contentColor = Color.White),
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) { Text(stringResource(label)) }
 }
 
 @Composable

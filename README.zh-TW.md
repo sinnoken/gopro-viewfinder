@@ -6,7 +6,7 @@
 
 <p>
   <img src="docs/screenshots/zh_preview.png" width="49%" alt="預覽畫面，含九宮格和中心線">
-  <img src="docs/screenshots/zh_controls.png" width="49%" alt="點一下畫面後出現按鈕">
+  <img src="docs/screenshots/zh_hot.png" width="49%" alt="錄影中與警告">
 </p>
 <p>
   <img src="docs/screenshots/zh_recording_portrait.png" width="24%" alt="直拿手機、錄影中">
@@ -17,7 +17,8 @@
 <sub>畫面由自動測試以實際的 app 介面產生，預覽裡的風景是示意圖。</sub>
 
 - 只配對一台時自動連線；配對多台時自動找有開機的那台，同時開好幾台才會問。
-- 畫面上只有影像、九宮格、中心線和快門，其他按鈕點一下畫面才出現。
+- 上方固定顯示相機設定、電量和錄影時間，按鈕固定在快門旁；點一下畫面可以全部收起。
+- 設成自動時，GoPro 不會回報當下的快門和 ISO，所以顯示「自動」。
 - Android 12 以上不用開定位。
 
 **目前狀態：** 早期版本，以 Hero 9、10、12 和 Android 13 為目標，還沒有實機測試。

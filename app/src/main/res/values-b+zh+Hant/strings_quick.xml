@@ -33,8 +33,24 @@
     <string name="quick_recording_blind">● 錄影中。這台相機錄影時不提供畫面。</string>
     <string name="quick_hot">相機過熱</string>
     <string name="quick_camera_battery">相機電量：百分之 %1$d</string>
-    <string name="quick_time_left_hours">可錄 %1$d 小時 %2$d 分</string>
-    <string name="quick_time_left_minutes">可錄 %1$d 分</string>
     <string name="quick_direct_title">原生直收預覽（實驗）</string>
     <string name="quick_direct_desc">由 Android 直接接收畫面，不經 FFmpeg，延遲應該更低。如果沒有畫面，請關閉。</string>
+    <string name="quick_label_battery">電量</string>
+    <string name="quick_label_shutter">快門</string>
+    <string name="quick_label_iso">ISO</string>
+    <string name="quick_label_ev">EV</string>
+    <string name="quick_label_left">可錄</string>
+    <string name="quick_label_lens">視角</string>
+    <string name="quick_label_fps">FPS</string>
+    <string name="quick_label_resolution">解析度</string>
+    <string name="quick_label_white_balance">白平衡</string>
+    <string name="quick_minutes">%1$d 分</string>
+    <string name="quick_hours_minutes">%1$d 小時 %2$d 分</string>
+    <string name="quick_auto">自動</string>
+    <string name="quick_native">原生</string>
+    <string name="quick_wide">廣角</string>
+    <string name="quick_narrow">窄角</string>
+    <string name="quick_linear">線性</string>
+    <string name="quick_linear_leveled">線性+水平</string>
+    <string name="quick_linear_locked">線性+鎖定</string>
 </resources>
