@@ -195,27 +195,30 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
 
             }
 
+            String modeKind = "Live"; // the title is translated, so it can't tell the kind
             if (modeTitle.isEmpty()) {
                 if (goProDevice.hasProtoPresets() && goProDevice.protoPreset != null) {
                     modeTitle = goProDevice.protoPreset.getModeTitle();
+                    modeKind = modeTitle; // always English
                     mViewHolder.mode.setText(goProDevice.protoPreset.getPresetTitle());
                 } else {
                     modeTitle = goProDevice.mode.getTitle();
+                    modeKind = goProDevice.mode.getKind();
                     mViewHolder.mode.setText(modeTitle);
                 }
             }
 
             mViewHolder.mode_symbol.setVisibility(View.VISIBLE);
 
-            if (modeTitle.contains("Video")) {
+            if (modeKind.contains("Video")) {
                 mViewHolder.mode_symbol.setImageResource(R.drawable.mode_video_symbol);
-            } else if (modeTitle.contains("Photo")) {
+            } else if (modeKind.contains("Photo")) {
                 mViewHolder.mode_symbol.setImageResource(R.drawable.mode_photo_symbol);
-            } else if (modeTitle.contains("Lapse")) {
+            } else if (modeKind.contains("Lapse")) {
                 mViewHolder.mode_symbol.setImageResource(R.drawable.mode_timelapse_symbol);
-            } else if (modeTitle.contains("Multi")) {
+            } else if (modeKind.contains("Multi")) {
                 mViewHolder.mode_symbol.setImageResource(R.drawable.mode_multishot_symbol);
-            } else if (modeTitle.contains("Live")) {
+            } else if (modeKind.contains("Live")) {
                 mViewHolder.mode.setText(modeTitle);
                 mViewHolder.mode_symbol.setImageResource(R.drawable.live_symbol);
             } else {

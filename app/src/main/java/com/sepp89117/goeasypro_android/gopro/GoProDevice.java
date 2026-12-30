@@ -315,19 +315,19 @@ public class GoProDevice {
         if (hasProtoPresets() && protoPreset != null) {
             return protoPreset.getSettingsString();
         } else {
-            String modeTitle = mode.getTitle();
+            String modeKind = mode.getKind();
 
             final String[] currentOptions = new String[3];
             goSettings.stream().filter(goSetting -> goSetting.getSettingId() == 3).findFirst().ifPresent(goSetting -> currentOptions[1] = goSetting.getCurrentOptionName());
             goSettings.stream().filter(goSetting -> goSetting.getSettingId() == 4).findFirst().ifPresent(goSetting -> currentOptions[2] = goSetting.getCurrentOptionName());
 
-            if (modeTitle.contains("Video")) {
+            if (modeKind.contains("Video")) {
                 goSettings.stream().filter(goSetting -> goSetting.getSettingId() == 2).findFirst().ifPresent(goSetting -> currentOptions[0] = goSetting.getCurrentOptionName());
-            } else if (modeTitle.contains("Photo")) {
+            } else if (modeKind.contains("Photo")) {
                 goSettings.stream().filter(goSetting -> goSetting.getSettingId() == 17).findFirst().ifPresent(goSetting -> currentOptions[0] = goSetting.getCurrentOptionName());
-            } else if (modeTitle.contains("Lapse")) {
+            } else if (modeKind.contains("Lapse")) {
                 goSettings.stream().filter(goSetting -> goSetting.getSettingId() == 17).findFirst().ifPresent(goSetting -> currentOptions[0] = goSetting.getCurrentOptionName());
-            } else if (modeTitle.contains("Multi")) {
+            } else if (modeKind.contains("Multi")) {
                 goSettings.stream().filter(goSetting -> goSetting.getSettingId() == 29).findFirst().ifPresent(goSetting -> currentOptions[0] = goSetting.getCurrentOptionName());
                 if (currentOptions[0] == null || currentOptions[0].isEmpty())
                     goSettings.stream().filter(goSetting -> goSetting.getSettingId() == 30).findFirst().ifPresent(goSetting -> currentOptions[0] = goSetting.getCurrentOptionName());
@@ -2082,7 +2082,12 @@ public class GoProDevice {
     }
 
     public void connectWifi(WifiConnectionChangedInterface _wifiConnectionChangedCallback) {
-        final boolean mustTurnOn = wifiApState != 1 && !isWifiConnected();
+        if (isWifiConnected()) {
+            new Thread(_wifiConnectionChangedCallback::onWifiConnectionChanged).start();
+            return;
+        }
+
+        final boolean mustTurnOn = wifiApState != 1;
         if (mustTurnOn) wifiApOn();
 
         // The thread below must use this helper even if a newer attempt replaces the field meanwhile
@@ -2107,7 +2112,7 @@ public class GoProDevice {
                 helper.connectWifi(wifiSSID, wifiPSK, wifiBSSID);
             } catch (Exception e) {
                 e.printStackTrace();
-                showToast("Error connectWifi!", Toast.LENGTH_SHORT);
+                showToast(_context.getString(R.string.str_camera_wifi_not_connected), Toast.LENGTH_SHORT);
             }
         }).start();
     }

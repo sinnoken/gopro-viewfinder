@@ -136,6 +136,7 @@ public class MyApplication extends Application {
 
     public void setTransferRunning(boolean running) {
         transferRunning = running;
+        TransferService.set(this, running);
     }
 
     /**

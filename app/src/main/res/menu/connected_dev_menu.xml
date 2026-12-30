@@ -74,48 +74,47 @@
 
             <item android:id="@+id/preset_select"
                 android:icon="@drawable/preset_symbol"
-                android:title="Preset"
-                tools:ignore="HardcodedText">
+                android:title="@string/str_Preset">
                 <menu>
                     <item
                         android:id="@+id/preset_standard"
-                        android:title="Standard">
+                        android:title="@string/str_Standard">
                     </item>
                     <item
                         android:id="@+id/preset_activity"
-                        android:title="Activity">
+                        android:title="@string/str_Activity">
                     </item>
                     <item
                         android:id="@+id/preset_cinematic"
-                        android:title="Cinematic">
+                        android:title="@string/str_Cinematic">
                     </item>
                     <item
                         android:id="@+id/preset_photo"
-                        android:title="Photo">
+                        android:title="@string/str_Photo">
                     </item>
                     <item
                         android:id="@+id/preset_liveBurst"
-                        android:title="Live Burst">
+                        android:title="@string/str_Live_Burst">
                     </item>
                     <item
                         android:id="@+id/preset_burstPhoto"
-                        android:title="Burst Photo">
+                        android:title="@string/str_Burst_Photo">
                     </item>
                     <item
                         android:id="@+id/preset_nightPhoto"
-                        android:title="Night Photo">
+                        android:title="@string/str_Night_Photo">
                     </item>
                     <item
                         android:id="@+id/preset_timeWarp"
-                        android:title="Time Warp">
+                        android:title="@string/str_Time_Warp">
                     </item>
                     <item
                         android:id="@+id/preset_timeLapse"
-                        android:title="Time Lapse">
+                        android:title="@string/str_Time_Lapse">
                     </item>
                     <item
                         android:id="@+id/preset_nightLapse"
-                        android:title="Night Lapse">
+                        android:title="@string/str_Night_Lapse">
                     </item>
                 </menu>
             </item>

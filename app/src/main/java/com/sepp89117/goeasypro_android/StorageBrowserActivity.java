@@ -611,6 +611,8 @@ public class StorageBrowserActivity extends AppCompatActivity {
             values.put(MediaStore.MediaColumns.MIME_TYPE, dlInfo.MimeType);
             values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DCIM + MY_DIR);
 
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1); // hidden until complete; Android removes it if the app is ended
+
             Uri fileUri = null;
             if (dlInfo.MimeType.contains("image")) {
                 fileUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
@@ -622,11 +624,16 @@ public class StorageBrowserActivity extends AppCompatActivity {
                 return false;
             }
 
-            try (OutputStream out = contentResolver.openOutputStream(fileUri)) {
-                if (out == null) throw new IOException("Can't write " + fileUri);
-                copy(response.body().byteStream(), out);
+            try {
+                try (OutputStream out = contentResolver.openOutputStream(fileUri)) {
+                    if (out == null) throw new IOException("Can't write " + fileUri);
+                    copy(response.body().byteStream(), out);
+                }
+                ContentValues complete = new ContentValues();
+                complete.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                if (contentResolver.update(fileUri, complete, null, null) == 0) throw new IOException("Can't publish " + fileUri);
                 return true;
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
                 if (contentResolver.delete(fileUri, null, null) > 0) showIncompleteDeleted(file.getName());
                 throw e;
             }

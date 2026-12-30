@@ -16,7 +16,7 @@
     <item
         android:id="@+id/main_menu_shutter_log"
         android:icon="@drawable/log_symbol"
-        android:title="Shutter Log" />
+        android:title="@string/str_shutter_log" />
     <item
         android:id="@+id/main_menu_about"
         android:icon="@drawable/info_symbol"

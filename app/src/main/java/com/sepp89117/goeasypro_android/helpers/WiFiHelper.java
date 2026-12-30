@@ -85,6 +85,14 @@ public class WiFiHelper {
     public void connectWifi(String SSID, String PSK, String BSSID) throws Exception {
         if (_released) return;
 
+        // The phone joins one camera at a time: a new request takes over from the previous one
+        final WiFiHelper previous;
+        synchronized (WiFiHelper.class) {
+            previous = owner;
+            owner = this;
+        }
+        if (previous != null && previous != this) previous.release();
+
         _ssid = SSID;
         _psk = PSK;
         _bssid = BSSID;
@@ -104,6 +112,9 @@ public class WiFiHelper {
             new Thread(this::connectWifiAndroidPDown).start();
         }
     }
+
+    /** The helper that has, or asked for, the camera's WiFi. Only this one may bind and unbind the app. */
+    private static WiFiHelper owner = null;
 
     private volatile boolean _released = false;
     private volatile HandlerThread handlerThread = null;
@@ -127,7 +138,13 @@ public class WiFiHelper {
             } catch (IllegalArgumentException ignored) {
                 // Never registered, or already unregistered
             }
-            _connectivityManager.bindProcessToNetwork(null);
+            synchronized (WiFiHelper.class) {
+                // Not if another camera's WiFi has taken over meanwhile
+                if (owner == this) {
+                    owner = null;
+                    _connectivityManager.bindProcessToNetwork(null);
+                }
+            }
             if (handlerThread != null) handlerThread.quitSafely();
         } else {
             try {
@@ -286,7 +303,7 @@ public class WiFiHelper {
             _connectivityManager.requestNetwork(networkRequest, networkCallback, handler);
         } catch (RuntimeException e) { // e.g. too many requests; would crash the app on this thread
             Log.e(TAG, "requestNetwork failed", e);
-            setState(WIFI_DISCONNECTED);
+            disconnect();
         }
     }
 
@@ -294,7 +311,10 @@ public class WiFiHelper {
         @Override
         public void onAvailable(@NonNull Network network) {
             super.onAvailable(network);
-            _connectivityManager.bindProcessToNetwork(network);
+            synchronized (WiFiHelper.class) {
+                if (owner != WiFiHelper.this) return; // given up while the phone was joining
+                _connectivityManager.bindProcessToNetwork(network);
+            }
             setState(WIFI_CONNECTED);
         }
 

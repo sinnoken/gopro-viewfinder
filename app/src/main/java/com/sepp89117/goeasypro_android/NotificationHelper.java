@@ -32,7 +32,10 @@ public final class NotificationHelper {
     public static final String CHANNEL_CONNECTED_ID = "gopro_bt_connected";
     public static final String CHANNEL_DISCONNECTED_ID = "gopro_bt_disconnected";
 
+    private static final String CHANNEL_TRANSFER_ID = "gopro_transfer";
+
     private static final int NOTIF_ID_CONNECTED = 1001;
+    static final int NOTIF_ID_TRANSFER = 1002;
     private static final int NOTIF_ID_DISCONNECTED_BASE = 2000;
 
     public static void ensureChannels(@NonNull Context context) {
@@ -59,8 +62,28 @@ public final class NotificationHelper {
         disconnected.setDescription(context.getString(R.string.str_notif_channel_disconnected_desc));
         disconnected.setShowBadge(true);
 
+        NotificationChannel transfer = new NotificationChannel(
+                CHANNEL_TRANSFER_ID,
+                context.getString(R.string.str_Downloading),
+                NotificationManager.IMPORTANCE_LOW
+        );
+        transfer.setShowBadge(false);
+
+        nm.createNotificationChannel(transfer);
         nm.createNotificationChannel(connected);
         nm.createNotificationChannel(disconnected);
+    }
+
+    static Notification transferNotification(@NonNull Context context) {
+        return new NotificationCompat.Builder(context, CHANNEL_TRANSFER_ID)
+                .setSmallIcon(R.drawable.download_symbol)
+                .setContentTitle(context.getString(R.string.str_Downloading))
+                .setOngoing(true)
+                .setSilent(true)
+                .setProgress(0, 0, true)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setContentIntent(buildOpenAppPendingIntent(context))
+                .build();
     }
 
     public static void cancelConnected(@NonNull Context context) {

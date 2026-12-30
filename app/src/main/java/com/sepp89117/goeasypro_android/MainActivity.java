@@ -1474,7 +1474,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (!gps_enabled && !network_enabled) {
-            new AlertDialog.Builder(this).setMessage(getResources().getString(R.string.str_Localization_required)).setPositiveButton("OK", (paramDialogInterface, paramInt) -> MainActivity.this.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))).setNegativeButton("Cancel", null).show();
+            new AlertDialog.Builder(this).setMessage(getResources().getString(R.string.str_Localization_required)).setPositiveButton(R.string.str_OK, (paramDialogInterface, paramInt) -> MainActivity.this.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))).setNegativeButton(R.string.str_Cancel, null).show();
             return false;
         }
         return true;

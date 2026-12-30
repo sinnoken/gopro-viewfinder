@@ -76,4 +76,20 @@ public class GoMode {
     public String getTitle() {
         return title;
     }
+
+    /** For program logic, since the title is translated. */
+    public String getKind() {
+        switch (id) {
+            case 0: case 12: case 13: case 14: case 24: case 26:
+                return "Video";
+            case 1: case 16: case 17: case 18: case 19: case 20: case 21:
+                return "Photo";
+            case 2:
+                return "Multi";
+            case 25:
+                return "Live";
+            default:
+                return "";
+        }
+    }
 }

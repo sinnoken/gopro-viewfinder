@@ -3,6 +3,7 @@ package com.sepp89117.goeasypro_android.quick
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,11 +33,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +52,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -60,6 +66,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.sepp89117.goeasypro_android.R
 import com.sepp89117.goeasypro_android.gopro.GoProDevice
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 data class PreviewInfo(
     val live: Boolean,
@@ -93,6 +100,7 @@ private val Scrim = Color(0x99000000)
 
 @Composable
 fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewActions) {
+    val level = rememberSaveable { mutableFloatStateOf(LEVEL_CENTER) } // here, so it survives a reconnect
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, onPrimary = Color.Black)) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             when (state) {
@@ -132,7 +140,7 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                         }
                     }
                 }
-                is QuickState.Preview -> PreviewLayout(state.device.displayName, info, actions) {
+                is QuickState.Preview -> PreviewLayout(state.device.displayName, info, actions, level) {
                     key(state.view) { AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize()) }
                 }
                 is QuickState.RecordingBlind -> {
@@ -153,7 +161,13 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
 /** Only the picture, the guide lines and the shutter. Everything else appears after a tap and leaves by itself. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewActions, picture: @Composable () -> Unit) {
+internal fun PreviewLayout(
+    camera: String,
+    info: PreviewInfo,
+    actions: PreviewActions,
+    level: MutableFloatState = remember { mutableFloatStateOf(LEVEL_CENTER) },
+    picture: @Composable () -> Unit,
+) {
     var controls by remember { mutableStateOf(false) }
     var lastTap by remember { mutableIntStateOf(0) }
     LaunchedEffect(controls, lastTap) {
@@ -170,7 +184,7 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
         // Same shape as the video, so the guide lines sit on the picture and not on the black bars
         Box(Modifier.align(Alignment.Center).aspectRatio(info.aspect)) {
             picture()
-            if (info.live) Guides(info.lines)
+            if (info.live) Guides(info.lines, level.floatValue, handles = controls)
         }
 
         val label = stringResource(R.string.quick_show_controls)
@@ -180,6 +194,9 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
                 indication = null,
                 onClickLabel = label,
             ) { controls = !controls }
+                .pointerInput(info.aspect, info.live && info.lines.center) {
+                    if (info.live && info.lines.center) dragLevel(info.aspect, level)
+                }
         )
 
         val lowBattery = info.battery in 1..20
@@ -269,7 +286,26 @@ private fun Shutter(recording: Boolean, enabled: Boolean, onClick: () -> Unit, m
     }
 }
 
-/** Fixed lines on the picture. They don't measure tilt: a level horizon has to be compared with them by eye. */
+internal const val LEVEL_CENTER = 0.5f
+
+/** Moves the horizontal line with a finger that starts near it. It stays level and catches in the center. */
+private suspend fun PointerInputScope.dragLevel(aspect: Float, level: MutableFloatState) {
+    var position: Float? = null
+    detectVerticalDragGestures(
+        onDragStart = { start ->
+            val height = minOf(size.height.toFloat(), size.width / aspect)
+            val y = (size.height - height) / 2 + height * level.floatValue
+            position = level.floatValue.takeIf { abs(start.y - y) < 40.dp.toPx() }
+        },
+    ) { change, amount ->
+        val moved = (position ?: return@detectVerticalDragGestures) + amount / minOf(size.height.toFloat(), size.width / aspect)
+        change.consume()
+        position = moved
+        level.floatValue = if (abs(moved - LEVEL_CENTER) < 0.015f) LEVEL_CENTER else moved.coerceIn(0.02f, 0.98f)
+    }
+}
+
+/** Lines on the picture. They don't measure tilt: a level horizon has to be compared with them by eye. */
 enum class GuideLines(val grid: Boolean, val center: Boolean) {
     GRID_AND_CENTER(true, true), GRID(true, false), NONE(false, false);
 
@@ -277,7 +313,7 @@ enum class GuideLines(val grid: Boolean, val center: Boolean) {
 }
 
 @Composable
-private fun Guides(lines: GuideLines) {
+private fun Guides(lines: GuideLines, level: Float, handles: Boolean) {
     Canvas(Modifier.fillMaxSize()) {
         if (lines.grid) {
             for (i in 1..2) {
@@ -286,7 +322,16 @@ private fun Guides(lines: GuideLines) {
             }
         }
         if (lines.center) {
-            guide(Offset(0f, size.height / 2), Offset(size.width, size.height / 2), Color.Yellow)
+            val y = size.height * level
+            guide(Offset(0f, y), Offset(size.width, y), Color.Yellow)
+            if (handles) {
+                // Shows that this line can be moved
+                val grip = 14.dp.toPx()
+                for (x in listOf(grip, size.width - grip)) {
+                    drawCircle(Color.Black.copy(alpha = 0.4f), grip / 2 + 1.dp.toPx(), Offset(x, y))
+                    drawCircle(Color.Yellow, grip / 2, Offset(x, y))
+                }
+            }
             guide(Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), Color.Yellow)
         }
     }

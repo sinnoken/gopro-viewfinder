@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -27,6 +28,8 @@ import com.sepp89117.goeasypro_android.quick.PreviewInfo
 import com.sepp89117.goeasypro_android.quick.PreviewLayout
 import com.sepp89117.goeasypro_android.quick.QuickPreviewScreen
 import com.sepp89117.goeasypro_android.quick.QuickState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,6 +82,23 @@ abstract class ScreenshotTest(private val lang: String) {
         compose.onRoot().performTouchInput { click(center) }
         compose.waitForIdle()
         save("controls")
+    }
+
+    @Test @Config(qualifiers = "+$LANDSCAPE")
+    fun levelLine() {
+        val level = mutableFloatStateOf(0.5f)
+        show { PreviewLayout("HERO12 Black", info, actions, level) { Scene() } }
+        fun drag(from: Float, by: Float) = compose.onRoot().performTouchInput {
+            down(Offset(width * .3f, height * from))
+            repeat(10) { moveBy(Offset(0f, height * by / 10)) }
+            up()
+        }
+        drag(from = .8f, by = -.2f)
+        assertEquals("away from the line", 0.5f, level.floatValue, 0f)
+        drag(from = .5f, by = -.2f)
+        assertTrue("moved to ${level.floatValue}", level.floatValue in .28f.. .36f)
+        drag(from = level.floatValue, by = 0.5f - level.floatValue + .04f)
+        assertEquals("catches in the center", 0.5f, level.floatValue, .03f)
     }
 
     @Test @Config(qualifiers = "+$PORTRAIT")
