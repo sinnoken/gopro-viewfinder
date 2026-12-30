@@ -9,7 +9,7 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'com.sinnoken.goeasypro.quick' // differs from upstream, so both apps can be installed
+        applicationId 'com.sinnoken.viewfinder' // differs from upstream, so both apps can be installed
         minSdk 27
         targetSdk 34
         // Upstream version plus this fork's build number. Digits and dots only: MainActivity parses it.

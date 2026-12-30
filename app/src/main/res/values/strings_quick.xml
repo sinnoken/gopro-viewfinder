@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="quick_app_name">GoEasyPro Quick</string>
+    <string name="quick_app_name">Viewfinder for GoPro</string>
     <string name="quick_need_permission">Allow “Nearby devices” so the app can reach your GoPro.</string>
     <string name="quick_allow">Allow</string>
     <string name="quick_app_settings">Open app settings</string>

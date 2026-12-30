@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="quick_app_name">GoPro 快速取景</string>
+    <string name="quick_app_name">取景器 for GoPro</string>
     <string name="quick_need_permission">請允許「鄰近裝置」權限，才能連上 GoPro。</string>
     <string name="quick_allow">允許</string>
     <string name="quick_app_settings">開啟 app 設定</string>
