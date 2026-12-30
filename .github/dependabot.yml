@@ -14,9 +14,6 @@ updates:
         applies-to: security-updates
         patterns: ['*']
     ignore:
-      # Marked "do not update" in app/build.gradle
-      - dependency-name: 'me.saket.cascade:cascade'
-      - dependency-name: 'com.google.android.material:material'
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
 

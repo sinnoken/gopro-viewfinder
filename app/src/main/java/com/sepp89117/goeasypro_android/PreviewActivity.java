@@ -19,7 +19,6 @@ import androidx.appcompat.widget.PopupMenu;
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
 import com.sepp89117.goeasypro_android.stream.GoProStreamManager;
 
-import me.saket.cascade.CascadePopupMenu;
 
 public class PreviewActivity extends AppCompatActivity {
     private static final String TAG = "PreviewActivity";
@@ -130,7 +129,8 @@ public class PreviewActivity extends AppCompatActivity {
     }
 
     public void onModeClick(View v) {
-        CascadePopupMenu popupMenu = new CascadePopupMenu(PreviewActivity.this, v);
+        PopupMenu popupMenu = new PopupMenu(PreviewActivity.this, v);
+        popupMenu.setForceShowIcon(true);
         popupMenu.setOnMenuItemClickListener(modeMenuItemClickListener);
         popupMenu.inflate(R.menu.mode_menu);
         popupMenu.show();

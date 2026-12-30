@@ -57,7 +57,6 @@ import androidx.core.app.ActivityCompat;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.flexbox.FlexboxLayout;
-import com.google.android.material.snackbar.Snackbar;
 import com.sepp89117.goeasypro_android.adapters.GoListAdapter;
 import com.sepp89117.goeasypro_android.gopro.GoMediaFile;
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
@@ -82,7 +81,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import me.saket.cascade.CascadePopupMenu;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.OkHttpClient;
@@ -167,7 +165,8 @@ public class MainActivity extends AppCompatActivity {
         goListView.setOnItemClickListener((parent, view, position, id) -> {
             lastCamClickedIndex = position;
 
-            CascadePopupMenu popupMenu = new CascadePopupMenu(MainActivity.this, view, Gravity.BOTTOM);
+            PopupMenu popupMenu = new PopupMenu(MainActivity.this, view, Gravity.BOTTOM);
+            popupMenu.setForceShowIcon(true);
             popupMenu.setOnMenuItemClickListener(camMenuItemClickListener);
 
             if (goProDevices.get(lastCamClickedIndex).btConnectionStage == BT_CONNECTED) {
@@ -999,7 +998,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void onMenuClick(View v) {
-        CascadePopupMenu popupMenu = new CascadePopupMenu(MainActivity.this, v, Gravity.BOTTOM);
+        PopupMenu popupMenu = new PopupMenu(MainActivity.this, v, Gravity.BOTTOM);
+        popupMenu.setForceShowIcon(true);
         popupMenu.setOnMenuItemClickListener(mainMenuItemClickListener);
         popupMenu.inflate(R.menu.main_menu);
         popupMenu.show();
@@ -1104,7 +1104,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        CascadePopupMenu popupMenu = new CascadePopupMenu(MainActivity.this, v);
+        PopupMenu popupMenu = new PopupMenu(MainActivity.this, v);
+        popupMenu.setForceShowIcon(true);
         popupMenu.setOnMenuItemClickListener(modeMenuItemClickListener);
         popupMenu.inflate(R.menu.mode_menu);
         popupMenu.show();
@@ -1154,7 +1155,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        CascadePopupMenu popupMenu = new CascadePopupMenu(MainActivity.this, v);
+        PopupMenu popupMenu = new PopupMenu(MainActivity.this, v);
+        popupMenu.setForceShowIcon(true);
         popupMenu.setOnMenuItemClickListener(presetMenuItemClickListener);
         popupMenu.inflate(R.menu.preset_menu);
 
@@ -1178,7 +1180,7 @@ public class MainActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
-    public void setControlMenuDependingOnModelID(CascadePopupMenu popupMenu) {
+    public void setControlMenuDependingOnModelID(PopupMenu popupMenu) {
         Menu conDevMenu = popupMenu.getMenu();
         Menu presetSelectMenu = conDevMenu.findItem(R.id.preset_select).getSubMenu();
         Menu controlMenu = conDevMenu.findItem(R.id.control).getSubMenu();
@@ -1406,16 +1408,23 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void explainPermission(int text, String[] permissions, int requestCode) {
+        new AlertDialog.Builder(this)
+                .setMessage(text)
+                .setPositiveButton(R.string.str_OK, (dialog, which) -> ActivityCompat.requestPermissions(this, permissions, requestCode))
+                .show();
+    }
+
     private void requestBtPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.BLUETOOTH_CONNECT)) {
-                Snackbar.make(mLayout, getResources().getString(R.string.str_BT_permission_required), Snackbar.LENGTH_INDEFINITE).setAction("OK", view -> ActivityCompat.requestPermissions(MainActivity.this, BT_PERMISSIONS_S_UP, BT_PERMISSIONS_CODE)).show();
+                explainPermission(R.string.str_BT_permission_required, BT_PERMISSIONS_S_UP, BT_PERMISSIONS_CODE);
             } else {
                 ActivityCompat.requestPermissions(this, BT_PERMISSIONS_S_UP, BT_PERMISSIONS_CODE);
             }
         } else {
             if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.BLUETOOTH)) {
-                Snackbar.make(mLayout, getResources().getString(R.string.str_BT_permission_required), Snackbar.LENGTH_INDEFINITE).setAction("OK", view -> ActivityCompat.requestPermissions(MainActivity.this, BT_PERMISSIONS_R_DOWN, BT_PERMISSIONS_CODE)).show();
+                explainPermission(R.string.str_BT_permission_required, BT_PERMISSIONS_R_DOWN, BT_PERMISSIONS_CODE);
             } else {
                 ActivityCompat.requestPermissions(this, BT_PERMISSIONS_R_DOWN, BT_PERMISSIONS_CODE);
             }
@@ -1425,13 +1434,13 @@ public class MainActivity extends AppCompatActivity {
     public void requestWifiPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.BLUETOOTH_CONNECT)) {
-                Snackbar.make(mLayout, getResources().getString(R.string.str_Wifi_permission_required), Snackbar.LENGTH_INDEFINITE).setAction("OK", view -> ActivityCompat.requestPermissions(this, WIFI_PERMISSIONS_Q_UP, WIFI_PERMISSIONS_CODE)).show();
+                explainPermission(R.string.str_Wifi_permission_required, WIFI_PERMISSIONS_Q_UP, WIFI_PERMISSIONS_CODE);
             } else {
                 ActivityCompat.requestPermissions(this, WIFI_PERMISSIONS_Q_UP, WIFI_PERMISSIONS_CODE);
             }
         } else {
             if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.BLUETOOTH)) {
-                Snackbar.make(mLayout, getResources().getString(R.string.str_Wifi_permission_required), Snackbar.LENGTH_INDEFINITE).setAction("OK", view -> ActivityCompat.requestPermissions(this, WIFI_PERMISSIONS_P_DOWN, WIFI_PERMISSIONS_CODE)).show();
+                explainPermission(R.string.str_Wifi_permission_required, WIFI_PERMISSIONS_P_DOWN, WIFI_PERMISSIONS_CODE);
             } else {
                 ActivityCompat.requestPermissions(this, WIFI_PERMISSIONS_P_DOWN, WIFI_PERMISSIONS_CODE);
             }

@@ -69,7 +69,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import me.saket.cascade.CascadePopupMenu;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.MediaType;
@@ -260,7 +259,8 @@ public class StorageBrowserActivity extends AppCompatActivity {
 
 
     public void onDlMenuClick(View v) {
-        CascadePopupMenu popupMenu = new CascadePopupMenu(StorageBrowserActivity.this, v, Gravity.BOTTOM | Gravity.START);
+        PopupMenu popupMenu = new PopupMenu(StorageBrowserActivity.this, v, Gravity.BOTTOM | Gravity.START);
+        popupMenu.setForceShowIcon(true);
         popupMenu.setOnMenuItemClickListener(dlMenuItemClickListener);
         popupMenu.inflate(R.menu.dl_menu);
         popupMenu.show();
