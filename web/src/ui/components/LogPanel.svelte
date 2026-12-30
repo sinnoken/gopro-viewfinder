@@ -46,9 +46,6 @@
     gap: var(--s-3);
     min-height: 0;
   }
-  .empty {
-    align-self: start;
-  }
   header {
     display: flex;
     align-items: center;
@@ -59,6 +56,7 @@
     font-size: 1.0625rem;
   }
   .empty {
+    align-self: start;
     color: var(--ink-2);
     font-size: 0.9375rem;
     max-width: 34ch;

@@ -6,7 +6,7 @@ export type Phase =
   | 'ready'
   /** Link lost unexpectedly; waiting for, or running, an automatic retry. */
   | 'reconnecting'
-  /** Automatic retries are exhausted or the last manual attempt failed. */
+  /** Automatic retries are exhausted, or the operator stopped them. */
   | 'disconnected'
   /** Put to sleep from this app; reconnect manually to wake. */
   | 'sleeping';
@@ -21,7 +21,7 @@ export interface CameraSnapshot {
   readonly recording: boolean;
   /** Not connected, and it was recording (or had just been told to) when last heard from. */
   readonly mayStillRecord: boolean;
-  /** The operator asked for a stop that no camera answer has confirmed. Sent again after a reconnect. */
+  /** The operator asked for a stop that no camera answer has confirmed. Sent again until one does. */
   readonly stopPending: boolean;
   /** Whether a stop makes sense now: connected, or possibly recording out of reach. */
   readonly stoppable: boolean;

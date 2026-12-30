@@ -7,8 +7,6 @@
 
 /** ErrorCode in the official SDK: 0 success, 1 error, 2 invalid parameter. */
 export const RESULT_OK = 0;
-export const RESULT_ERROR = 1;
-export const RESULT_INVALID_PARAM = 2;
 
 export interface Response {
   readonly id: number;
@@ -33,7 +31,6 @@ export const STATUS = {
   AP_MODE: 69,
   BATTERY_PERCENT: 70,
   COLD: 85,
-  PRESET_GROUP: 96,
   ACTIVE_PRESET: 97,
 } as const;
 

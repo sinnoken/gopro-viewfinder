@@ -7,7 +7,6 @@ import { MockCamera, type MockCameraConfig } from './mock-camera';
  * simulated chooser hands out, one per request.
  */
 export class MockTransport implements Transport {
-  readonly kind = 'mock' as const;
   readonly #known: MockCamera[];
   readonly #pool: MockCamera[];
   readonly #all = new Map<string, MockCamera>();
@@ -43,7 +42,4 @@ export class MockTransport implements Transport {
     return this.#all.get(id);
   }
 
-  get poolSize(): number {
-    return this.#pool.length;
-  }
 }

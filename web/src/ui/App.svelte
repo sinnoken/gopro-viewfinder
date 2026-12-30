@@ -16,7 +16,8 @@
   const app = new App();
 
   let logOpen = $state(false);
-  let sleepOpen = $state(false);
+  /** null = closed, 'all' = every camera, otherwise one camera. */
+  let sleepTarget = $state.raw<'all' | CameraEntry | null>(null);
   /** null = closed, 'all' = every camera, otherwise one camera. */
   let presetTarget = $state.raw<'all' | CameraEntry | null>(null);
 
@@ -36,9 +37,14 @@
     else if (target) void app.run(target.id, action);
   }
 
+  const sleepOne = $derived(sleepTarget === 'all' ? null : sleepTarget);
+  const sleepTitle = $derived(sleepOne ? t('confirm.sleepOneTitle', { letter: sleepOne.letter }) : t('confirm.sleepTitle', { count: app.readyCount }));
+
   function confirmSleep(): void {
-    sleepOpen = false;
-    void app.runAll({ kind: 'sleep' });
+    const target = sleepTarget;
+    sleepTarget = null;
+    if (target === 'all') void app.runAll({ kind: 'sleep' });
+    else if (target) void app.run(target.id, { kind: 'sleep' });
   }
 </script>
 
@@ -121,7 +127,7 @@
       {:else}
         <ul class="list">
           {#each app.cameras as entry (entry.id)}
-            <li><CameraStrip {entry} {app} onpreset={(e) => (presetTarget = e)} /></li>
+            <li><CameraStrip {entry} {app} onpreset={(e) => (presetTarget = e)} onsleep={(e) => (sleepTarget = e)} /></li>
           {/each}
         </ul>
       {/if}
@@ -152,7 +158,7 @@
   {#if usable}
     <aside class="side">
       <div class="deck-wrap">
-        <Deck {app} onpreset={() => (presetTarget = 'all')} onsleep={() => (sleepOpen = true)} />
+        <Deck {app} onpreset={() => (presetTarget = 'all')} onsleep={() => (sleepTarget = 'all')} />
       </div>
       <div class="side-log">
         <LogPanel entries={app.log} onclear={app.clearLog} />
@@ -173,12 +179,12 @@
   onclose={() => (presetTarget = null)}
 />
 
-<Modal open={sleepOpen} onclose={() => (sleepOpen = false)} label={t('confirm.sleepTitle', { count: app.readyCount })}>
-  <h2 class="confirm-title">{t('confirm.sleepTitle', { count: app.readyCount })}</h2>
-  <p>{t('confirm.sleepBody')}</p>
+<Modal open={sleepTarget !== null} onclose={() => (sleepTarget = null)} label={sleepTitle}>
+  <h2 class="confirm-title">{sleepTitle}</h2>
+  <p>{t(sleepOne ? 'confirm.sleepOneBody' : 'confirm.sleepBody')}</p>
   <div class="confirm-actions">
-    <button class="btn" type="button" onclick={() => (sleepOpen = false)}>{t('confirm.cancel')}</button>
-    <button class="btn solid" type="button" onclick={confirmSleep} data-testid="confirm-sleep">{t('confirm.sleepYes')}</button>
+    <button class="btn" type="button" onclick={() => (sleepTarget = null)}>{t('confirm.cancel')}</button>
+    <button class="btn solid" type="button" onclick={confirmSleep} data-testid="confirm-sleep">{t(sleepOne ? 'cam.sleep' : 'confirm.sleepYes')}</button>
   </div>
 </Modal>
 
@@ -302,6 +308,7 @@
     line-height: 1.35;
   }
   .demo-band a {
+    flex: none;
     color: inherit;
     white-space: nowrap;
     display: inline-flex;
@@ -451,6 +458,18 @@
   }
   .shell.has-deck {
     grid-template-rows: auto auto auto 1fr auto;
+  }
+
+  /* A phone on its side: pinned, the deck would leave no room for the cameras. */
+  @media (max-height: 30rem) and (max-width: 59.99rem) {
+    .side {
+      position: static;
+    }
+  }
+  @media (max-width: 22rem) {
+    .demo-tag {
+      display: none; /* the band below says it too */
+    }
   }
 
   .confirm-title {

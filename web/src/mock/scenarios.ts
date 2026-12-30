@@ -16,6 +16,7 @@ const C: MockCameraConfig = {
   id: 'mock-c', name: 'GoPro 1159', modelId: 57, modelName: 'HERO10 Black', firmware: 'H21.01.01.62.00',
   batteryPercent: 54, hot: true, remainingKb: 7_300_000, remainingVideoS: 1_140, presetId: 1, latencyMs: 650,
 };
+// A preset id outside our table, on purpose: the card must cope with presets the user made.
 const D: MockCameraConfig = {
   id: 'mock-d', name: 'GoPro 0942', modelId: 55, modelName: 'HERO9 Black', firmware: 'HD9.01.01.72.00',
   batteryPercent: 71, charging: true, remainingKb: 118_000_000, remainingVideoS: 18_600, presetId: 123_456, latencyMs: 60,

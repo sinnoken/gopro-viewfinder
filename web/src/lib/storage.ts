@@ -26,7 +26,7 @@ export function browserStore(): KeyValueStore {
   };
 }
 
-export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
+export function memoryStore(initial: Readonly<Record<string, string>> = {}): KeyValueStore {
   const map = new Map(Object.entries(initial));
   return { get: (k) => map.get(k) ?? null, set: (k, v) => void map.set(k, v) };
 }

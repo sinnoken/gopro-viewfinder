@@ -67,8 +67,8 @@ test.describe('demo with simulated cameras', () => {
     await page.getByTestId('record-all').click();
     await expect(result(page)).toContainText('2/4', { timeout: 8_000 });
     await expect(result(page)).toContainText('已開拍');
-    await expect(result(page)).toContainText('GoPro 1159：相機拒絕（代碼 1）');
-    await expect(result(page)).toContainText('GoPro 0942：逾時沒有回應');
+    await expect(result(page)).toContainText('GoPro 1159 相機拒絕（代碼 1）');
+    await expect(result(page)).toContainText('GoPro 0942 逾時沒有回應');
     await expect(strip(page, 'C').getByTestId('state')).toHaveText('待機');
     const log = await openLog(page);
     await expect(log.getByTestId('log-entry').filter({ hasText: '開拍：逾時沒有回應' })).toHaveCount(1);
@@ -89,7 +89,7 @@ test.describe('demo with simulated cameras', () => {
 
     await page.getByTestId('record-all').click();
     await expect(result(page)).toContainText('3/4', { timeout: 8_000 });
-    await expect(result(page)).toContainText('GoPro 0942：未連線');
+    await expect(result(page)).toContainText('GoPro 0942 未連線');
 
     await page.getByTestId('demo-dropout').click(); // restore signal; this also retries now
     await expect(strip(page, 'D')).toHaveAttribute('data-phase', 'ready', { timeout: 10_000 });
@@ -123,7 +123,7 @@ test.describe('demo with simulated cameras', () => {
 
     await page.getByTestId('stop-all').click();
     await expect(result(page)).toContainText('3/4', { timeout: 8_000 });
-    await expect(result(page)).toContainText('GoPro 0942：未連線，重新連上後補送停止');
+    await expect(result(page)).toContainText('GoPro 0942 未連線，重新連上後補送停止');
     await expect(d.getByTestId('may-record')).toContainText('若仍在錄影會自動停止');
     await d.getByRole('button', { name: '取消補送停止' }).click();
     await expect(d.getByTestId('may-record')).not.toContainText('自動停止');
@@ -204,6 +204,24 @@ test.describe('demo with simulated cameras', () => {
     await expect(page.getByTestId('record-all')).toBeDisabled();
   });
 
+  test('putting one camera to sleep asks only while it records', async ({ page }) => {
+    await openDemo(page);
+    await waitReady(page, 4);
+    await expand(page, 'A');
+    const a = strip(page, 'A');
+    await a.getByRole('button', { name: '開拍' }).click();
+    await expect(a.getByTestId('state')).toContainText('錄影中');
+    await a.getByRole('button', { name: '休眠' }).click();
+    await expect(page.getByRole('dialog')).toContainText('A 機正在錄影，仍要休眠？');
+    await page.getByTestId('confirm-sleep').click();
+    await expect(a).toHaveAttribute('data-phase', 'sleeping');
+
+    await expand(page, 'B');
+    await strip(page, 'B').getByRole('button', { name: '休眠' }).click();
+    await expect(strip(page, 'B')).toHaveAttribute('data-phase', 'sleeping');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test('single camera: locate, mode change and its own result', async ({ page }) => {
     await openDemo(page);
     await waitReady(page, 4);
@@ -215,7 +233,7 @@ test.describe('demo with simulated cameras', () => {
     await a.getByRole('button', { name: '停止鳴叫' }).click();
     await expect(a).not.toContainText('鳴叫中');
 
-    await a.getByRole('button', { name: '模式…' }).click();
+    await a.getByRole('button', { name: '模式' }).click();
     await expect(page.getByRole('dialog')).toContainText('A 機切換模式');
     await page.getByRole('dialog').getByRole('button', { name: '夜間縮時' }).click();
     await expect(a.getByTestId('preset')).toHaveText('夜間縮時');
@@ -348,15 +366,40 @@ test.describe('demo with simulated cameras', () => {
     await wake.click();
     const granted = await page.evaluate(() => 'wakeLock' in navigator);
     // Headless Chrome may refuse the lock; either way the toggle must not claim more than it got.
-    await expect(wake).toHaveAttribute('aria-pressed', /true|false/);
     expect(granted).toBe(true);
+    const held = await page.evaluate(() => navigator.wakeLock.request('screen').then(() => true, () => false));
+    await expect(wake).toHaveAttribute('aria-pressed', String(held));
   });
 
-  test('fits a phone screen without horizontal scrolling', async ({ page }) => {
+  for (const lang of ['zh-TW', 'en']) {
+    test(`fits its screen in ${lang}: nothing scrolls sideways, spills over or is cut off`, async ({ page }) => {
+      await openDemo(page, `&lang=${lang}`);
+      await waitReady(page, 4);
+      // Camera C is hot already; let every other symbol show too.
+      await page.locator('.deck .tools button:has-text("Wi-Fi")').first().click();
+      await expect(result(page)).toContainText('4/4', { timeout: 8_000 });
+      for (const width of [320, 360, page.viewportSize()!.width]) {
+        await page.setViewportSize({ width, height: 800 });
+        const spilled = await page.evaluate(() => {
+          const out: string[] = [];
+          if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page');
+          for (const el of document.querySelectorAll<HTMLElement>('.meters > *, .demo-band a, .record, .stop')) {
+            if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`${el.className} ${el.textContent!.trim()}`);
+          }
+          return out;
+        });
+        expect(spilled, `${width} px`).toEqual([]);
+      }
+    });
+  }
+
+  test('a phone on its side still shows cameras', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 360 });
     await openDemo(page);
     await waitReady(page, 4);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    const card = (await strip(page, 'A').boundingBox())!;
+    const covered = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.side'), { x: card.x + 40, y: card.y + 20 });
+    expect(covered).toBe(false);
   });
 });
 

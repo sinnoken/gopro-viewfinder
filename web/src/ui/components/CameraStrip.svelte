@@ -8,7 +8,7 @@
   import { t } from '../i18n.svelte';
   import Icon from './Icon.svelte';
 
-  let { entry, app, onpreset }: { entry: CameraEntry; app: App; onpreset: (entry: CameraEntry) => void } = $props();
+  let { entry, app, onpreset, onsleep }: { entry: CameraEntry; app: App; onpreset: (entry: CameraEntry) => void; onsleep: (entry: CameraEntry) => void } = $props();
 
   let open = $state(false);
   let draftName = $state('');
@@ -62,6 +62,9 @@
         return null;
     }
   });
+
+  /** The same without the countdown, which a screen reader would read out every second. */
+  const announced = $derived(snap.phase === 'reconnecting' ? t('cam.reconnectingNow', { attempt: Math.max(1, snap.retryAttempt) }) : offlineText);
 
   function run(action: Action): void {
     void app.run(entry.id, action);
@@ -149,8 +152,10 @@
     <span class={['chev', { open }]} aria-hidden="true"><Icon name="chevron" size={18} /></span>
   </button>
 
+  <!-- Live regions stay in the page: one that appears together with its text may not be read out. -->
+  <p class="visually-hidden" role="status">{announced}</p>
   {#if offlineText}
-    <div class="offline" role="status">
+    <div class="offline">
       <p><Icon name="unlink" size={18} /><span>{offlineText}</span></p>
       {#if snap.phase !== 'connecting'}
         <button class="btn" type="button" onclick={() => app.retry(entry.id)}>
@@ -183,21 +188,19 @@
     </div>
   {/if}
 
-  {#if showLast || busyKey}
-    <ul class="flags">
-      {#if busyKey}
-        <li class="flag">{t(busyKey)}：{t('deck.sending')}</li>
-      {:else if showLast && last}
-        <li class={['flag', { bad: last.result.outcome !== 'ok' }]} data-testid="last-result" role="status">
-          <Icon name={last.result.outcome === 'ok' ? 'check' : 'close'} size={16} />
-          {t('cam.result', {
-            action: last.actionKey,
-            outcome: t(`outcome.${last.result.outcome}`, { code: last.result.code ?? 0 }),
-          })}
-        </li>
-      {/if}
-    </ul>
-  {/if}
+  <div class={['flags', { filled: showLast || busyKey }]} role="status">
+    {#if busyKey}
+      <span class="flag">{t('cam.result', { action: busyKey, outcome: t('deck.sending') })}</span>
+    {:else if showLast && last}
+      <span class={['flag', { bad: last.result.outcome !== 'ok' }]} data-testid="last-result">
+        <Icon name={last.result.outcome === 'ok' ? 'check' : 'close'} size={16} />
+        {t('cam.result', {
+          action: last.actionKey,
+          outcome: t(`outcome.${last.result.outcome}`, { code: last.result.code ?? 0 }),
+        })}
+      </span>
+    {/if}
+  </div>
 
   {#if open}
     <div class="detail" id={detailId}>
@@ -217,7 +220,7 @@
         <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'locate', on: false })}><Icon name="bellOff" />{t('cam.locateOff')}</button>
         <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'wifi', on: true })}><Icon name="wifi" />{t('cam.wifiOnBtn')}</button>
         <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'wifi', on: false })}><Icon name="wifiOff" />{t('cam.wifiOffBtn')}</button>
-        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'sleep' })}><Icon name="moon" />{t('cam.sleep')}</button>
+        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => (snap.recording ? onsleep(entry) : run({ kind: 'sleep' }))}><Icon name="moon" />{t('cam.sleep')}</button>
         {#if app.demo}
           <button class="btn demo" type="button" onclick={toggleDropout} data-testid="demo-dropout">
             {dropped ? t('demo.restore') : t('demo.drop')}
@@ -271,7 +274,7 @@
     align-items: center;
     width: 100%;
     min-height: 4.5rem;
-    padding: var(--s-2) var(--s-2) var(--s-2) var(--s-2);
+    padding: var(--s-2);
     border: 0;
     background: none;
     text-align: start;
@@ -439,6 +442,15 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+  /* The smallest phones: the numbers and symbols need all the room there is. */
+  @container (max-width: 20rem) {
+    .meters {
+      grid-template-columns: 4.6rem minmax(0, 1fr) repeat(3, 1.4rem);
+    }
+    .meter > :global(svg:first-child) {
+      display: none;
+    }
+  }
   @container (min-width: 25rem) {
     .meters {
       grid-template-columns: 6rem minmax(6rem, 1fr) 4.5rem repeat(2, 1.75rem);
@@ -511,14 +523,9 @@
     max-width: 60ch;
   }
 
-  .flags {
+  .flags.filled {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2);
     padding: 0 var(--s-3) var(--s-3);
-  }
-  .offline + .flags {
-    padding-top: 0;
   }
   .flag {
     display: inline-flex;

@@ -23,7 +23,12 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('group-result')).toContainText('1/4', { timeout: 8_000 });
       expect(await scan(page)).toEqual([]);
 
-      await page.getByRole('button', { name: '模式', exact: true }).click();
+      await page.getByTestId('camera-A').locator('button.head').click();
+      await page.getByTestId('camera-A').getByRole('button', { name: '標記' }).click();
+      await expect(page.getByTestId('last-result')).toBeVisible();
+      expect(await scan(page)).toEqual([]);
+
+      await page.locator('.deck').getByRole('button', { name: '模式', exact: true }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       expect(await scan(page)).toEqual([]);
       await page.keyboard.press('Escape');

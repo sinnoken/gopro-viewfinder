@@ -10,7 +10,7 @@
  * (Official reference: open_gopro/parsers/response.py, accumulate().)
  */
 
-export const MAX_PACKET = 20;
+const MAX_PACKET = 20;
 const CONT_MASK = 0x80;
 const HDR_MASK = 0x60;
 const LEN5_MASK = 0x1f;
@@ -54,10 +54,6 @@ export class Reassembler {
   #buffer: Uint8Array | null = null;
   #filled = 0;
 
-  /** True while a message is partly received. */
-  get pending(): boolean {
-    return this.#buffer !== null;
-  }
 
   reset(): void {
     this.#buffer = null;

@@ -2,14 +2,21 @@ import type { Availability, Transport } from '../ble/transport';
 import { WebBluetoothTransport } from '../ble/web-bluetooth';
 import type { Action, CommandResult } from '../camera/types';
 import { actionKey, Fleet, type AddOutcome, type CameraEntry, type GroupResult, type LogEntry } from '../fleet/fleet';
-import { browserStore, memoryStore } from '../lib/storage';
+import { browserStore, memoryStore, saveNicknames, type KeyValueStore } from '../lib/storage';
 import { MockTransport } from '../mock/mock-transport';
 import { SCENARIOS } from '../mock/scenarios';
+import type { Key } from './dict';
 
 export interface SingleResult {
-  readonly actionKey: string;
+  readonly actionKey: Key;
   readonly result: CommandResult;
   readonly at: number;
+}
+
+function demoStore(): KeyValueStore {
+  const store = memoryStore();
+  saveNicknames(store, new Map([['mock-a', '車頭'], ['mock-b', '安全帽']]));
+  return store;
 }
 
 const isStop = (action: Action): boolean => action.kind === 'shutter' && !action.on;
@@ -30,12 +37,12 @@ export class App {
   lastGroup = $state.raw<GroupResult | null>(null);
   availability = $state<Availability | 'checking'>('checking');
   /** Dictionary key of the group action in flight, or null. */
-  groupBusy = $state<string | null>(null);
+  groupBusy = $state<Key | null>(null);
   /** Camera id → dictionary key of its action in flight. */
-  cameraBusy = $state.raw<Readonly<Record<string, string>>>({});
+  cameraBusy = $state.raw<Readonly<Record<string, Key>>>({});
   lastSingle = $state.raw<Readonly<Record<string, SingleResult>>>({});
   adding = $state(false);
-  notice = $state<string | null>(null);
+  notice = $state<Key | null>(null);
   wakeLock = $state<'on' | 'off' | 'unsupported'>('off');
   /** Ticks twice a second for elapsed-time and retry countdown displays. */
   now = $state(Date.now());
@@ -60,7 +67,7 @@ export class App {
     this.#fleet = new Fleet({
       transport: this.#transport,
       // Demo nicknames stay out of the real store.
-      store: this.demo ? memoryStore({ 'multicam-remote:nicknames': JSON.stringify({ 'mock-a': '車頭', 'mock-b': '安全帽' }) }) : browserStore(),
+      store: this.demo ? demoStore() : browserStore(),
       onChange: () => this.#queueFlush(),
     });
     this.wakeLock = 'wakeLock' in navigator ? 'off' : 'unsupported';
@@ -175,6 +182,8 @@ export class App {
   async #acquireWake(): Promise<void> {
     try {
       const sentinel = await navigator.wakeLock.request('screen');
+      // Switched off again while the browser was still granting it.
+      if (this.wakeLock !== 'on' || this.#wakeSentinel) return void sentinel.release().catch(() => {});
       this.#wakeSentinel = sentinel;
       sentinel.addEventListener('release', () => {
         if (this.#wakeSentinel === sentinel) this.#wakeSentinel = null;

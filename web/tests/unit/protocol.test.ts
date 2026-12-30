@@ -59,6 +59,13 @@ describe('command payloads (no length header)', () => {
 });
 
 describe('status parsing', () => {
+  it('uses the status ids of the official documentation', () => {
+    expect(STATUS).toEqual({
+      BATTERY_BARS: 2, OVERHEATING: 6, BUSY: 8, ENCODING: 10, VIDEO_DURATION: 13, REMAINING_VIDEO_TIME: 35,
+      LOCATE: 45, SD_REMAINING_KB: 54, AP_MODE: 69, BATTERY_PERCENT: 70, COLD: 85, ACTIVE_PRESET: 97,
+    });
+  });
+
   it('parses TLV triples with 1, 4 and 8 byte values', () => {
     const body = Uint8Array.of(70, 1, 55, 13, 4, 0, 0, 1, 44, 54, 8, 0, 0, 0, 0, 3, 0x7b, 0x2c, 0x80, 2, 1, 4, 10, 1, 1);
     const s = decodeStatuses(parseTlv(body));

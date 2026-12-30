@@ -8,13 +8,7 @@
  */
 export type PresetFamily = 'video' | 'photo' | 'timelapse' | 'max' | 'quality';
 
-export interface PresetDef {
-  readonly id: number;
-  readonly key: string;
-  readonly family: PresetFamily;
-}
-
-export const PRESETS: readonly PresetDef[] = [
+export const PRESETS = [
   { id: 0, key: 'standard', family: 'video' },
   { id: 1, key: 'activity', family: 'video' },
   { id: 2, key: 'cinematic', family: 'video' },
@@ -34,9 +28,11 @@ export const PRESETS: readonly PresetDef[] = [
   { id: 0xa0000, key: 'highestQuality', family: 'quality' },
   { id: 0xa0001, key: 'standardQuality', family: 'quality' },
   { id: 0xa0002, key: 'basicQuality', family: 'quality' },
-];
+] as const satisfies readonly { id: number; key: string; family: PresetFamily }[];
 
-const BY_ID = new Map(PRESETS.map((p) => [p.id, p]));
+export type PresetDef = (typeof PRESETS)[number];
+
+const BY_ID = new Map<number, PresetDef>(PRESETS.map((p) => [p.id, p]));
 
 export function findPreset(id: number | undefined): PresetDef | null {
   return id === undefined ? null : (BY_ID.get(id) ?? null);

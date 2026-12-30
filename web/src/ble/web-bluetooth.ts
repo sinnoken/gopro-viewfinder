@@ -21,7 +21,6 @@ import {
  * camera in this project's test suite: the automated tests run on the mock.
  */
 export class WebBluetoothTransport implements Transport {
-  readonly kind = 'web-bluetooth' as const;
 
   async availability(): Promise<Availability> {
     if (typeof window !== 'undefined' && !window.isSecureContext) return 'insecure-context';
@@ -112,7 +111,7 @@ export class WebBluetoothDevice implements DeviceHandle {
         // A device restored through getDevices() may need to be seen advertising
         // before Chrome will connect to it. Best effort, bounded wait.
         if (this.#needsAdvertisement) {
-          await abortable(waitForAdvertisement(device, 6000), signal);
+          await waitForAdvertisement(device, 6000, signal);
           this.#needsAdvertisement = false;
         }
 
@@ -205,26 +204,20 @@ export class WebBluetoothDevice implements DeviceHandle {
   }
 }
 
-async function waitForAdvertisement(device: BluetoothDevice, timeoutMs: number): Promise<void> {
+/** Returns once the device is seen, the time is up, or scanning is not possible. Rejects when `signal` aborts. */
+async function waitForAdvertisement(device: BluetoothDevice, timeoutMs: number, signal: AbortSignal): Promise<void> {
   if (typeof device.watchAdvertisements !== 'function') return;
-  const abort = new AbortController();
+  const scan = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, timeoutMs);
-      device.addEventListener(
-        'advertisementreceived',
-        () => {
-          clearTimeout(timer);
-          resolve();
-        },
-        { once: true },
-      );
-      device.watchAdvertisements({ signal: abort.signal }).catch(() => {
-        clearTimeout(timer);
-        resolve();
-      });
+    const done = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
+      device.addEventListener('advertisementreceived', () => resolve(), { signal: scan.signal });
+      device.watchAdvertisements({ signal: scan.signal }).catch(() => resolve());
     });
+    await abortable(done, signal);
   } finally {
-    abort.abort();
+    clearTimeout(timer);
+    scan.abort();
   }
 }

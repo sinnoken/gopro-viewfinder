@@ -10,11 +10,13 @@ export interface FakeGattOptions {
   cancellable?: boolean;
   /** The camera has no Camera Management service. */
   noManagement?: boolean;
+  /** watchAdvertisements() exists, and reports the device after this long. */
+  seenAfterMs?: number;
 }
 
 export function fakeDevice(options: FakeGattOptions = {}) {
-  const { connectMs = 50, subscribeMs = 0, cancellable = true, noManagement = false } = options;
-  const stats = { disconnectCalls: 0, connectCalls: 0, writes: [] as { uuid: string; bytes: number[] }[] };
+  const { connectMs = 50, subscribeMs = 0, cancellable = true, noManagement = false, seenAfterMs } = options;
+  const stats = { disconnectCalls: 0, connectCalls: 0, scanning: false, writes: [] as { uuid: string; bytes: number[] }[] };
   let pending: { promise: Promise<unknown>; cancel: () => void } | null = null;
   let firstSubscribe = true;
 
@@ -84,7 +86,12 @@ export function fakeDevice(options: FakeGattOptions = {}) {
     },
   };
 
-  const device = Object.assign(target, { id: 'fake-id', name: 'GoPro 9999', gatt });
+  const watchAdvertisements = async ({ signal }: { signal: AbortSignal }): Promise<void> => {
+    stats.scanning = true;
+    signal.addEventListener('abort', () => (stats.scanning = false));
+    if (Number.isFinite(seenAfterMs)) setTimeout(() => target.dispatchEvent(new Event('advertisementreceived')), seenAfterMs);
+  };
+  const device = Object.assign(target, { id: 'fake-id', name: 'GoPro 9999', gatt, ...(seenAfterMs === undefined ? {} : { watchAdvertisements }) });
   return {
     device: device as unknown as BluetoothDevice,
     gatt,

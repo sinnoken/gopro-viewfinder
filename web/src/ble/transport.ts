@@ -40,7 +40,6 @@ export interface DeviceHandle {
 }
 
 export interface Transport {
-  readonly kind: 'web-bluetooth' | 'mock';
   availability(): Promise<Availability>;
   /** Show the chooser. Rejects with a ChooserCancelled error when dismissed. */
   requestDevice(): Promise<DeviceHandle>;

@@ -585,7 +585,7 @@ describe('second review, edge cases', () => {
     expect(session.snapshot.stopPending).toBe(false);
   });
 
-  it('C. stops asking when cancelled or when a new recording is started from here', async () => {
+  it('C. stops asking when cancelled', async () => {
     const { session, camera } = await recording();
     camera.config.shutterFault = 'silent';
     void session.run({ kind: 'shutter', on: false });
@@ -596,6 +596,19 @@ describe('second review, edge cases', () => {
     await wait(5 * 60_000);
     expect(shutters(camera)).toHaveLength(count);
     expect(session.snapshot.stopPending).toBe(false);
+    session.dispose();
+  });
+});
+
+describe('a stop pressed while the camera is still starting', () => {
+  it('is delivered as soon as it has started, not after the slow retry', async () => {
+    const { session, camera } = await ready({ startDelayMs: 1_800 });
+    void session.run({ kind: 'shutter', on: true });
+    await wait(100);
+    void session.run({ kind: 'shutter', on: false });
+    await wait(5_000);
+    expect(camera.encoding).toBe(false);
+    expect(session.snapshot).toMatchObject({ recording: false, stopPending: false });
     session.dispose();
   });
 });

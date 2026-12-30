@@ -28,6 +28,30 @@ describe('WebBluetoothDevice against a fake BluetoothDevice with one shared GATT
     expect(fake.stats.writes).toEqual([{ uuid: 'b5f90072-aa8d-11e3-9046-0002a5d5c51b', bytes: [1, 0x18] }]);
   });
 
+  it.each([
+    ['is seen', 1_000, 1_000],
+    ['is never seen: tries anyway after 6 s', Infinity, 6_000],
+  ])('a restored device is connected once it %s', async (_n, seenAfterMs, connectsAfterMs) => {
+    const fake = fakeDevice({ seenAfterMs });
+    const pending = new WebBluetoothDevice(fake.device, true).connect(listeners(), new AbortController().signal);
+    await vi.advanceTimersByTimeAsync(connectsAfterMs - 1);
+    expect(fake.stats).toMatchObject({ scanning: true, connectCalls: 0 });
+    await vi.advanceTimersByTimeAsync(100);
+    await pending;
+    expect(fake.stats).toMatchObject({ scanning: false, connectCalls: 1 });
+  });
+
+  it('abort while waiting for a restored device ends the scan at once', async () => {
+    const fake = fakeDevice({ seenAfterMs: Infinity });
+    const abort = new AbortController();
+    const outcome = new WebBluetoothDevice(fake.device, true).connect(listeners(), abort.signal).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(1_000);
+    abort.abort(new Error('gave up'));
+    expect(await outcome).toEqual(new Error('gave up'));
+    expect(fake.stats).toMatchObject({ scanning: false, connectCalls: 0 });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('abort cancels a pending GATT connect and rejects promptly', async () => {
     const fake = fakeDevice({ connectMs: 30_000 });
     const handle = new WebBluetoothDevice(fake.device, false);

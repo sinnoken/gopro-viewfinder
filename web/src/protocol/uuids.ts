@@ -6,7 +6,6 @@ const gp = (short: string): string => `b5f9${short}-aa8d-11e3-9046-0002a5d5c51b`
 
 /** Control & Query service, 16-bit 0xFEA6. */
 export const SERVICE_CONTROL_QUERY = 0xfea6;
-export const SERVICE_CONTROL_QUERY_UUID = '0000fea6-0000-1000-8000-00805f9b34fb';
 export const SERVICE_CAMERA_MANAGEMENT = gp('0090');
 
 /**
@@ -29,5 +28,3 @@ export const CHARACTERISTICS: Readonly<Record<Channel, { write: string; notify: 
  * Wi-Fi AP service characteristics. Listed for completeness; this app reads
  * none of them. 0003 is the AP password and is deliberately never touched.
  */
-export const WIFI_AP_SSID = gp('0002');
-export const WIFI_AP_STATE = gp('0005');

@@ -29,7 +29,6 @@ export const CMD = {
 export const QUERY = {
   GET_STATUS: 0x13,
   REGISTER_STATUS: 0x53,
-  UNREGISTER_STATUS: 0x73,
   STATUS_PUSH: 0x93,
 } as const;
 

@@ -1,7 +1,7 @@
 /**
- * Serial operation queue for ONE camera. GATT allows one operation at a
- * time per device, so each camera owns a queue; cameras never wait on each
- * other.
+ * Serial operation queue for ONE link: one request and its answer at a time.
+ * Cameras never wait on each other. An aborted operation may leave a write in
+ * the browser's hands; LinkExchange keeps the next one from overlapping it.
  *
  * Priorities: 'stop' (shutter off) runs before 'urgent' (shutter on), which runs
  * before 'normal' (other user commands), which run before 'background'

@@ -169,7 +169,7 @@ test.describe('service worker under a sub-path', () => {
   test('launches offline after the first load, including the demo', async ({ page, context }) => {
     await page.goto(SUB);
     expect(await swReady(page)).toBe(SUB);
-    // Give the precache a moment to finish; "ready" means active, and install waits for the precache.
+    // "Ready" means active, and activation waits for the precache, so everything is stored by now.
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Multicam Remote' })).toBeVisible();

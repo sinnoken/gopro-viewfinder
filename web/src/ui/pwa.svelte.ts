@@ -45,11 +45,6 @@ class Pwa {
     return this.installable && !this.#installed && this.platform !== 'ios';
   }
 
-  /** True when the browser handed us a one-tap prompt. */
-  get canPrompt(): boolean {
-    return this.#deferred !== null;
-  }
-
   mount(): () => void {
     if (!this.installable) return () => {};
     this.#installed = isStandalone();

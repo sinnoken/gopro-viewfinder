@@ -131,7 +131,7 @@ export class MockCamera implements DeviceHandle {
       modelId: config.modelId,
       modelName: config.modelName,
       firmware: config.firmware ?? 'H00.00.00.00.00',
-      serial: config.serial ?? 'C0000000000000',
+      serial: config.serial ?? `C${config.id}`,
       latencyMs: config.latencyMs ?? 40,
       connectMs: config.connectMs ?? 120,
       subscribeMs: config.subscribeMs ?? 0,
@@ -167,9 +167,6 @@ export class MockCamera implements DeviceHandle {
   }
   get encoding(): boolean {
     return this.#encoding;
-  }
-  get unreachable(): boolean {
-    return this.#unreachable;
   }
 
   // ---- DeviceHandle ---------------------------------------------------------
@@ -387,10 +384,6 @@ export class MockCamera implements DeviceHandle {
         if (this.config.noPush) return reply(1);
         for (const s of wanted) this.#registered.add(s);
         return reply(0, this.#tlv(wanted));
-      }
-      if (id === QUERY.UNREGISTER_STATUS) {
-        for (const s of wanted) this.#registered.delete(s);
-        return reply(0);
       }
       return reply(2);
     }

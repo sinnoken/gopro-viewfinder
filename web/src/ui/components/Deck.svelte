@@ -2,6 +2,7 @@
   import type { GroupResult } from '../../fleet/fleet';
   import { actionKey } from '../../fleet/fleet';
   import type { App } from '../app.svelte';
+  import type { Key } from '../dict';
   import { t } from '../i18n.svelte';
   import Icon from './Icon.svelte';
 
@@ -12,15 +13,15 @@
   const group = $derived(app.lastGroup);
 
   const bad = $derived(group ? group.results.filter((r) => r.outcome !== 'ok') : []);
-  const summaryKey = (g: GroupResult): string => actionKey(g.action).replace('action.', 'summary.');
+  const summaryKey = (g: GroupResult): Key => actionKey(g.action).replace('action.', 'summary.') as Key;
 </script>
 
 <section class="deck" aria-labelledby="deck-title">
   <h2 id="deck-title" class="visually-hidden">{t('deck.title')}</h2>
 
   <div class="result" role="status" aria-live="polite" data-testid="group-result">
-    {#if busy}
-      <p class="line">{t(app.groupBusy ?? '')}：{t('deck.sending')}</p>
+    {#if app.groupBusy}
+      <p class="line">{t('cam.result', { action: app.groupBusy, outcome: t('deck.sending') })}</p>
     {:else if group}
       <div class="line">
         <p class="tally">
@@ -34,7 +35,7 @@
           {#each bad as r (r.cameraId)}
             <li>
               <span class="num tag">{r.letter}</span>
-              <span><b>{r.name}</b>：{t(`outcome.${r.outcome}`, { code: r.code ?? 0 })}</span>
+              <span><b>{r.name}</b> {t(`outcome.${r.outcome}`, { code: r.code ?? 0 })}</span>
             </li>
           {/each}
         </ul>
@@ -220,6 +221,14 @@
   @media (min-width: 60rem) {
     .sync {
       display: block;
+    }
+  }
+  @media (max-width: 22rem) {
+    .record,
+    .stop {
+      gap: var(--s-2);
+      font-size: 1.125rem;
+      white-space: nowrap;
     }
   }
 </style>

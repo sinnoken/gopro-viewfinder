@@ -23,6 +23,6 @@ export const i18n = {
 };
 
 /** Translate. Reads reactive state, so templates update when the language changes. */
-export function t(key: Key | (string & {}), params?: Record<string, string | number>): string {
+export function t(key: Key, params?: Record<string, string | number>): string {
   return translate(lang, key, params);
 }

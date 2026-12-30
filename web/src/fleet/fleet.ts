@@ -1,6 +1,7 @@
 import { ChooserCancelled, type DeviceHandle, type Transport } from '../ble/transport';
 import { CameraSession } from '../camera/session';
 import type { Action, CameraSnapshot, CommandResult, SessionEvent } from '../camera/types';
+import type { Key } from '../ui/dict'; // type only: no UI code comes along
 import { cleanNickname, loadNicknames, saveNicknames, type KeyValueStore } from '../lib/storage';
 
 export interface CameraEntry {
@@ -28,7 +29,7 @@ export interface LogEntry {
   readonly at: number;
   readonly level: LogLevel;
   /** Message key resolved by the UI's dictionary. */
-  readonly key: string;
+  readonly key: Key;
   readonly params: Readonly<Record<string, string | number>>;
   /** "A", "B"… when the entry concerns one camera. */
   readonly letter?: string;
@@ -61,7 +62,10 @@ export class Fleet {
   readonly #now: () => number;
   readonly #logLimit: number;
   readonly #members = new Map<string, Member>();
+  /** By browser id, known at once, and by serial number, which outlives a removed permission. */
   readonly #nicknames: Map<string, string>;
+  /** Renamed while the serial number was still unknown. */
+  readonly #renamedEarly = new Set<string>();
   #log: LogEntry[] = [];
   #seq = 0;
   #lastGroup: GroupResult | null = null;
@@ -131,13 +135,23 @@ export class Fleet {
     member.session.dispose();
     void member.device.forget();
     this.#members.delete(id);
+    // The browser gives the camera a new id next time; the name stays under its serial number.
+    if (serialKey(member.snapshot)) {
+      this.#nicknames.delete(id);
+      saveNicknames(this.#store, this.#nicknames);
+    }
     this.#onChange();
   }
 
   rename(id: string, nickname: string): void {
     const clean = cleanNickname(nickname);
-    if (clean) this.#nicknames.set(id, clean);
-    else this.#nicknames.delete(id);
+    const member = this.#members.get(id);
+    const serial = member ? serialKey(member.snapshot) : null;
+    if (!serial) this.#renamedEarly.add(id);
+    for (const key of serial ? [id, serial] : [id]) {
+      if (clean) this.#nicknames.set(key, clean);
+      else this.#nicknames.delete(key);
+    }
     saveNicknames(this.#store, this.#nicknames);
     this.#onChange();
   }
@@ -233,7 +247,9 @@ export class Fleet {
       onChange: (snapshot) => {
         const member = this.#members.get(device.id);
         if (!member) return;
+        const newlyKnown = !serialKey(member.snapshot) && serialKey(snapshot);
         member.snapshot = snapshot;
+        if (newlyKnown) this.#matchNickname(member.device.id, newlyKnown);
         this.#onChange();
       },
       onEvent: (event) => {
@@ -246,6 +262,18 @@ export class Fleet {
     this.#write('info', 'log.added', {}, member);
     this.#onChange();
     void session.start();
+  }
+
+  /** The serial number of a camera became known: bring the names under both keys in line. */
+  #matchNickname(id: string, serial: string): void {
+    const byId = this.#nicknames.get(id);
+    const bySerial = this.#nicknames.get(serial);
+    const early = this.#renamedEarly.delete(id);
+    if (byId === bySerial) return;
+    if (byId) this.#nicknames.set(serial, byId);
+    else if (early) this.#nicknames.delete(serial);
+    else if (bySerial) this.#nicknames.set(id, bySerial);
+    saveNicknames(this.#store, this.#nicknames);
   }
 
   #freeLetter(): string {
@@ -271,7 +299,7 @@ export class Fleet {
       case 'retry-exhausted':
         return this.#write('error', 'log.retryExhausted', {}, member);
       case 'connect-failed':
-        return this.#write('error', 'log.connectFailed', { help: `help.${event.reason}` }, member, event.message);
+        return this.#write('error', 'log.connectFailed', { help: `help.${event.reason}` satisfies Key }, member, event.message);
       case 'model-known':
         return this.#write('info', 'log.modelKnown', { model: event.model }, member);
       case 'preset-status-unsupported':
@@ -300,7 +328,7 @@ export class Fleet {
     else this.#write('error', `log.cmd.${result.outcome}`, params, member);
   }
 
-  #write(level: LogLevel, key: string, params: Record<string, string | number>, member?: Member, detail?: string): void {
+  #write(level: LogLevel, key: Key, params: Record<string, string | number>, member?: Member, detail?: string): void {
     const entry: LogEntry = {
       seq: this.#seq++,
       at: this.#now(),
@@ -316,7 +344,7 @@ export class Fleet {
 }
 
 /** Dictionary key naming an action, e.g. 'action.shutterOn'. */
-export function actionKey(action: Action): string {
+export function actionKey(action: Action): Key {
   switch (action.kind) {
     case 'shutter':
       return action.on ? 'action.shutterOn' : 'action.shutterOff';
@@ -333,4 +361,9 @@ export function actionKey(action: Action): string {
     case 'presetGroup':
       return 'action.presetGroup';
   }
+}
+
+/** Where a camera's nickname is kept besides its browser id. Null until the camera told its serial number. */
+function serialKey(snapshot: CameraSnapshot): string | null {
+  return snapshot.model?.serial ? `serial:${snapshot.model.serial}` : null;
 }

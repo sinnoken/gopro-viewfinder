@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TIMING } from '../../src/camera/session';
 import { Fleet } from '../../src/fleet/fleet';
-import { memoryStore } from '../../src/lib/storage';
+import { loadNicknames, memoryStore } from '../../src/lib/storage';
 import type { MockCameraConfig } from '../../src/mock/mock-camera';
 import { MockTransport } from '../../src/mock/mock-transport';
 import { sent } from './helpers';
@@ -150,7 +150,7 @@ describe('nicknames', () => {
     const { fleet } = await fleetOf([cam('a')], [], store);
     fleet.rename('cam-a', '  車頭 \u0007 ');
     expect(fleet.cameras[0]!.nickname).toBe('車頭');
-    expect(JSON.parse(store.get('multicam-remote:nicknames')!)).toEqual({ 'cam-a': '車頭' });
+    expect(JSON.parse(store.get('multicam-remote:nicknames')!)).toEqual({ 'cam-a': '車頭', 'serial:Ccam-a': '車頭' });
     fleet.rename('cam-a', '   ');
     expect(fleet.cameras[0]!.nickname).toBe('');
     fleet.dispose();
@@ -162,6 +162,32 @@ describe('nicknames', () => {
     const pending = fleet.runAll({ kind: 'hilight' });
     await vi.advanceTimersByTimeAsync(500);
     expect((await pending).results[0]).toMatchObject({ name: '安全帽', outcome: 'failed' });
+    fleet.dispose();
+  });
+
+  it('follows the serial number when the browser hands out a new id', async () => {
+    const store = memoryStore();
+    const first = await fleetOf([cam('a', { serial: 'C3531' })], [], store);
+    first.fleet.rename('cam-a', '車頭');
+    first.fleet.remove('cam-a');
+    expect(JSON.parse(store.get('multicam-remote:nicknames')!)).toEqual({ 'serial:C3531': '車頭' });
+    const again = await fleetOf([cam('z', { serial: 'C3531' })], [], store);
+    expect(again.fleet.cameras[0]!.nickname).toBe('車頭');
+    again.fleet.dispose();
+  });
+
+  it.each([
+    ['新名字', '新名字'],
+    ['', ''],
+  ])('a rename to "%s" before the camera answered beats the name under its serial number', async (name, expected) => {
+    const store = memoryStore({ 'multicam-remote:nicknames': JSON.stringify({ 'cam-a': '舊', 'serial:C3531': '舊' }) });
+    const fleet = new Fleet({ transport: new MockTransport({ known: [cam('a', { serial: 'C3531' })] }), store, onChange: () => {} });
+    await fleet.restoreKnown();
+    fleet.rename('cam-a', name);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(fleet.cameras[0]!.snapshot.phase).toBe('ready');
+    expect(fleet.cameras[0]!.nickname).toBe(expected);
+    expect(loadNicknames(store).get('serial:C3531') ?? '').toBe(expected);
     fleet.dispose();
   });
 
@@ -210,8 +236,7 @@ describe('log', () => {
     const fleet = new Fleet({ transport, store: memoryStore(), onChange: () => {}, logLimit: 5 });
     await fleet.restoreKnown();
     await vi.advanceTimersByTimeAsync(1_000);
-    for (let i = 0; i < 10; i++) await fleet.run('missing', { kind: 'hilight' });
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 10; i++) {
       const p = fleet.run('cam-a', { kind: 'wifi', on: true });
       await vi.advanceTimersByTimeAsync(200);
       await p;

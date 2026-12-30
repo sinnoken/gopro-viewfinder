@@ -72,6 +72,30 @@ describe('OpQueue', () => {
     await expect(urgent).resolves.toBe('shutter');
   });
 
+  it.each(['urgent', 'normal', 'background'] as const)('a stop aborts a running %s operation and goes first', async (priority) => {
+    const q = new OpQueue();
+    const running = q.enqueue({ label: 'x', priority, timeoutMs: 1000 }, never).catch((e: unknown) => e);
+    await Promise.resolve();
+    const stop = q.enqueue({ label: 'off', priority: 'stop', timeoutMs: 1000 }, async () => 'off');
+    expect(await running).toBeInstanceOf(OpCancelled);
+    expect(await stop).toBe('off');
+  });
+
+  it('a stop drops the waiting operations it supersedes, and only those', async () => {
+    const q = new OpQueue();
+    const order: string[] = [];
+    const gate = deferred<void>();
+    const run = (label: string) => async () => void order.push(label);
+    const first = q.enqueue({ label: 'off', priority: 'stop', timeoutMs: 1000 }, () => gate.promise);
+    const on = q.enqueue({ label: 'on', priority: 'urgent', timeoutMs: 1000 }, run('on')).catch((e: unknown) => e);
+    const tag = q.enqueue({ label: 'tag', priority: 'normal', timeoutMs: 1000 }, run('tag'));
+    const off = q.enqueue({ label: 'off', priority: 'stop', timeoutMs: 1000, supersedes: 'on' }, run('off'));
+    gate.resolve();
+    await Promise.all([first, tag, off]);
+    expect(await on).toBeInstanceOf(OpCancelled);
+    expect(order).toEqual(['off', 'tag']);
+  });
+
   it('times an operation out and carries on with the next', async () => {
     const q = new OpQueue();
     const stuck = q.enqueue({ label: 'stuck', priority: 'normal', timeoutMs: 500 }, never);

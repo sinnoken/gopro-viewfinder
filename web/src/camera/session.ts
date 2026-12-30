@@ -1,11 +1,9 @@
-import { OpCancelled, OpQueue, OpTimeout, type Priority } from '../ble/op-queue';
-import type { CameraLink, DeviceHandle } from '../ble/transport';
+import { OpCancelled, OpTimeout } from '../ble/op-queue';
+import type { DeviceHandle } from '../ble/transport';
 import * as cmd from '../protocol/commands';
-import { fragment, Reassembler } from '../protocol/framing';
 import {
   decodeStatuses,
   parseHardwareInfo,
-  parseResponse,
   parseTlv,
   RESULT_OK,
   STATUS,
@@ -14,7 +12,7 @@ import {
   type Response,
   type StatusPatch,
 } from '../protocol/responses';
-import { CHANNELS, type Channel } from '../protocol/uuids';
+import { LinkExchange, noLink, WriteFailed, type SendOptions } from './link-exchange';
 import type {
   Action,
   CameraSnapshot,
@@ -90,7 +88,6 @@ export interface SessionHooks {
   now?: () => number;
 }
 
-class WriteFailed extends Error {}
 class NoAnswer extends Error {
   constructor() {
     super('camera connected but did not answer');
@@ -98,45 +95,21 @@ class NoAnswer extends Error {
   }
 }
 
-interface SendOptions {
-  label: string;
-  priority: Priority;
-  timeoutMs: number;
-  supersedes?: string;
-  /** Runs right before the first packet goes to the radio; not at all if the operation is dropped earlier. */
-  onWrite?: () => void;
-  /** Runs when the browser has confirmed every packet of the request. `late`: the operation had already ended. */
-  onWritten?: (late: boolean) => void;
-}
-
-interface Waiter {
-  resolve(response: Response): void;
-}
-
 /**
- * One camera. Owns its link, its reassembly buffers (one per notify
- * characteristic), its operation queue and its reconnect policy. Nothing in
- * here is shared with any other camera.
+ * One camera: its connection and reconnect policy, its state, and the promise
+ * that a stop asked for is delivered. Talking over the link is LinkExchange's
+ * job. Nothing in here is shared with any other camera.
  */
 export class CameraSession {
   readonly id: string;
   readonly #device: DeviceHandle;
   readonly #hooks: SessionHooks;
   readonly #now: () => number;
-  readonly #queue = new OpQueue();
-  readonly #reassemblers: Record<Channel, Reassembler> = {
-    command: new Reassembler(),
-    settings: new Reassembler(),
-    query: new Reassembler(),
-    management: new Reassembler(),
-  };
-  readonly #waiters = new Map<string, Waiter>();
-
-  #link: CameraLink | null = null;
+  /** The current link. Compare it to tell whether it is still the same one after a wait. */
+  #link: LinkExchange | null = null;
   /** Incremented per link so callbacks from an old link are ignored. */
   #epoch = 0;
   #disposed = false;
-  #writeTail: Promise<void> = Promise.resolve();
 
   #phase: Phase = 'connecting';
   #model: HardwareInfo | null = null;
@@ -153,14 +126,11 @@ export class CameraSession {
   #retryTimer: ReturnType<typeof setTimeout> | null = null;
   #keepAliveTimer: ReturnType<typeof setInterval> | null = null;
   #pollTimer: ReturnType<typeof setInterval> | null = null;
-  #hardwareInfoTimer: ReturnType<typeof setTimeout> | null = null;
-  #registerTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Retries of requests that initialisation went ahead without. */
+  readonly #backgroundTimers = new Set<ReturnType<typeof setTimeout>>();
   #keepAliveMisses = 0;
   /** True once this link has answered a keep-alive: only then is silence meaningful. */
   #keepAliveAnswered = false;
-  /** When the last packet of any kind arrived on this link. */
-  #lastPacketAt = 0;
-  #packetsSeen = 0;
   #lastFailure: ConnectFailure | null = null;
   /** The operator ended the automatic retries: only a manual retry may connect again. */
   #retryHeld = false;
@@ -179,11 +149,7 @@ export class CameraSession {
   /** Changes whenever a stop is settled or voided, so that one still in progress cannot revive itself. */
   #stopEra = 0;
   /** The running delivery of an owed stop, if any. */
-  #delivery: { link: CameraLink; era: number } | null = null;
-  /** When the write now in the browser's hands was started. */
-  #writingSince: number | null = null;
-  /** Shutter commands written on this link whose answer has not arrived: a later answer may be theirs. */
-  #shutterUnanswered = 0;
+  #delivery: { link: LinkExchange; era: number } | null = null;
   #connecting: Promise<void> | null = null;
   #connectAbort: AbortController | null = null;
   /** The running attempt. Once superseded it ends without a report or a retry of its own. */
@@ -427,7 +393,7 @@ export class CameraSession {
       timeoutMs: TIMING.shutterMs,
       supersedes: 'shutter-on',
       onWrite: () => {
-        ambiguous = this.#shutterUnanswered > 0;
+        ambiguous = (this.#link?.shutterUnanswered ?? 0) > 0;
         this.#sleepSent = null;
       },
     });
@@ -488,7 +454,9 @@ export class CameraSession {
       while (active()) {
         if (this.#starting()) await pause(TIMING.startingStopRetryMs);
         if (misses > 0) await this.#refreshEncoding();
-        if (active() && isRecording(this.#status) && !this.#status.videoDurationS) await pause(TIMING.durationWaitMs);
+        // The duration only matters once the recording could be somebody else's.
+        const couldBeNewer = this.#now() - Math.max(this.#stopWantedAt, this.#startWrittenAt) > TIMING.newRecordingMs;
+        if (active() && couldBeNewer && isRecording(this.#status) && !this.#status.videoDurationS) await pause(TIMING.durationWaitMs);
         if (!active()) return;
         if (this.#recordingIsNewer()) {
           this.#settleStop();
@@ -501,6 +469,8 @@ export class CameraSession {
           return this.#hooks.onEvent({ type: 'owed-stop', ok: true });
         }
         if (!active()) return;
+        // Refused because it is still starting: that is an answer, not a sign of a bad link.
+        if (outcome === 'failed' && this.#startUnconfirmed) continue;
         misses += 1;
         if (misses < TIMING.owedStopAttempts) continue;
         if (outcome !== 'failed' && !this.#stopCostLink) {
@@ -561,13 +531,13 @@ export class CameraSession {
     // The deadline covers connecting and subscribing. On expiry the transport
     // cancels the attempt and settles before any other attempt may start.
     const deadline = setTimeout(() => abort.abort(new OpTimeout('connect')), deadlineMs);
-    let link: CameraLink | null = null;
+    let link: LinkExchange | null = null;
     try {
       try {
-        link = await this.#device.connect(
+        const opened = await this.#device.connect(
           {
             onPacket: (channel, packet) => {
-              if (epoch === this.#epoch) this.#onPacket(channel, packet);
+              if (epoch === this.#epoch) this.#link?.feed(channel, packet);
             },
             onDisconnect: () => {
               if (epoch === this.#epoch) this.#onLinkLost('link-lost');
@@ -575,6 +545,11 @@ export class CameraSession {
           },
           abort.signal,
         );
+        link = new LinkExchange(opened, this.#now, {
+          onStatus: (patch) => this.#applyStatuses(patch),
+          onProtocolError: (reason) => this.#hooks.onEvent({ type: 'protocol-error', reason }),
+          onTimeout: () => this.#checkStuckWrite(),
+        });
       } finally {
         clearTimeout(deadline);
         if (this.#connectAbort === abort) this.#connectAbort = null;
@@ -584,11 +559,9 @@ export class CameraSession {
         return;
       }
       this.#link = link;
-      this.#packetsSeen = 0;
       this.#keepAliveAnswered = false;
       this.#keepAliveMisses = 0;
       this.#sleepSent = null;
-      this.#shutterUnanswered = 0;
       await this.#initialise();
       if (this.#disposed) return;
       if (this.#link !== link) throw new Error('link lost during initialisation');
@@ -671,7 +644,7 @@ export class CameraSession {
     }
 
     // Degrading is for a camera that answers some things. One that answers nothing is not usable.
-    if (this.#packetsSeen === 0) throw new NoAnswer();
+    if (this.#link?.packetsSeen === 0) throw new NoAnswer();
     if (!this.#pushRegistered) this.#hooks.onEvent({ type: 'push-unavailable' });
   }
 
@@ -681,72 +654,68 @@ export class CameraSession {
     }
     if (!this.#pushRegistered) {
       this.#pollTimer = setInterval(() => void this.#poll(), TIMING.pollEveryMs);
-      if (this.#registerUnanswered) this.#scheduleRegister(0);
+      if (this.#registerUnanswered) this.#retryInBackground(TIMING.registerRetryMs, () => this.#registerAgain());
     }
-    if (!this.#model) this.#scheduleHardwareInfo(0);
+    if (!this.#model) this.#retryInBackground(TIMING.hardwareInfoRetryMs, () => this.#learnModel());
   }
 
   #keepAliveExempt(): boolean {
     return this.#model !== null && this.#model.modelId <= KEEP_ALIVE_MIN_MODEL;
   }
 
-  /** Background attempts to learn the model after initialisation went ahead without it. */
-  #scheduleHardwareInfo(attempt: number): void {
-    const delay = TIMING.hardwareInfoRetryMs[attempt];
+  /**
+   * Repeat a request in the background until `attempt` says it is settled or
+   * the delays run out. A shutter command that takes over does not use up a try.
+   */
+  #retryInBackground(delays: readonly number[], attempt: () => Promise<boolean>, index = 0): void {
+    const delay = delays[index];
     if (delay === undefined) return;
-    this.#hardwareInfoTimer = setTimeout(async () => {
-      this.#hardwareInfoTimer = null;
-      const link = this.#link;
-      let parsed: HardwareInfo | null = null;
-      let preempted = false;
+    const link = this.#link;
+    const timer = setTimeout(async () => {
+      this.#backgroundTimers.delete(timer);
+      let next = index + 1;
       try {
-        const reply = await this.#exchange(cmd.getHardwareInfo(), {
-          label: 'hardware-info',
-          priority: 'background', // the shutter must be able to interrupt it
-          timeoutMs: TIMING.commandMs,
-        });
-        if (reply.status === RESULT_OK) parsed = parseHardwareInfo(reply.body);
+        if (await attempt()) return;
       } catch (error) {
-        // No answer this time either, or a shutter command took over: that does not use up a try.
-        preempted = error instanceof OpCancelled && error.reason === 'preempted';
+        if (error instanceof OpCancelled && error.reason === 'preempted') next = index;
       }
-      if (this.#link !== link || this.#phase !== 'ready') return;
-      if (!parsed) return this.#scheduleHardwareInfo(preempted ? attempt : attempt + 1);
-      this.#model = parsed;
-      if (this.#keepAliveExempt() && this.#keepAliveTimer !== null) {
-        clearInterval(this.#keepAliveTimer);
-        this.#keepAliveTimer = null;
-      }
-      this.#hooks.onEvent({ type: 'model-known', model: parsed.modelName });
-      this.#emit();
+      if (this.#link === link && this.#phase === 'ready') this.#retryInBackground(delays, attempt, next);
     }, delay);
+    this.#backgroundTimers.add(timer);
   }
 
-  /** Background attempts to get pushes after all. Polling goes on until one succeeds; a refusal is final. */
-  #scheduleRegister(attempt: number): void {
-    const delay = TIMING.registerRetryMs[attempt];
-    if (delay === undefined) return;
-    this.#registerTimer = setTimeout(async () => {
-      this.#registerTimer = null;
-      const link = this.#link;
-      let next = attempt;
-      try {
-        const reply = await this.#exchange(cmd.registerStatuses(this.#watched()), {
-          label: 'register',
-          priority: 'background',
-          timeoutMs: TIMING.commandMs,
-        });
-        if (this.#link !== link || reply.status !== RESULT_OK) return;
-        this.#pushRegistered = true;
-        if (this.#pollTimer !== null) clearInterval(this.#pollTimer);
-        this.#pollTimer = null;
-        return this.#hooks.onEvent({ type: 'push-restored' });
-      } catch (error) {
-        // A shutter command that took over does not use up a try.
-        if (!(error instanceof OpCancelled && error.reason === 'preempted')) next += 1;
-      }
-      if (this.#link === link && this.#phase === 'ready') this.#scheduleRegister(next);
-    }, delay);
+  /** Learn the model after initialisation went ahead without it. */
+  async #learnModel(): Promise<boolean> {
+    const reply = await this.#exchange(cmd.getHardwareInfo(), {
+      label: 'hardware-info',
+      priority: 'background', // the shutter must be able to interrupt it
+      timeoutMs: TIMING.commandMs,
+    });
+    const parsed = reply.status === RESULT_OK ? parseHardwareInfo(reply.body) : null;
+    if (!parsed) return false;
+    this.#model = parsed;
+    if (this.#keepAliveExempt() && this.#keepAliveTimer !== null) {
+      clearInterval(this.#keepAliveTimer);
+      this.#keepAliveTimer = null;
+    }
+    this.#hooks.onEvent({ type: 'model-known', model: parsed.modelName });
+    this.#emit();
+    return true;
+  }
+
+  /** Get pushes after all. Polling goes on until this succeeds; a refusal is final. */
+  async #registerAgain(): Promise<boolean> {
+    const reply = await this.#exchange(cmd.registerStatuses(this.#watched()), {
+      label: 'register',
+      priority: 'background',
+      timeoutMs: TIMING.commandMs,
+    });
+    if (reply.status !== RESULT_OK) return true;
+    this.#pushRegistered = true;
+    if (this.#pollTimer !== null) clearInterval(this.#pollTimer);
+    this.#pollTimer = null;
+    this.#hooks.onEvent({ type: 'push-restored' });
+    return true;
   }
 
   #watched(): readonly number[] {
@@ -756,7 +725,7 @@ export class CameraSession {
   async #keepAlive(): Promise<void> {
     const sentAt = this.#now();
     try {
-      const reply = await this.#send(cmd.keepAlive(), {
+      const reply = await this.#link?.send(cmd.keepAlive(), {
         label: 'keep-alive',
         priority: 'background',
         timeoutMs: TIMING.backgroundMs,
@@ -772,7 +741,7 @@ export class CameraSession {
       // counts on a link that has answered one before...
       if (!this.#keepAliveAnswered) return;
       // ...and any packet at all since we asked proves the link is alive.
-      if (this.#lastPacketAt >= sentAt) {
+      if ((this.#link?.lastPacketAt ?? 0) >= sentAt) {
         this.#keepAliveMisses = 0;
         return;
       }
@@ -799,7 +768,7 @@ export class CameraSession {
     } catch (error) {
       if (error instanceof OpCancelled) return;
       if (this.#link !== link || this.#phase !== 'ready') return;
-      if (error instanceof OpTimeout && this.#lastPacketAt >= sentAt) return;
+      if (error instanceof OpTimeout && (this.#link?.lastPacketAt ?? 0) >= sentAt) return;
       this.#hooks.onEvent({ type: 'unresponsive' });
       this.#onLinkLost('unresponsive');
     }
@@ -807,7 +776,7 @@ export class CameraSession {
 
   async #poll(): Promise<void> {
     try {
-      await this.#send(cmd.getStatuses(this.#watched()), {
+      await this.#link?.send(cmd.getStatuses(this.#watched()), {
         label: 'poll',
         priority: 'background',
         timeoutMs: TIMING.backgroundMs,
@@ -861,7 +830,7 @@ export class CameraSession {
       this.#hooks.onEvent({ type: 'retry-exhausted' });
       return;
     }
-    this.#retryAttempt += 1;
+    this.#retryAttempt = Math.min(this.#retryAttempt + 1, TIMING.backoffMs.length);
     this.#retryAt = this.#now() + delay;
     this.#setPhase('reconnecting');
     this.#hooks.onEvent({ type: 'retry-scheduled', attempt: this.#retryAttempt, delayMs: delay });
@@ -882,18 +851,12 @@ export class CameraSession {
     this.#epoch += 1;
     if (this.#keepAliveTimer !== null) clearInterval(this.#keepAliveTimer);
     if (this.#pollTimer !== null) clearInterval(this.#pollTimer);
-    if (this.#hardwareInfoTimer !== null) clearTimeout(this.#hardwareInfoTimer);
-    if (this.#registerTimer !== null) clearTimeout(this.#registerTimer);
+    for (const timer of this.#backgroundTimers) clearTimeout(timer);
+    this.#backgroundTimers.clear();
     if (this.#startCheckTimer !== null) clearTimeout(this.#startCheckTimer);
-    this.#startCheckTimer = null;
-    this.#keepAliveTimer = this.#pollTimer = this.#hardwareInfoTimer = this.#registerTimer = null;
-    this.#queue.clear();
-    this.#waiters.clear();
-    for (const channel of CHANNELS) this.#reassemblers[channel].reset();
+    this.#keepAliveTimer = this.#pollTimer = this.#startCheckTimer = null;
     const link = this.#link;
     this.#link = null;
-    this.#writeTail = Promise.resolve();
-    this.#writingSince = null;
     link?.close();
   }
 
@@ -906,51 +869,9 @@ export class CameraSession {
     if (!this.#disposed) this.#hooks.onChange(this.snapshot);
   }
 
-  // ---- request / response ---------------------------------------------------
-
-  async #exchange(
-    request: cmd.Request,
-    opts: SendOptions,
-  ): Promise<Response> {
-    const reply = await this.#send(request, opts);
-    if (!reply) throw new Error('unexpected deduplication');
-    return reply;
-  }
-
-  /** Resolves with null when `dedupeKey` matched an operation already queued. */
-  #send(
-    request: cmd.Request,
-    opts: SendOptions & { dedupeKey?: string },
-  ): Promise<Response | null> {
-    const key = `${request.channel}:${request.responseId}`;
-    const operation = this.#queue.enqueue(opts, async (signal) => {
-      const link = this.#link;
-      if (!link) throw new OpCancelled('cleared');
-      const waiter: Waiter = { resolve: () => {} };
-      const reply = new Promise<Response>((resolve) => {
-        waiter.resolve = resolve;
-      });
-      this.#waiters.set(key, waiter);
-      signal.addEventListener(
-        'abort',
-        () => {
-          if (this.#waiters.get(key) === waiter) this.#waiters.delete(key);
-        },
-        { once: true },
-      );
-      let first = true;
-      for (const packet of fragment(request.payload)) {
-        const onWrite = first ? opts.onWrite : undefined;
-        first = false;
-        await this.#write(link, request, packet, signal, onWrite);
-      }
-      opts.onWritten?.(signal.aborted);
-      return reply;
-    });
-    operation.catch((error: unknown) => {
-      if (error instanceof OpTimeout) this.#checkStuckWrite();
-    });
-    return operation;
+  async #exchange(request: cmd.Request, opts: SendOptions): Promise<Response> {
+    if (!this.#link) throw noLink();
+    return this.#link.exchange(request, opts);
   }
 
   /**
@@ -958,70 +879,13 @@ export class CameraSession {
    * keep arriving and make the link look alive. Give such a link up.
    */
   #checkStuckWrite(): void {
-    if (this.#phase !== 'ready' || this.#writingSince === null) return;
-    if (this.#now() - this.#writingSince >= TIMING.writeStuckMs) this.#giveUpLink();
+    const since = this.#link?.writingSince ?? null;
+    if (this.#phase === 'ready' && since !== null && this.#now() - since >= TIMING.writeStuckMs) this.#giveUpLink();
   }
 
   #giveUpLink(): void {
     this.#hooks.onEvent({ type: 'unresponsive' });
     this.#onLinkLost('unresponsive');
-  }
-
-  /**
-   * GATT permits one write at a time per device: chain them, even across
-   * aborted operations. The wait can outlast the operation, so `signal` is
-   * checked again right before writing: a command already reported as timed out
-   * or overtaken must not reach the camera later.
-   */
-  #write(
-    link: CameraLink,
-    request: cmd.Request,
-    packet: Uint8Array,
-    signal: AbortSignal,
-    onWrite?: () => void,
-  ): Promise<void> {
-    const write = this.#writeTail.then(async () => {
-      signal.throwIfAborted();
-      onWrite?.();
-      if (isShutter(request.channel, request.responseId)) this.#shutterUnanswered += 1;
-      this.#writingSince = this.#now();
-      try {
-        await link.write(request.channel, packet);
-      } catch (error) {
-        throw new WriteFailed(describe(error));
-      } finally {
-        if (this.#link === link) this.#writingSince = null;
-      }
-    });
-    this.#writeTail = write.catch(() => {});
-    return write;
-  }
-
-  #onPacket(channel: Channel, packet: Uint8Array): void {
-    this.#lastPacketAt = this.#now();
-    // An answer about pairing alone does not make a camera usable.
-    if (channel !== 'management') this.#packetsSeen += 1;
-    const result = this.#reassemblers[channel].push(packet);
-    if (result.kind === 'partial') return;
-    if (result.kind === 'error') {
-      this.#hooks.onEvent({ type: 'protocol-error', reason: `${channel}: ${result.reason}` });
-      return;
-    }
-    const response = parseResponse(result.payload);
-    if (!response) {
-      this.#hooks.onEvent({ type: 'protocol-error', reason: `${channel}: short message` });
-      return;
-    }
-    if (channel === 'query' && response.status === RESULT_OK && isStatusMessage(response.id)) {
-      this.#applyStatuses(decodeStatuses(parseTlv(response.body)));
-    }
-    if (isShutter(channel, response.id)) this.#shutterUnanswered = Math.max(0, this.#shutterUnanswered - 1);
-    const key = `${channel}:${response.id}`;
-    const waiter = this.#waiters.get(key);
-    if (waiter) {
-      this.#waiters.delete(key);
-      waiter.resolve(response);
-    }
   }
 
   #applyStatuses(patch: StatusPatch): void {
@@ -1048,15 +912,7 @@ function isRecording(s: StatusPatch): boolean {
   return s.encoding ?? (s.videoDurationS ?? 0) > 0;
 }
 
-function isShutter(channel: Channel, id: number): boolean {
-  return channel === 'command' && id === cmd.CMD.SET_SHUTTER;
-}
-
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-function isStatusMessage(id: number): boolean {
-  return id === cmd.QUERY.GET_STATUS || id === cmd.QUERY.REGISTER_STATUS || id === cmd.QUERY.STATUS_PUSH;
-}
 
 function requestFor(action: Action): cmd.Request {
   switch (action.kind) {
