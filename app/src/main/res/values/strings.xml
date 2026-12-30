@@ -23,8 +23,6 @@
     <!-- views -->
     <string name="str_Content_from">Content from \'%1$s\'</string>
     <string name="str_Settings">Settings</string>
-    <string name="str_mcc">Multi Cam Control</string>
-    <string name="str_cams">Cams</string>
     <string name="_files">" Files"</string>
     <string name="str_Shutter_on">Shutter on</string>
     <string name="str_Shutter_off">Shutter off</string>
@@ -42,14 +40,12 @@
     <string name="str_not_connected">Not connected</string>
     <string name="str_connecting">Connecting…</string>
     <string name="str_Preset">Preset</string>
-    <string name="str_Mode">Mode</string>
     <string name="str_Standard">Standard</string>
     <string name="str_Activity">Activity</string>
     <string name="str_Cinematic">Cinematic</string>
     <string name="str_Slo_Mo">Slo-Mo</string>
     <string name="str_Ultra_Slo_Mo">Ultra Slo-Mo</string>
     <string name="str_Basic">Basic</string>
-    <string name="str_Water">Water</string>
     <string name="str_Custom">Custom</string>
     <string name="str_Video">Video</string>
     <string name="str_Photo">Photo</string>
@@ -111,11 +107,9 @@
     <string name="str_stream_unavailable">The preview stream is currently unavailable!</string>
     <string name="str_firmware_uptodate">Doesn\'t work! Is a SD-Card inserted and the GoPro firmware up to date?</string>
     <string name="str_dl_completed">Download completed!</string>
-    <string name="str_dl_may_not_success">Download may not have been successful. Maybe try again!</string>
     <string name="str_need_permissions">Need permissions first!</string>
     <string name="str_no_available_options">This camera does not provide the available options for the settings.</string>
     <string name="str_set_dt_success">Date/Time has been set successfully</string>
-    <string name="str_set_dt_not_success">Date/Time has not been set!</string>
     <string name="str_new_fw_available">"New Firmware for %1$s available! Update with Quik-App"</string>
     <string name="str_incompletely_file_deleted">"Incompletely downloaded file %1$s deleted."</string>
     <string name="str_clock_is_wrong">"The clock in %1$s is incorrect and will be corrected!"</string>
@@ -271,9 +265,6 @@ Release notes:
     <string name="str_notif_disconnected_title">Camera disconnected</string>
     <string name="str_camera_generic">Camera</string>
     <string name="str_http_status_error">Error! HTTP status code: %1$d</string>
-    <string name="str_status_connected_label">(connected)</string>
-    <string name="str_status_disconnected_label">(disconnected)</string>
-    <string name="str_status_connecting_label">(connecting...)</string>
     <string name="str_status_connected">Connected</string>
     <string name="str_status_disconnected">Disconnected</string>
     <string name="str_status_connecting">Connecting…</string>

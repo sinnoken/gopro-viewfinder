@@ -1012,7 +1012,7 @@ public class MainActivity extends AppCompatActivity {
                         + String.format(getResources().getString(R.string.str_about), "1.8.2");
 
                 final AlertDialog appInfoAlert = new AlertDialog.Builder(MainActivity.this).setTitle(getResources().getString(R.string.str_App_info)).setPositiveButton(getResources().getString(R.string.str_check_release), (dialog, which) -> {
-                    Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sinnoken/gopro-viewfinder/releases/latest"));
+                    Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sinnoken/gopro-viewfinder/releases"));
                     startActivity(browserIntent);
                 }).setMessage(sb).setCancelable(true).create();
 
@@ -1562,7 +1562,7 @@ public class MainActivity extends AppCompatActivity {
     private void checkAppUpdate() {
         OkHttpClient client = new OkHttpClient();
 
-        String url = "https://api.github.com/repos/sinnoken/gopro-viewfinder/releases/latest";
+        String url = "https://api.github.com/repos/sinnoken/gopro-viewfinder/releases?per_page=1";
         Request request = new Request.Builder().url(url).build();
 
         client.newCall(request).enqueue(new Callback() {
@@ -1576,7 +1576,7 @@ public class MainActivity extends AppCompatActivity {
                 if (response.isSuccessful()) {
                     String jsonResponse = response.body().string();
                     try {
-                        JSONObject jLatestRelease = new JSONObject(jsonResponse);
+                        JSONObject jLatestRelease = new JSONArray(jsonResponse).getJSONObject(0); // "latest" leaves out pre-releases
                         String tag_name = jLatestRelease.getString("tag_name");
                         String body = jLatestRelease.getString("body");
                         JSONArray jAssets = jLatestRelease.getJSONArray("assets");
@@ -1593,7 +1593,7 @@ public class MainActivity extends AppCompatActivity {
                                             .setTitle(getString(R.string.str_app_update_available_title))
                                             .setMessage(getString(R.string.str_app_update_available_message, body))
                                             .setPositiveButton(getString(R.string.str_Yes), (dialog, which) -> {
-                                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sinnoken/gopro-viewfinder/releases/latest"));
+                                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sinnoken/gopro-viewfinder/releases"));
                                         startActivity(browserIntent);
                                     }).setNegativeButton(getString(R.string.str_No), (dialog, which) -> dialog.dismiss()).setCancelable(true).create();
 

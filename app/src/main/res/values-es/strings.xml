@@ -18,8 +18,6 @@
     <!-- Vistas -->
     <string name="str_Content_from">Contenido de \'%1$s\'</string>
     <string name="str_Settings">Ajustes</string>
-    <string name="str_mcc">Control Multicámara</string>
-    <string name="str_cams">Cámaras</string>
     <string name="_files"> Archivos"</string>
     <string name="str_Shutter_on">Obturador activado</string>
     <string name="str_Shutter_off">Obturador desactivado</string>
@@ -37,14 +35,12 @@
     <string name="str_not_connected">No conectado</string>
     <string name="str_connecting">Conectando...</string>
     <string name="str_Preset">Preajuste</string>
-    <string name="str_Mode">Modo</string>
     <string name="str_Standard">Estándar</string>
     <string name="str_Activity">Actividad</string>
     <string name="str_Cinematic">Cinematográfico</string>
     <string name="str_Slo_Mo">Cámara lenta</string>
     <string name="str_Ultra_Slo_Mo">Cámara ultralenta</string>
     <string name="str_Basic">Básico</string>
-    <string name="str_Water">Bajo el agua</string>
     <string name="str_Custom">Personalizado</string>
     <string name="str_Video">Vídeo</string>
     <string name="str_Photo">Fotografía</string>
@@ -103,11 +99,9 @@
     <string name="str_stream_unavailable">¡La transmisión en tiempo real no está disponible en este momento!</string>
     <string name="str_firmware_uptodate">¡No funciona! ¿Tienes una tarjeta SD insertada y el firmware de GoPro está actualizado?</string>
     <string name="str_dl_completed">¡Descarga completada!</string>
-    <string name="str_dl_may_not_success">La descarga podría no haber tenido éxito. ¡Puede que quieras intentarlo de nuevo!</string>
     <string name="str_need_permissions">¡Se requieren permisos primero!</string>
     <string name="str_no_available_options">Esta cámara no admite las opciones disponibles para la configuración.</string>
     <string name="str_set_dt_success">Fecha y hora configuradas con éxito.</string>
-    <string name="str_set_dt_not_success">¡Fecha y hora no configuradas!</string>
     <string name="str_new_fw_available">¡Nuevo firmware disponible para %1$s! Actualiza con la aplicación Quik.</string>
     <string name="str_incompletely_file_deleted">Archivo descargado incompleto %1$s eliminado.</string>
     <string name="str_clock_is_wrong">La hora en %1$s es incorrecta y se ha corregido.</string>
@@ -263,9 +257,6 @@ Notas de la version:
     <string name="str_notif_disconnected_title">Camara desconectada</string>
     <string name="str_camera_generic">Camara</string>
     <string name="str_http_status_error">¡Error! Código de estado HTTP: %1$d</string>
-    <string name="str_status_connected_label">(conectado)</string>
-    <string name="str_status_disconnected_label">(desconectado)</string>
-    <string name="str_status_connecting_label">(conectando...)</string>
     <string name="str_status_connected">Conectado</string>
     <string name="str_status_disconnected">Desconectado</string>
     <string name="str_status_connecting">Conectando…</string>

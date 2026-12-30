@@ -17,8 +17,6 @@
     <!-- Ansichten -->
     <string name="str_Content_from">Inhalt von \'%1$s\'</string>
     <string name="str_Settings">Einstellungen</string>
-    <string name="str_mcc">Multi Cam Steuerung</string>
-    <string name="str_cams">Kameras</string>
     <string name="_files">" Dateien"</string>
     <string name="str_Shutter_on">Auslöser an</string>
     <string name="str_Shutter_off">Auslöser aus</string>
@@ -36,14 +34,12 @@
     <string name="str_not_connected">Nicht verbunden</string>
     <string name="str_connecting">Verbinde…</string>
     <string name="str_Preset">Preset</string>
-    <string name="str_Mode">Modus</string>
     <string name="str_Standard">Standard</string>
     <string name="str_Activity">Aktivität</string>
     <string name="str_Cinematic">Kino</string>
     <string name="str_Slo_Mo">Zeitlupe</string>
     <string name="str_Ultra_Slo_Mo">Ultra-Zeitlupe</string>
     <string name="str_Basic">Standard</string>
-    <string name="str_Water">Wasser</string>
     <string name="str_Custom">Benutzerdefiniert</string>
     <string name="str_Video">Video</string>
     <string name="str_Photo">Foto</string>
@@ -102,11 +98,9 @@
     <string name="str_stream_unavailable">Der Vorschaustream ist derzeit nicht verfügbar!</string>
     <string name="str_firmware_uptodate">Funktioniert nicht! Ist eine SD-Karte eingelegt und die GoPro-Firmware auf dem neuesten Stand?</string>
     <string name="str_dl_completed">Download abgeschlossen!</string>
-    <string name="str_dl_may_not_success">Der Download war möglicherweise nicht erfolgreich. Versuche es vielleicht erneut!</string>
     <string name="str_need_permissions">Zuerst Berechtigungen erforderlich!</string>
     <string name="str_no_available_options">Diese Kamera bietet nicht die verfügbaren Optionen für die Einstellungen.</string>
     <string name="str_set_dt_success">Datum/Uhrzeit wurde erfolgreich eingestellt</string>
-    <string name="str_set_dt_not_success">Datum/Uhrzeit wurde nicht eingestellt!</string>
     <string name="str_new_fw_available">Neue Firmware für %1$s verfügbar! Öffne Quik-App!</string>
     <string name="str_incompletely_file_deleted">Unvollständig heruntergeladene Datei %1$s gelöscht.</string>
     <string name="str_clock_is_wrong">Die Uhrzeit in %1$s ist falsch und wird korrigiert!</string>
@@ -262,9 +256,6 @@ Release Notes:
     <string name="str_notif_disconnected_title">Kamera getrennt</string>
     <string name="str_camera_generic">Kamera</string>
     <string name="str_http_status_error">Fehler! HTTP-Statuscode: %1$d</string>
-    <string name="str_status_connected_label">(verbunden)</string>
-    <string name="str_status_disconnected_label">(getrennt)</string>
-    <string name="str_status_connecting_label">(verbinde...)</string>
     <string name="str_status_connected">Verbunden</string>
     <string name="str_status_disconnected">Getrennt</string>
     <string name="str_status_connecting">Verbinde…</string>
