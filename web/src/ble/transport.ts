@@ -35,6 +35,8 @@ export interface DeviceHandle {
    * never disconnect the newer one.
    */
   connect(listeners: LinkListeners, signal: AbortSignal): Promise<CameraLink>;
+  /** Give the permission for this camera back, so knownDevices() no longer lists it. */
+  forget(): Promise<void>;
 }
 
 export interface Transport {

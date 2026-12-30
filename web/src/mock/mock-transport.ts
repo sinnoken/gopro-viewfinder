@@ -25,11 +25,12 @@ export class MockTransport implements Transport {
   async requestDevice(): Promise<DeviceHandle> {
     const next = this.#pool.shift();
     if (!next) throw new ChooserCancelled();
+    next.forgotten = false;
     return next;
   }
 
   async knownDevices(): Promise<DeviceHandle[]> {
-    return [...this.#known];
+    return this.#known.filter((c) => !c.forgotten);
   }
 
   /** Put a camera back in the simulated chooser, as when the user picks it again. */

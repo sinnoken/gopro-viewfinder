@@ -51,7 +51,7 @@ public class SyncSettingsActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (goProDevices != null) for (GoProDevice device : goProDevices) device.getSettingsChanges(null);
+        if (goProDevices != null) for (GoProDevice device : goProDevices) device.setSettingsListener(this, null);
     }
 
     private ArrayList<GoSetting> calculateCommonSettings(ArrayList<GoProDevice> devices) {
@@ -133,7 +133,7 @@ public class SyncSettingsActivity extends AppCompatActivity {
 
     private void applySettingToDevices(int settingId, int optionId) {
         for (GoProDevice device : goProDevices) {
-            device.getSettingsChanges(() -> {
+            device.setSettingsListener(this, () -> {
                 commonSettings = calculateCommonSettings(goProDevices);
                 updateList(commonSettings);
                 newSetAlert.dismiss();

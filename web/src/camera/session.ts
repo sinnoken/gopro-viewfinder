@@ -69,6 +69,8 @@ export const TIMING = {
   stopCheckEveryMs: 300,
   /** Waits between further hardware-info attempts when the first one got no usable answer. */
   hardwareInfoRetryMs: [2_000, 5_000, 10_000],
+  /** Waits between further tries to register for status pushes when the camera did not answer. */
+  registerRetryMs: [3_000, 10_000, 30_000],
 } as const;
 
 /**
@@ -138,6 +140,8 @@ export class CameraSession {
   #recordingSince: number | null = null;
   #presetStatusSupported = true;
   #pushRegistered = false;
+  /** Registration went unanswered, which says nothing about whether the camera supports it. */
+  #registerUnanswered = false;
   #retryAttempt = 0;
   #retryAt: number | null = null;
   #lastError: ErrorKind | null = null;
@@ -146,6 +150,7 @@ export class CameraSession {
   #keepAliveTimer: ReturnType<typeof setInterval> | null = null;
   #pollTimer: ReturnType<typeof setInterval> | null = null;
   #hardwareInfoTimer: ReturnType<typeof setTimeout> | null = null;
+  #registerTimer: ReturnType<typeof setTimeout> | null = null;
   #keepAliveMisses = 0;
   /** True once this link has answered a keep-alive: only then is silence meaningful. */
   #keepAliveAnswered = false;
@@ -175,6 +180,8 @@ export class CameraSession {
   #shutterUnanswered = 0;
   #connecting: Promise<void> | null = null;
   #connectAbort: AbortController | null = null;
+  /** The running attempt. Once superseded it ends without a report or a retry of its own. */
+  #attempt = { superseded: false };
 
   constructor(device: DeviceHandle, hooks: SessionHooks) {
     this.id = device.id;
@@ -212,13 +219,24 @@ export class CameraSession {
     return this.#connect('connecting', TIMING.connectFirstMs);
   }
 
-  /** Manual retry: cancels any scheduled retry, resets the backoff and connects now. */
+  /** Manual retry: cancels any scheduled retry, gives up a running one, resets the backoff and connects now. */
   retryNow(): Promise<void> {
     if (this.#disposed || this.#phase === 'ready') return Promise.resolve();
+    // Already connecting on request: starting over could withdraw the pairing prompt.
+    if (this.#connecting && this.#phase === 'connecting') return this.#connecting;
     this.#clearRetry();
     this.#retryHeld = false;
     this.#retryAttempt = 0;
-    return this.#connect('connecting', TIMING.connectFirstMs);
+    const running = this.#connecting;
+    if (!running) return this.#connect('connecting', TIMING.connectFirstMs);
+    this.#attempt.superseded = true;
+    this.#connectAbort?.abort(new OpCancelled('cleared'));
+    this.#teardownLink();
+    this.#setPhase('connecting');
+    return running.then(() => {
+      // Unless stopRetrying() came in between
+      if (!this.#retryHeld) return this.#connect('connecting', TIMING.connectFirstMs);
+    });
   }
 
   /**
@@ -252,7 +270,7 @@ export class CameraSession {
    */
   resume(): void {
     if (this.#disposed) return;
-    if (this.#retryHeld) return;
+    if (this.#retryHeld || this.#connecting) return;
     if (this.#phase === 'reconnecting' || this.#phase === 'disconnected') void this.retryNow();
     else if (this.#phase === 'ready') void this.#checkLink();
   }
@@ -496,6 +514,7 @@ export class CameraSession {
     const epoch = ++this.#epoch;
     const abort = new AbortController();
     this.#connectAbort = abort;
+    const attempt = (this.#attempt = { superseded: false });
     // The deadline covers connecting and subscribing. On expiry the transport
     // cancels the attempt and settles before any other attempt may start.
     const deadline = setTimeout(() => abort.abort(new OpTimeout('connect')), deadlineMs);
@@ -517,7 +536,7 @@ export class CameraSession {
         clearTimeout(deadline);
         if (this.#connectAbort === abort) this.#connectAbort = null;
       }
-      if (this.#disposed) {
+      if (this.#disposed || attempt.superseded) {
         link.close();
         return;
       }
@@ -540,7 +559,7 @@ export class CameraSession {
       if (this.#stopWanted) void this.#deliverOwedStop(0);
     } catch (error) {
       if (this.#disposed) return;
-      if (this.#retryHeld) return this.#teardownLink(); // stopRetrying() has set the phase
+      if (attempt.superseded || this.#retryHeld) return this.#teardownLink(); // retryNow() or stopRetrying() has set the phase
       const during: ErrorKind = link ? 'init-failed' : 'connect-failed';
       this.#teardownLink();
       this.#lastError = during;
@@ -596,6 +615,7 @@ export class CameraSession {
       }
     }
     this.#pushRegistered = reply?.status === RESULT_OK;
+    this.#registerUnanswered = reply === null;
 
     if (!this.#pushRegistered) {
       const polled = await ask(cmd.getStatuses(WATCHED_STATUSES), 'poll');
@@ -617,6 +637,7 @@ export class CameraSession {
     }
     if (!this.#pushRegistered) {
       this.#pollTimer = setInterval(() => void this.#poll(), TIMING.pollEveryMs);
+      if (this.#registerUnanswered) this.#scheduleRegister(0);
     }
     if (!this.#model) this.#scheduleHardwareInfo(0);
   }
@@ -655,6 +676,37 @@ export class CameraSession {
       this.#hooks.onEvent({ type: 'model-known', model: parsed.modelName });
       this.#emit();
     }, delay);
+  }
+
+  /** Background attempts to get pushes after all. Polling goes on until one succeeds; a refusal is final. */
+  #scheduleRegister(attempt: number): void {
+    const delay = TIMING.registerRetryMs[attempt];
+    if (delay === undefined) return;
+    this.#registerTimer = setTimeout(async () => {
+      this.#registerTimer = null;
+      const link = this.#link;
+      let next = attempt;
+      try {
+        const reply = await this.#exchange(cmd.registerStatuses(this.#watched()), {
+          label: 'register',
+          priority: 'background',
+          timeoutMs: TIMING.commandMs,
+        });
+        if (this.#link !== link || reply.status !== RESULT_OK) return;
+        this.#pushRegistered = true;
+        if (this.#pollTimer !== null) clearInterval(this.#pollTimer);
+        this.#pollTimer = null;
+        return this.#hooks.onEvent({ type: 'push-restored' });
+      } catch (error) {
+        // A shutter command that took over does not use up a try.
+        if (!(error instanceof OpCancelled && error.reason === 'preempted')) next += 1;
+      }
+      if (this.#link === link && this.#phase === 'ready') this.#scheduleRegister(next);
+    }, delay);
+  }
+
+  #watched(): readonly number[] {
+    return this.#presetStatusSupported ? WATCHED_STATUSES : WATCHED_STATUSES.filter((id) => id !== STATUS.ACTIVE_PRESET);
   }
 
   async #keepAlive(): Promise<void> {
@@ -710,11 +762,8 @@ export class CameraSession {
   }
 
   async #poll(): Promise<void> {
-    const ids = this.#presetStatusSupported
-      ? WATCHED_STATUSES
-      : WATCHED_STATUSES.filter((id) => id !== STATUS.ACTIVE_PRESET);
     try {
-      await this.#send(cmd.getStatuses(ids), {
+      await this.#send(cmd.getStatuses(this.#watched()), {
         label: 'poll',
         priority: 'background',
         timeoutMs: TIMING.backgroundMs,
@@ -790,7 +839,8 @@ export class CameraSession {
     if (this.#keepAliveTimer !== null) clearInterval(this.#keepAliveTimer);
     if (this.#pollTimer !== null) clearInterval(this.#pollTimer);
     if (this.#hardwareInfoTimer !== null) clearTimeout(this.#hardwareInfoTimer);
-    this.#keepAliveTimer = this.#pollTimer = this.#hardwareInfoTimer = null;
+    if (this.#registerTimer !== null) clearTimeout(this.#registerTimer);
+    this.#keepAliveTimer = this.#pollTimer = this.#hardwareInfoTimer = this.#registerTimer = null;
     this.#queue.clear();
     this.#waiters.clear();
     for (const channel of CHANNELS) this.#reassemblers[channel].reset();

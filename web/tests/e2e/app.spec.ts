@@ -137,6 +137,17 @@ test.describe('demo with simulated cameras', () => {
     await expect(log.getByTestId('log-entry').filter({ hasText: '已補送停止' })).toHaveCount(1);
   });
 
+  test('a stop that goes unconfirmed on a live link can be cancelled', async ({ page }) => {
+    await openDemo(page, '&scenario=stuck'); // B records and never answers the shutter
+    await waitReady(page, 2);
+    const b = strip(page, 'B');
+    await expand(page, 'B');
+    await b.getByRole('button', { name: '停止', exact: true }).click();
+    await expect(b.getByTestId('stop-pending')).toContainText('停止尚未確認', { timeout: 6_000 });
+    await b.getByRole('button', { name: '取消補送停止' }).click();
+    await expect(b.getByTestId('stop-pending')).toHaveCount(0);
+  });
+
   test('automatic reconnecting can be stopped, so a switched-off camera is left alone', async ({ page }) => {
     await openDemo(page);
     await waitReady(page, 4);
@@ -373,7 +384,7 @@ test.describe('Web Bluetooth transport against a fake browser API (not a camera)
     const seen = await page.evaluate(() => (window as unknown as { __fakeBle: { requestOptions: unknown; characteristics: string[]; writes: { uuid: string; bytes: number[] }[] } }).__fakeBle);
     expect(seen.requestOptions).toEqual({
       filters: [{ services: [0xfea6] }],
-      optionalServices: [0x180a, 0x180f, 'b5f90001-aa8d-11e3-9046-0002a5d5c51b', 'b5f90090-aa8d-11e3-9046-0002a5d5c51b'],
+      optionalServices: ['b5f90090-aa8d-11e3-9046-0002a5d5c51b'],
     });
     expect([...new Set(seen.characteristics)].sort()).toEqual(['72', '73', '74', '75', '76', '77', '91', '92'].map((n) => `b5f900${n}-aa8d-11e3-9046-0002a5d5c51b`));
     expect(seen.writes.find((w) => w.bytes[1] === 0x01)).toEqual({ uuid: 'b5f90072-aa8d-11e3-9046-0002a5d5c51b', bytes: [3, 1, 1, 1] });

@@ -48,6 +48,7 @@ export interface FleetOptions {
 }
 
 interface Member {
+  readonly device: DeviceHandle;
   readonly session: CameraSession;
   readonly letter: string;
   snapshot: CameraSnapshot;
@@ -128,6 +129,7 @@ export class Fleet {
     if (!member) return;
     this.#write('info', 'log.removed', {}, member);
     member.session.dispose();
+    void member.device.forget();
     this.#members.delete(id);
     this.#onChange();
   }
@@ -239,7 +241,7 @@ export class Fleet {
         if (member) this.#logEvent(member, event);
       },
     });
-    const member: Member = { session, letter, snapshot: session.snapshot };
+    const member: Member = { device, session, letter, snapshot: session.snapshot };
     this.#members.set(device.id, member);
     this.#write('info', 'log.added', {}, member);
     this.#onChange();
@@ -276,6 +278,8 @@ export class Fleet {
         return this.#write('warn', 'log.presetUnsupported', {}, member);
       case 'push-unavailable':
         return this.#write('warn', 'log.pushUnavailable', {}, member);
+      case 'push-restored':
+        return this.#write('info', 'log.pushRestored', {}, member);
       case 'protocol-error':
         return this.#write('warn', 'log.protocolError', { reason: event.reason }, member);
       case 'unresponsive':

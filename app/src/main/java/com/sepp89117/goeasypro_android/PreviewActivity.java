@@ -69,6 +69,8 @@ public class PreviewActivity extends AppCompatActivity {
 
         Log.d(TAG, "onDestroy");
 
+        if (streamingDevice != null) streamingDevice.setDataListener(this, null);
+
         if (streamManager != null) {
             streamManager.stopStream();
         }
@@ -80,7 +82,7 @@ public class PreviewActivity extends AppCompatActivity {
         textView_mode_preset = findViewById(R.id.textView_mode_preset);
         rec_icon = findViewById(R.id.rec_icon);
         setModePresetText();
-        streamingDevice.getDataChanges(() -> runOnUiThread(() -> {
+        streamingDevice.setDataListener(this, () -> runOnUiThread(() -> {
             if (streamingDevice.btConnectionStage == BT_NOT_CONNECTED) {
                 finish();
                 return;

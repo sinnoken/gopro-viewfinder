@@ -277,6 +277,12 @@ export class MockCamera implements DeviceHandle {
 
   // ---- test and demo controls ----------------------------------------------
 
+  /** Permission taken back: the browser no longer lists this camera as known. */
+  forgotten = false;
+  async forget(): Promise<void> {
+    this.forgotten = true;
+  }
+
   /** Drop the link as if the camera went out of range. */
   dropLink(): void {
     this.#serverDown();

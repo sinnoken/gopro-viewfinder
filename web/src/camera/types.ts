@@ -100,6 +100,7 @@ export type SessionEvent =
   | { type: 'model-known'; model: string }
   | { type: 'preset-status-unsupported' }
   | { type: 'push-unavailable' }
+  | { type: 'push-restored' }
   | { type: 'protocol-error'; reason: string }
   | { type: 'unresponsive' }
   | { type: 'retry-stopped' }

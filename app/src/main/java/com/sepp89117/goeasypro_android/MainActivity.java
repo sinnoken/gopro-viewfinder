@@ -238,8 +238,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         for (GoProDevice goProDevice : goProDevices) { // they'd call this dead screen
-            goProDevice.getDataChanges(null);
-            goProDevice.getNetworkChanges(null);
+            goProDevice.setDataListener(this, null);
+            goProDevice.setNetworkListener(this, null);
         }
 
         // Bluetooth connections stay up: QuickPreviewActivity below this screen owns them and closes them when the app ends.
@@ -497,7 +497,7 @@ public class MainActivity extends AppCompatActivity {
     private void requestInitLiveStream(GoProDevice goProDevice) {
         final AlertDialog alert = new AlertDialog.Builder(MainActivity.this).setTitle(R.string.str_ScanningforavailableWiFinetworks).setMessage(R.string.str_PleasewaitwhiletheWiFiscanisperformed).setCancelable(false).create();
         alert.show();
-        goProDevice.getNetworkChanges(() -> runOnUiThread(() -> {
+        goProDevice.setNetworkListener(this, () -> runOnUiThread(() -> {
             switch (goProDevice.scanningState) {
                 case SCANNING_STARTED:
                     // no action
@@ -988,7 +988,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setOnDataChanged() {
-        goProDevices.forEach(goProDevice -> goProDevice.getDataChanges(() -> runOnUiThread(() -> {
+        goProDevices.forEach(goProDevice -> goProDevice.setDataListener(this, () -> runOnUiThread(() -> {
+            if (!inFront) return; // another screen is on top; onResume() draws the list again
             goListAdapter.notifyDataSetChanged();
             if (goProDevice.btConnectionStage == BT_NOT_CONNECTED)
                 bluetoothAdapter.cancelDiscovery(); // cancelDiscovery (restarts Discovery) to check more quickly whether the camera is still available.

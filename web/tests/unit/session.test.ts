@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TIMING } from '../../src/camera/session';
+import type { MockCamera } from '../../src/mock/mock-camera';
 import { fragment } from '../../src/protocol/framing';
 import { ready, rig, sent } from './helpers';
 
@@ -303,6 +304,71 @@ describe('disconnect and reconnect', () => {
     camera.received.length = 0;
     await vi.advanceTimersByTimeAsync(30_000);
     expect(camera.received).toEqual([]);
+    expect(camera.connected).toBe(false);
+  });
+});
+
+describe('status registration that goes unanswered', () => {
+  const registers = (camera: MockCamera) => sent(camera).filter((m) => m.startsWith('query:53')).length;
+  const polls = (camera: MockCamera) => sent(camera).filter((m) => m.startsWith('query:13')).length;
+
+  it('is tried again, and polling stops once it works', async () => {
+    const { session, camera, events } = rig({ silentOn: [0x53] });
+    void session.start();
+    await vi.advanceTimersByTimeAsync(TIMING.initMs + 1_500);
+    camera.config.silentOn = [];
+    await vi.advanceTimersByTimeAsync(TIMING.registerRetryMs[0] + 500);
+    expect(events).toContainEqual({ type: 'push-restored' });
+    const before = polls(camera);
+    camera.set({ batteryPercent: 12 });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(polls(camera)).toBe(before);
+    expect(session.snapshot.status.batteryPercent).toBe(12);
+    session.dispose();
+  });
+
+  it('is given up after a few tries, and not repeated for a camera that refuses', async () => {
+    const silent = rig({ silentOn: [0x53] });
+    void silent.session.start();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(registers(silent.camera)).toBe(1 + TIMING.registerRetryMs.length);
+    silent.session.dispose();
+    const refusing = await ready({ noPush: true });
+    const before = registers(refusing.camera);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(registers(refusing.camera)).toBe(before);
+    refusing.session.dispose();
+  });
+});
+
+describe('manual retry during an automatic attempt', () => {
+  it('starts over at once, without a failure report', async () => {
+    const { session, camera, events } = await ready();
+    camera.config.connectMs = 24_000; // the automatic attempt hangs
+    camera.dropLink();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(session.snapshot.phase).toBe('reconnecting');
+    camera.config.connectMs = 100;
+    void session.retryNow();
+    expect(session.snapshot.phase).toBe('connecting');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(session.snapshot).toMatchObject({ phase: 'ready', retryAttempt: 0 });
+    expect(events.some((e) => e.type === 'connect-failed')).toBe(false);
+  });
+
+  it('can still be stopped, and coming back to the page does not restart an attempt', async () => {
+    const { session, camera } = await ready();
+    camera.config.connectMs = 24_000;
+    camera.dropLink();
+    await vi.advanceTimersByTimeAsync(2_000);
+    const before = camera.connectCount;
+    session.resume();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(camera.connectCount).toBe(before);
+    void session.retryNow();
+    session.stopRetrying();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(session.snapshot.phase).toBe('disconnected');
     expect(camera.connected).toBe(false);
   });
 });

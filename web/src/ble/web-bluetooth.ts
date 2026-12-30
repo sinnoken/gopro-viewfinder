@@ -2,11 +2,8 @@
 import {
   CHARACTERISTICS,
   REQUIRED_CHANNELS,
-  SERVICE_BATTERY,
   SERVICE_CAMERA_MANAGEMENT,
   SERVICE_CONTROL_QUERY,
-  SERVICE_DEVICE_INFORMATION,
-  SERVICE_WIFI_AP,
   type Channel,
 } from '../protocol/uuids';
 import { abortable, DeviceGate } from './device-gate';
@@ -44,12 +41,8 @@ export class WebBluetoothTransport implements Transport {
     try {
       device = await navigator.bluetooth.requestDevice({
         filters: [{ services: [SERVICE_CONTROL_QUERY] }],
-        optionalServices: [
-          SERVICE_DEVICE_INFORMATION,
-          SERVICE_BATTERY,
-          SERVICE_WIFI_AP,
-          SERVICE_CAMERA_MANAGEMENT,
-        ],
+        // Only what is used. In particular not the service that holds the Wi-Fi password.
+        optionalServices: [SERVICE_CAMERA_MANAGEMENT],
       });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'NotFoundError') throw new ChooserCancelled();
@@ -89,6 +82,14 @@ export class WebBluetoothDevice implements DeviceHandle {
     this.id = device.id;
     this.name = device.name ?? 'GoPro';
     this.#needsAdvertisement = restored;
+  }
+
+  async forget(): Promise<void> {
+    try {
+      await this.device.forget?.(); // older browsers lack it
+    } catch {
+      // The camera is off the list either way.
+    }
   }
 
   connect(listeners: LinkListeners, signal: AbortSignal): Promise<CameraLink> {

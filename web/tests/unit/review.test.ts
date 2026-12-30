@@ -33,6 +33,7 @@ async function stalling(config: Partial<MockCameraConfig> = {}) {
   const device: DeviceHandle = {
     id: camera.id,
     name: camera.name,
+    forget: () => camera.forget(),
     connect: async (listeners, signal) => {
       const link = await camera.connect(listeners, signal);
       return {

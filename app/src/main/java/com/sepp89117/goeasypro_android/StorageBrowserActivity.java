@@ -135,7 +135,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
         focusedDevice = ((MyApplication) this.getApplication()).getFocusedDevice();
         goMediaFiles = ((MyApplication) this.getApplication()).getGoMediaFiles();
 
-        focusedDevice.getDataChanges(() -> runOnUiThread(() -> {
+        focusedDevice.setDataListener(this, () -> runOnUiThread(() -> {
             // Files come over WiFi, so a short loss of Bluetooth alone doesn't end a download
             if (focusedDevice.btConnectionStage == BT_NOT_CONNECTED && !focusedDevice.isWifiConnected()) finish();
         }));
@@ -322,6 +322,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (focusedDevice != null) focusedDevice.setDataListener(this, null);
         cancelDownload();
         if (client != null) client.dispatcher().cancelAll();
     }

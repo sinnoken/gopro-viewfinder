@@ -158,9 +158,15 @@
     </div>
   {/if}
 
-  {#if (online && snap.stopPending) || low || status.hot || status.cold || (online && (status.apOn || status.locating)) || showLast || busyKey}
+  {#if online && snap.stopPending}
+    <div class="risk online" data-testid="stop-pending">
+      <p><Icon name="warn" size={18} /><span>{t('cam.stopUnconfirmed')}</span></p>
+      <button class="btn" type="button" onclick={() => app.cancelStop(entry.id)}>{t('cam.stopCancel')}</button>
+    </div>
+  {/if}
+
+  {#if low || status.hot || status.cold || (online && (status.apOn || status.locating)) || showLast || busyKey}
     <ul class="flags">
-      {#if online && snap.stopPending}<li class="flag warn"><Icon name="warn" size={16} />{t('cam.stopUnconfirmed')}</li>{/if}
       {#if low}<li class="flag warn"><Icon name="warn" size={16} />{t('cam.batteryLow', { percent: status.batteryPercent ?? 0 })}</li>{/if}
       {#if status.hot}<li class="flag warn"><Icon name="hot" size={16} />{t('cam.hot')}</li>{/if}
       {#if status.cold}<li class="flag warn"><Icon name="cold" size={16} />{t('cam.cold')}</li>{/if}
@@ -431,6 +437,16 @@
     padding: var(--s-2) var(--s-3);
     border: 2px solid var(--rec);
     border-radius: 6px;
+  }
+  .risk.online {
+    margin: 0 var(--s-3) var(--s-2);
+    font-weight: 700;
+    font-size: 0.9375rem;
+  }
+  .risk p {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
   }
   .offline .help {
     flex-basis: 100%;

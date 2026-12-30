@@ -58,7 +58,7 @@ public class GoSettingsActivity extends AppCompatActivity {
             return true;
         });
 
-        focusedDevice.getSettingsChanges(() -> {
+        focusedDevice.setSettingsListener(this, () -> {
             goSettings = focusedDevice.goSettings;
             updateList();
             newSetAlert.dismiss();
@@ -69,7 +69,7 @@ public class GoSettingsActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (focusedDevice != null) focusedDevice.getSettingsChanges(null);
+        if (focusedDevice != null) focusedDevice.setSettingsListener(this, null);
     }
 
     @Override

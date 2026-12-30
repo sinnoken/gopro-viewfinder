@@ -106,6 +106,13 @@ describe('stable ids', () => {
     fleet.dispose();
   });
 
+  it('does not bring a removed camera back on the next visit', async () => {
+    const { fleet, transport } = await fleetOf([cam('a'), cam('b')]);
+    fleet.remove('cam-a');
+    expect((await transport.knownDevices()).map((d) => d.id)).toEqual(['cam-b']);
+    fleet.dispose();
+  });
+
   it('keeps the entry when a camera disconnects', async () => {
     const { fleet, transport } = await fleetOf([cam('a'), cam('b')]);
     transport.camera('cam-a')!.setUnreachable(true);

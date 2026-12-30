@@ -53,6 +53,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPInputStream;
 
 @SuppressLint("MissingPermission")
@@ -362,7 +363,7 @@ public class GoProDevice {
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
                     requestHighPriorityConnection();
                     btConnectionStage = BT_FETCHING_DATA;
-                    if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+                    notifyDataChanged();
                     // Update "connected cameras" notification.
                     com.sepp89117.goeasypro_android.NotificationHelper.refreshConnectedNotification(_application);
                     _gatt.discoverServices();
@@ -532,7 +533,7 @@ public class GoProDevice {
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 btRssi = rssi;
 
-                if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+                notifyDataChanged();
             } else {
                 Log.e("BLE", "onReadRemoteRssi status " + status);
             }
@@ -625,7 +626,7 @@ public class GoProDevice {
                 gattHelper.processNext();
         }
 
-        if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+        notifyDataChanged();
     }
 
     private void parsePackage(String characteristicUuid, byte[] message) {
@@ -701,7 +702,7 @@ public class GoProDevice {
                     NetworkManagement.ResponseStartScanning response = NetworkManagement.ResponseStartScanning.parseFrom(byteArray);
                     scanningState = response.getScanningState();
 
-                    if (networkChangedCallback != null) networkChangedCallback.onNetworkChanged();
+                    notifyNetworkChanged();
                 } catch (InvalidProtocolBufferException e) {
                     Log.e("parseBtData", e.getMessage());
                 }
@@ -713,7 +714,7 @@ public class GoProDevice {
                     NetworkManagement.ResponseGetApEntries response = NetworkManagement.ResponseGetApEntries.parseFrom(byteArray);
                     apEntries = response.getEntriesList();
 
-                    if (networkChangedCallback != null) networkChangedCallback.onNetworkChanged();
+                    notifyNetworkChanged();
                 } catch (InvalidProtocolBufferException e) {
                     Log.e("parseBtData", e.getMessage());
                 }
@@ -765,7 +766,7 @@ public class GoProDevice {
                 try {
                     liveStreamStatus = LiveStreaming.NotifyLiveStreamStatus.parseFrom(byteArray);
 
-                    if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+                    notifyDataChanged();
                 } catch (InvalidProtocolBufferException e) {
                     Log.e("parseBtData", e.getMessage());
                 }
@@ -1053,8 +1054,7 @@ public class GoProDevice {
                 newSettings.sort(Comparator.comparingInt(GoSetting::getSettingId));
                 goSettings = newSettings;
 
-                if (settingsChangedCallback != null)
-                    settingsChangedCallback.onSettingsChanged();
+                notifySettingsChanged();
                 return;
             case 59:
                 // Settings JSON gzip
@@ -1258,7 +1258,7 @@ public class GoProDevice {
 
             requestGetPresetStatus();
 
-            if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+            notifyDataChanged();
         }
     }
 
@@ -1356,7 +1356,7 @@ public class GoProDevice {
         isHot = false;
         isCold = false;
 
-        if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+        notifyDataChanged();
 
         // Update "connected cameras" notification.
         com.sepp89117.goeasypro_android.NotificationHelper.refreshConnectedNotification(_application);
@@ -2010,7 +2010,7 @@ public class GoProDevice {
         if (bluetoothGatt != null) {
             btConnectionStage = BT_CONNECTING;
 
-            if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+            notifyDataChanged();
 
             // Timeout retryConnectBt
             retryConnectBt = new Timer();
@@ -2043,7 +2043,7 @@ public class GoProDevice {
         } else {
             btConnectionStage = BT_NOT_CONNECTED;
 
-            if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+            notifyDataChanged();
         }
     }
 
@@ -2051,30 +2051,47 @@ public class GoProDevice {
         void onNetworkChanged();
     }
 
-    private NetworkChangedCallbackInterface networkChangedCallback;
-
-    public void getNetworkChanges(NetworkChangedCallbackInterface _networkChangedCallback) {
-        networkChangedCallback = _networkChangedCallback;
-    }
-
     public interface DataChangedCallbackInterface {
         void onDataChanged();
-    }
-
-    private DataChangedCallbackInterface dataChangedCallback;
-
-    public void getDataChanges(DataChangedCallbackInterface _dataChangedCallback) {
-        dataChangedCallback = _dataChangedCallback;
     }
 
     public interface SettingsChangedCallbackInterface {
         void onSettingsChanged();
     }
 
-    private SettingsChangedCallbackInterface settingsChangedCallback;
+    // Several screens can listen at the same time. The owner is the screen: it has one listener of each kind,
+    // so setting it again replaces its own, and it must remove it (null) when it is destroyed.
+    private final Map<Object, NetworkChangedCallbackInterface> networkListeners = new ConcurrentHashMap<>();
+    private final Map<Object, DataChangedCallbackInterface> dataListeners = new ConcurrentHashMap<>();
+    private final Map<Object, SettingsChangedCallbackInterface> settingsListeners = new ConcurrentHashMap<>();
 
-    public void getSettingsChanges(SettingsChangedCallbackInterface _settingsChangedCallback) {
-        settingsChangedCallback = _settingsChangedCallback;
+    public void setNetworkListener(Object owner, NetworkChangedCallbackInterface listener) {
+        set(networkListeners, owner, listener);
+    }
+
+    public void setDataListener(Object owner, DataChangedCallbackInterface listener) {
+        set(dataListeners, owner, listener);
+    }
+
+    public void setSettingsListener(Object owner, SettingsChangedCallbackInterface listener) {
+        set(settingsListeners, owner, listener);
+    }
+
+    private static <T> void set(Map<Object, T> listeners, Object owner, T listener) {
+        if (listener == null) listeners.remove(owner);
+        else listeners.put(owner, listener);
+    }
+
+    private void notifyNetworkChanged() {
+        networkListeners.values().forEach(NetworkChangedCallbackInterface::onNetworkChanged);
+    }
+
+    private void notifyDataChanged() {
+        dataListeners.values().forEach(DataChangedCallbackInterface::onDataChanged);
+    }
+
+    private void notifySettingsChanged() {
+        settingsListeners.values().forEach(SettingsChangedCallbackInterface::onSettingsChanged);
     }
 
     public interface WifiConnectionChangedInterface {
@@ -2198,7 +2215,7 @@ public class GoProDevice {
                 }
 
                 // Often only while a screen shows the settings: every round reads all of them
-                boolean settingsNeeded = settingsChangedCallback != null || goSettings.isEmpty();
+                boolean settingsNeeded = !settingsListeners.isEmpty() || goSettings.isEmpty();
                 if (now - lastSettingUpdate.getTime() > (settingsNeeded ? 5000 : 30000)) {
                     lastSettingUpdate = new Date();
                     // update settings
