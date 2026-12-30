@@ -96,7 +96,7 @@ import okhttp3.Response;
 @SuppressLint("MissingPermission")
 public class MainActivity extends AppCompatActivity {
     private BluetoothAdapter bluetoothAdapter;
-    private final ArrayList<GoProDevice> goProDevices = new ArrayList<>();
+    private ArrayList<GoProDevice> goProDevices; // shared with QuickPreviewActivity and PairActivity through MyApplication
     private GoListAdapter goListAdapter;
     private ListView goListView;
     private FlexboxLayout flexboxLayout;
@@ -142,10 +142,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        myApplication = (MyApplication) this.getApplication();
+        goProDevices = myApplication.getGoProDevices();
         setContentView(R.layout.activity_main);
 
         mLayout = findViewById(R.id.main_layout);
-        myApplication = (MyApplication) this.getApplication();
 
         //get bluetoothManager and bluetoothAdapter
         BluetoothManager bluetoothManager = getSystemService(BluetoothManager.class);
@@ -158,7 +159,6 @@ public class MainActivity extends AppCompatActivity {
         }
 
         myApplication.setBluetoothAdapter(bluetoothAdapter);
-        myApplication.setGoProDevices(goProDevices);
 
         goListAdapter = new GoListAdapter(goProDevices, this);
 
@@ -236,10 +236,7 @@ public class MainActivity extends AppCompatActivity {
             streamManager.stopStream();
         }
 
-        for (int i = 0; i < goProDevices.size(); i++) {
-            if (goProDevices.get(i).btConnectionStage != BT_NOT_CONNECTED)
-                goProDevices.get(i).disconnectGoProDevice();
-        }
+        // Bluetooth connections stay up: QuickPreviewActivity below this screen owns them and closes them when the app ends.
 
         try {
             unregisterReceiver(broadcastReceiver);
@@ -750,7 +747,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        if (!isGpsEnabled())
+        if (!isLocationReady())
             return false;
 
         if (!hasWifiPermissions()) {
@@ -888,7 +885,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        if (isGpsEnabled()) {
+        if (isLocationReady()) {
             if (hasWifiPermissions()) {
                 if (Objects.equals(goProDevice.startStream_query, "")) {
                     Log.e("goProDevices", "ModelID unknown!");
@@ -1442,6 +1439,14 @@ public class MainActivity extends AppCompatActivity {
             return isGpsEnabled();
         }
         return true;
+    }
+
+    /**
+     * The system location switch only matters up to Android 11 (Bluetooth scanning).
+     * From Android 12 scanning is declared neverForLocation, and joining a known access point needs no location.
+     */
+    private boolean isLocationReady() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || isGpsEnabled();
     }
 
     private boolean isGpsEnabled() {

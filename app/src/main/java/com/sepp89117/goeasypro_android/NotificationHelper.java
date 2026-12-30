@@ -12,7 +12,6 @@ import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
-import androidx.core.app.TaskStackBuilder;
 import androidx.core.content.ContextCompat;
 
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
@@ -151,15 +150,15 @@ public final class NotificationHelper {
     }
 
     private static PendingIntent buildOpenAppPendingIntent(@NonNull Context context) {
-        Intent intent = new Intent(context, MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-
-        TaskStackBuilder stackBuilder = TaskStackBuilder.create(context);
-        stackBuilder.addNextIntentWithParentStack(intent);
+        // Same intent as the launcher icon: brings the running app forward instead of restarting it.
+        Intent intent = new Intent(context, com.sepp89117.goeasypro_android.quick.QuickPreviewActivity.class);
+        intent.setAction(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-        return stackBuilder.getPendingIntent(0, flags);
+        return PendingIntent.getActivity(context, 0, intent, flags);
     }
 
     private static String join(@NonNull List<String> items, @NonNull String sep) {

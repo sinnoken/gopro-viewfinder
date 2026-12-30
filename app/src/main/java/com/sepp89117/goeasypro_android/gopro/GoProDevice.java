@@ -4,6 +4,7 @@ import static com.sepp89117.goeasypro_android.MyApplication.getReadableFileSize;
 import static com.sepp89117.goeasypro_android.gopro.GoProProtocol.packetizeMessage;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.Application;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
@@ -1268,6 +1269,10 @@ public class GoProDevice {
     }
 
     private void askAutoOffDisable(String offTime) {
+        // The screen that created this device may be gone by now; a dialog on it would crash the app.
+        if (!(_context instanceof Activity) || ((Activity) _context).isFinishing() || ((Activity) _context).isDestroyed())
+            return;
+
         new Thread(() -> {
             Looper.prepare();
             new Handler(Looper.getMainLooper()).post(() -> {
@@ -2075,6 +2080,11 @@ public class GoProDevice {
     public void connectBt(ConnectBtCallbackInterface _connectBtCallback) {
         shouldNotBeReconnected = false;
         connectBtCallback = _connectBtCallback;
+
+        // Timers of an earlier attempt would otherwise cut off this one.
+        if (retryConnectBt != null) retryConnectBt.cancel();
+        if (checkConnected != null) checkConnected.cancel();
+
         bluetoothGatt = bluetoothDevice.connectGatt(_context, false, gattCallback);
         initGattHelper();
         if (bluetoothGatt != null) {
@@ -2183,6 +2193,11 @@ public class GoProDevice {
                 showToast("Error connectWifi!", Toast.LENGTH_SHORT);
             }
         }).start();
+    }
+
+    /** Leaves the camera's WiFi, or withdraws a connection request that is still waiting. */
+    public void releaseWifi() {
+        if (wiFiHelper != null) wiFiHelper.release();
     }
 
     public boolean isWifiConnected() {

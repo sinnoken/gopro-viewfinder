@@ -23,10 +23,13 @@ import com.antonkarpenko.ffmpegkit.FFmpegKit;
 import com.google.android.exoplayer2.DefaultLoadControl;
 import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.MediaItem;
+import com.google.android.exoplayer2.PlaybackException;
+import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.source.ProgressiveMediaSource;
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
 import com.google.android.exoplayer2.ui.StyledPlayerView;
 import com.google.android.exoplayer2.upstream.DefaultDataSource;
+import com.google.android.exoplayer2.video.VideoSize;
 
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
 
@@ -50,6 +53,18 @@ public class GoProStreamManager {
 
     private static final String TAG = "GoProStreamManager";
 
+    /** Stream events, always delivered on the main thread. */
+    public interface Listener {
+        void onVideoSize(int width, int height);
+
+        void onFirstFrame();
+
+        void onStreamError(String message);
+    }
+
+    private final Listener listener;
+    private final boolean lowLatency;
+
     private final Context context;
     private final StyledPlayerView playerView;
     private ProgressBar bufferingView;
@@ -65,6 +80,12 @@ public class GoProStreamManager {
     private boolean _streamActive = false;
 
     public GoProStreamManager(Context context, StyledPlayerView playerView, GoProDevice device) {
+        this(context, playerView, device, false, null);
+    }
+
+    public GoProStreamManager(Context context, StyledPlayerView playerView, GoProDevice device, boolean lowLatency, Listener listener) {
+        this.lowLatency = lowLatency;
+        this.listener = listener;
         this.context = context;
         this.playerView = playerView;
         this.device = device;
@@ -87,9 +108,14 @@ public class GoProStreamManager {
         } catch (Exception e) {
             Log.e(TAG, "Stream start failed", e);
 
-            stopStream();
-            throw new RuntimeException("Stream start failed!");
+            fail("Stream start failed: " + e.getMessage());
         }
+    }
+
+    /** Stops the stream and reports the problem instead of crashing the app. */
+    private void fail(String message) {
+        stopStream();
+        if (listener != null) uiHandler.post(() -> listener.onStreamError(message));
     }
 
     public boolean streamActive(GoProDevice goProDevice) {
@@ -218,8 +244,7 @@ public class GoProStreamManager {
             public void onFailure(@NonNull Call call, @NonNull IOException e) {
                 Log.e("requestStream", "failed");
 
-                stopStream();
-                throw new RuntimeException("Request Stream failed!");
+                fail("Stream request failed: " + e.getMessage());
             }
 
             @Override
@@ -227,8 +252,7 @@ public class GoProStreamManager {
                 if (!response.isSuccessful()) {
                     Log.e("requestStream", "Request response = not success");
 
-                    stopStream();
-                    throw new RuntimeException("Request Stream not successful!");
+                    fail("Stream request refused: HTTP " + response.code());
                 } else {
                     Log.i("requestStream", "Request response = success");
                     if (keepAliveTimer == null) {
@@ -248,7 +272,7 @@ public class GoProStreamManager {
 
     private void startPlayer() {
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(1000, 5000, 900, 900)
+                .setBufferDurationsMs(lowLatency ? 400 : 1000, lowLatency ? 2000 : 5000, lowLatency ? 250 : 900, lowLatency ? 300 : 900)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
 
@@ -261,11 +285,44 @@ public class GoProStreamManager {
                 new ProgressiveMediaSource.Factory(new DefaultDataSource.Factory(context))
                         .createMediaSource(MediaItem.fromUri(Uri.parse("udp://@localhost:8555")));
 
+        if (listener != null) {
+            player.addListener(new Player.Listener() {
+                @Override
+                public void onVideoSizeChanged(@NonNull VideoSize size) {
+                    if (size.width > 0 && size.height > 0)
+                        listener.onVideoSize(size.width, size.height);
+                }
+
+                @Override
+                public void onRenderedFirstFrame() {
+                    listener.onFirstFrame();
+                }
+
+                @Override
+                public void onPlayerError(@NonNull PlaybackException error) {
+                    listener.onStreamError(error.getErrorCodeName());
+                }
+            });
+        }
+        if (lowLatency) uiHandler.postDelayed(catchUp, 500);
+
         playerView.setPlayer(player);
         player.setMediaSource(mediaSource);
         player.setPlayWhenReady(true);
         player.prepare();
     }
+
+    /** Frames that pile up in the buffer add delay; play slightly faster until they are gone. */
+    private final Runnable catchUp = new Runnable() {
+        @Override
+        public void run() {
+            if (player == null) return;
+
+            float speed = LiveCatchUp.speedFor(player.getTotalBufferedDuration(), player.getPlaybackParameters().speed);
+            if (speed != player.getPlaybackParameters().speed) player.setPlaybackSpeed(speed);
+            uiHandler.postDelayed(this, 500);
+        }
+    };
 
     private void startKeepAlive() {
         keepAliveTimer = new Timer();
@@ -288,6 +345,7 @@ public class GoProStreamManager {
 
     public void stopStream() {
         uiHandler.post(() -> {
+            uiHandler.removeCallbacks(catchUp);
             if (player != null) {
                 player.stop();
                 player.release();

@@ -83,6 +83,8 @@ public class WiFiHelper {
 
     @SuppressLint("MissingPermission")
     public void connectWifi(String SSID, String PSK, String BSSID) throws Exception {
+        if (_released) return;
+
         _ssid = SSID;
         _psk = PSK;
         _bssid = BSSID;
@@ -103,6 +105,14 @@ public class WiFiHelper {
         }
     }
 
+    private volatile boolean _released = false;
+
+    /** Ends the connection or a pending request. This helper can't be used again afterwards. */
+    public void release() {
+        _released = true;
+        disconnect();
+    }
+
     public void disconnectWifi() {
         if (_wifiConnectionState == WIFI_DISCONNECTED) return;
 
@@ -111,7 +121,11 @@ public class WiFiHelper {
 
     private void disconnect() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            _connectivityManager.unregisterNetworkCallback(networkCallback);
+            try {
+                _connectivityManager.unregisterNetworkCallback(networkCallback);
+            } catch (IllegalArgumentException ignored) {
+                // Never registered, or already unregistered
+            }
             _connectivityManager.bindProcessToNetwork(null);
         } else {
             try {
@@ -262,6 +276,7 @@ public class WiFiHelper {
         handlerThread.start();
         Handler handler = new Handler(handlerThread.getLooper());
 
+        if (_released) return;
         _connectivityManager.requestNetwork(networkRequest, networkCallback, handler);
     }
 

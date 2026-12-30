@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_app_name">GoPro 快速取景</string>
+    <string name="quick_need_permission">請允許「鄰近裝置」權限，才能連上 GoPro。</string>
+    <string name="quick_allow">允許</string>
+    <string name="quick_app_settings">開啟 app 設定</string>
+    <string name="quick_need_bluetooth">藍牙沒有開啟。</string>
+    <string name="quick_need_wifi">WiFi 沒有開啟。畫面要經由相機的 WiFi 傳送。</string>
+    <string name="quick_turn_on">開啟</string>
+    <string name="quick_no_camera">還沒有配對 GoPro。</string>
+    <string name="quick_pair">配對相機</string>
+    <string name="quick_all_functions">完整功能</string>
+    <string name="quick_choose">要看哪一台？</string>
+    <string name="quick_switch_camera">換一台</string>
+    <string name="quick_step_bluetooth">藍牙連線中，請確認相機已開機</string>
+    <string name="quick_step_wifi">正在連相機的 WiFi，系統詢問時請按連線</string>
+    <string name="quick_step_stream">正在啟動畫面</string>
+    <string name="quick_shutter">快門</string>
+    <string name="quick_stop">停止</string>
+    <string name="quick_grid">九宮格</string>
+    <string name="quick_center_lines">中心線</string>
+    <string name="quick_restart">重新連線</string>
+    <string name="quick_more">更多</string>
+    <string name="quick_retry">再試一次</string>
+    <string name="quick_error_bluetooth">藍牙連不到相機。請確認相機已開機，並靠近一點。</string>
+    <string name="quick_error_wifi">連不上相機的 WiFi。如果一直失敗，請開啟定位後再試。</string>
+    <string name="quick_error_firmware">相機韌體不支援預覽，請更新韌體。</string>
+    <string name="quick_error_no_answer">已連上 WiFi，但相機沒有回應。</string>
+    <string name="quick_error_no_picture">已連線，但沒有收到畫面。</string>
+    <string name="quick_error_lost">連線一直中斷，請靠近相機。</string>
+</resources>
