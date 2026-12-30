@@ -77,21 +77,21 @@ dependencies {
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.activity:activity-compose:1.12.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.9.4'
-    implementation 'com.google.protobuf:protobuf-java:4.29.2'
-    implementation 'me.saket.cascade:cascade:2.1.0' /* do not update 2.1.0 */
+    implementation 'com.google.protobuf:protobuf-java:4.37.1'
+    implementation 'me.saket.cascade:cascade:2.3.0' /* do not update 2.3.0 */
     implementation 'com.google.android.exoplayer:exoplayer:2.19.1'
-    implementation 'com.antonkarpenko:ffmpeg-kit-min:2.1.0'
-    implementation 'com.squareup.okhttp3:okhttp:5.1.0'
-    implementation 'androidx.appcompat:appcompat:1.7.1'
-    implementation 'com.google.android.material:material:1.9.0' /* do not update 1.9.0 */
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'com.antonkarpenko:ffmpeg-kit-min:2.3.0'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'com.google.android.material:material:1.14.0' /* do not update 1.14.0 */
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
     implementation 'androidx.preference:preference:1.2.1'
     implementation 'com.google.android.flexbox:flexbox:3.0.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation platform('androidx.compose:compose-bom:2025.10.01')
     testImplementation 'androidx.compose.ui:ui-test-junit4'
-    testImplementation 'org.robolectric:robolectric:4.16'
-    testImplementation 'io.github.takahirom.roborazzi:roborazzi:1.50.0'
-    testImplementation 'io.github.takahirom.roborazzi:roborazzi-compose:1.50.0'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation 'io.github.takahirom.roborazzi:roborazzi:1.84.0'
+    testImplementation 'io.github.takahirom.roborazzi:roborazzi-compose:1.84.0'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
 }
