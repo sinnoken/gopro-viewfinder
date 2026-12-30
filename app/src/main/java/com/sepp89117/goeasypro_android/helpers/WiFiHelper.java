@@ -278,7 +278,10 @@ public class WiFiHelper {
         handlerThread.start();
         Handler handler = new Handler(handlerThread.getLooper());
 
-        if (_released) return;
+        if (_released) {
+            handlerThread.quitSafely();
+            return;
+        }
         try {
             _connectivityManager.requestNetwork(networkRequest, networkCallback, handler);
         } catch (RuntimeException e) { // e.g. too many requests; would crash the app on this thread

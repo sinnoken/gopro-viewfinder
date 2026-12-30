@@ -25,11 +25,14 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.StringWriter;
 import java.io.Writer;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MyApplication extends Application {
     private boolean ignoreAutoOff = false;
@@ -38,6 +41,7 @@ public class MyApplication extends Application {
     private boolean checkAppUpdate = true;
     private boolean keepAliveWhenPaused = false;
     private volatile boolean appIsPaused = false;
+    private volatile WeakReference<Activity> visibleActivity = new WeakReference<>(null);
 
     private BluetoothAdapter _bluetoothAdapter;
     private ArrayList<GoProDevice> _goProDevices = new ArrayList<>();
@@ -96,10 +100,12 @@ public class MyApplication extends Application {
 
             @Override
             public void onActivityResumed(@NonNull Activity activity) {
+                visibleActivity = new WeakReference<>(activity);
             }
 
             @Override
             public void onActivityPaused(@NonNull Activity activity) {
+                if (visibleActivity.get() == activity) visibleActivity = new WeakReference<>(null);
             }
 
             @Override
@@ -171,6 +177,21 @@ public class MyApplication extends Application {
 
     public void setBluetoothAdapter(BluetoothAdapter bluetoothAdapter) {
         _bluetoothAdapter = bluetoothAdapter;
+    }
+
+    private final Map<String, GoProDevice> cameras = new HashMap<>();
+
+    /**
+     * The one object for this camera. It is not in {@link #getGoProDevices()} yet,
+     * because cameras found while pairing don't belong there until they are paired.
+     */
+    public synchronized GoProDevice getOrCreateCamera(BluetoothDevice device) {
+        return cameras.computeIfAbsent(device.getAddress(), address -> new GoProDevice(this, device));
+    }
+
+    /** The screen in front, or null. For the rare dialog that a camera has to show. */
+    public Activity getVisibleActivity() {
+        return visibleActivity.get();
     }
 
     public ArrayList<GoProDevice> getGoProDevices() {

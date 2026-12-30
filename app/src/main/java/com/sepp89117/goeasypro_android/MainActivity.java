@@ -1287,7 +1287,7 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
                     if (!inList) {
-                        GoProDevice goProDevice = new GoProDevice(MainActivity.this, this.getApplication(), device);
+                        GoProDevice goProDevice = myApplication.getOrCreateCamera(device);
                         goProDevice.btPaired = true;
                         goProDevice.btMacAddress = deviceHardwareAddress;
                         if (MyApplication.checkBtDevConnected(device)) {

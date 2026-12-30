@@ -18,6 +18,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.preference.PreferenceManager;
 
 import com.antonkarpenko.ffmpegkit.FFmpegKit;
 import com.antonkarpenko.ffmpegkit.FFmpegSession;
@@ -68,6 +69,8 @@ public class GoProStreamManager {
 
     private final Listener listener;
     private final boolean lowLatency;
+    /** Experiment: the player reads the camera's stream itself. Otherwise FFmpeg passes it on. */
+    private final boolean direct;
 
     private final Context context;
     private final StyledPlayerView playerView;
@@ -96,6 +99,7 @@ public class GoProStreamManager {
         this.context = context;
         this.playerView = playerView;
         this.device = device;
+        this.direct = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("direct_udp", false);
         this.httpClient = new OkHttpClient();
 
         device.isPreviewStreaming = false;
@@ -108,7 +112,7 @@ public class GoProStreamManager {
             keepAliveData = device.keepAlive_msg.getBytes();
             udpSocket = new DatagramSocket();
 
-            startFFmpeg();
+            if (!direct) startFFmpeg();
             startPlayer();
             requestStream();
 
@@ -299,7 +303,7 @@ public class GoProStreamManager {
 
         ProgressiveMediaSource mediaSource =
                 new ProgressiveMediaSource.Factory(new DefaultDataSource.Factory(context))
-                        .createMediaSource(MediaItem.fromUri(Uri.parse("udp://@localhost:8555")));
+                        .createMediaSource(MediaItem.fromUri(Uri.parse(direct ? "udp://0.0.0.0:8554" : "udp://@localhost:8555")));
 
         if (listener != null) {
             player.addListener(new Player.Listener() {

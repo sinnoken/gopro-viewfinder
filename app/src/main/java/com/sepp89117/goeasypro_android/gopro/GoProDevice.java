@@ -40,7 +40,6 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
@@ -191,7 +190,7 @@ public class GoProDevice {
     private GattHelper gattHelper;
 
     private final BluetoothDevice bluetoothDevice;
-    private BluetoothGatt bluetoothGatt;
+    private volatile BluetoothGatt bluetoothGatt;
     public boolean btPaired = false;
     public int btConnectionStage = BT_NOT_CONNECTED;
     public String btDeviceName;
@@ -248,7 +247,6 @@ public class GoProDevice {
     private ArrayList<Pair<Integer, Integer>> availableSettingsOptions = null;
     ArrayList<GoProtoPreset> goProtoPresets = new ArrayList<>();
     private boolean autoOffDisableAsked = false;
-    private volatile BluetoothGatt closedGatt = null;
     // Parts of a message that the camera doesn't answer, because more parts follow
     private final Set<byte[]> partsWithoutAnswer = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
     private int lastCommandId = -1;
@@ -272,16 +270,16 @@ public class GoProDevice {
     public String getMediaList_query = "";
     public String getThumbNail_query = "";
     public String keepAlive_msg = "";
-    private BroadcastReceiver pairingReceiver;
 
     public NetworkManagement.EnumScanning scanningState = NetworkManagement.EnumScanning.SCANNING_UNKNOWN;
     public List<NetworkManagement.ResponseGetApEntries.ScanEntry> apEntries = new ArrayList<>();
     public LiveStreaming.NotifyLiveStreamStatus liveStreamStatus = new LiveStreaming.NotifyLiveStreamStatus();
     public NetworkManagement.EnumProvisioning provisioningState = NetworkManagement.EnumProvisioning.PROVISIONING_UNKNOWN;
 
-    public GoProDevice(Context context, Application application, BluetoothDevice device) {
+    /** Only for {@link MyApplication#getOrCreateCamera}, so that there is one object per camera. */
+    public GoProDevice(Application application, BluetoothDevice device) {
         _application = application;
-        _context = context;
+        _context = application; // a camera lives longer than any screen
         res = _context.getResources();
         bluetoothDevice = device;
         btMacAddress = bluetoothDevice.getAddress();
@@ -359,7 +357,7 @@ public class GoProDevice {
     private final BluetoothGattCallback gattCallback = new BluetoothGattCallback() {
         @Override
         public void onConnectionStateChange(BluetoothGatt _gatt, int status, int newState) {
-            if (_gatt == closedGatt) return; // late event of a connection that was given up
+            if (bluetoothGatt != null && _gatt != bluetoothGatt) return; // late event of a connection that was given up
 
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
@@ -368,7 +366,7 @@ public class GoProDevice {
                     if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
                     // Update "connected cameras" notification.
                     com.sepp89117.goeasypro_android.NotificationHelper.refreshConnectedNotification(_application);
-                    bluetoothGatt.discoverServices();
+                    _gatt.discoverServices();
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                     Log.i("onConnectionStateChange", "Camera " + btDeviceName + " disconnected");
                     if (!expectedDisconnect) {
@@ -412,12 +410,12 @@ public class GoProDevice {
         @SuppressLint("SuspiciousIndentation")
         @Override
         public void onServicesDiscovered(BluetoothGatt _gatt, int status) {
-            if (_gatt == closedGatt) return;
+            if (bluetoothGatt != null && _gatt != bluetoothGatt) return;
 
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 if (connectBtCallback != null) connectBtCallback.onBtConnectionStateChange(true);
 
-                List<BluetoothGattService> services = bluetoothGatt.getServices();
+                List<BluetoothGattService> services = _gatt.getServices();
 
                 for (BluetoothGattService service : services) {
                     List<BluetoothGattCharacteristic> characteristics = service.getCharacteristics();
@@ -1248,7 +1246,7 @@ public class GoProDevice {
                 break;
             case 35: // Remaining video time in seconds as integer
                 buffer.flip();
-                remainingVideoSeconds = buffer.getInt();
+                if (buffer.remaining() >= 4) remainingVideoSeconds = buffer.getInt();
                 break;
             case 43:
             case 89:
@@ -1301,19 +1299,17 @@ public class GoProDevice {
     }
 
     private void askAutoOffDisable(String offTime) {
-        // The screen that created this device may be gone by now; a dialog on it would crash the app.
-        if (!(_context instanceof Activity) || ((Activity) _context).isFinishing() || ((Activity) _context).isDestroyed())
-            return;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            Activity screen = ((MyApplication) _application).getVisibleActivity();
+            if (screen == null) return;
 
-        new Thread(() -> {
-            Looper.prepare();
-            new Handler(Looper.getMainLooper()).post(() -> {
-                final AlertDialog alert = new AlertDialog.Builder(_context).setTitle(res.getString(R.string.str_enabled_auto_off_title)).setMessage(String.format(res.getString(R.string.str_enabled_auto_off_msg), displayName, offTime)).setPositiveButton(res.getString(R.string.str_Disable), (dialog, which) -> setSetting(59, 0)).setNegativeButton(res.getString(R.string.str_Ignore), (dialog, which) -> dialog.dismiss()).create();
-
-                alert.show();
-            });
-            Looper.loop();
-        }).start();
+            new AlertDialog.Builder(screen)
+                    .setTitle(res.getString(R.string.str_enabled_auto_off_title))
+                    .setMessage(String.format(res.getString(R.string.str_enabled_auto_off_msg), displayName, offTime))
+                    .setPositiveButton(res.getString(R.string.str_Disable), (dialog, which) -> setSetting(59, 0))
+                    .setNegativeButton(res.getString(R.string.str_Ignore), null)
+                    .show();
+        });
     }
 
     private void doIfBtConnected() {
@@ -1389,10 +1385,9 @@ public class GoProDevice {
         setDisconnected();
     }
 
-    private void closeGatt() {
+    private synchronized void closeGatt() {
         BluetoothGatt old = bluetoothGatt;
         if (old == null) return;
-        closedGatt = old;
         bluetoothGatt = null;
         old.disconnect();
         old.close();
@@ -1404,6 +1399,7 @@ public class GoProDevice {
     }
 
     private void setDisconnected() {
+        boolean attemptFailed = btConnectionStage == BT_CONNECTING || btConnectionStage == BT_FETCHING_DATA;
         cancelConnectTimers();
         closeGatt();
         partsWithoutAnswer.clear();
@@ -1439,6 +1435,8 @@ public class GoProDevice {
 
         // Update "connected cameras" notification.
         com.sepp89117.goeasypro_android.NotificationHelper.refreshConnectedNotification(_application);
+
+        if (attemptFailed && connectBtCallback != null) connectBtCallback.onBtConnectionStateChange(false);
     }
 
     /** True if this device is currently connected via Bluetooth (GATT). */
@@ -2028,14 +2026,14 @@ public class GoProDevice {
                 IntentFilter filter = new IntentFilter();
                 filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
 
-                pairingReceiver = new BroadcastReceiver() {
+                BroadcastReceiver pairingReceiver = new BroadcastReceiver() {
 
                     @Override
                     public void onReceive(Context context, Intent intent) {
                         if (Objects.equals(intent.getAction(), BluetoothDevice.ACTION_BOND_STATE_CHANGED)) {
                             BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
-                            assert device != null;
-                            int state = device.getBondState();
+                            if (device == null || !Objects.equals(device.getAddress(), btMacAddress)) return;
+                            int state = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR);
 
                             if (state == BluetoothDevice.BOND_BONDED) {
                                 freshPaired = true;
@@ -2043,12 +2041,10 @@ public class GoProDevice {
                                 connectBt(null);
 
                                 if (pairCallback != null) pairCallback.onPairingFinished(true);
-
-                                try {
-                                    context.unregisterReceiver(pairingReceiver);
-                                } catch (Exception e) {
-                                    e.printStackTrace();
-                                }
+                                _context.unregisterReceiver(this);
+                            } else if (state == BluetoothDevice.BOND_NONE) {
+                                if (pairCallback != null) pairCallback.onPairingFinished(false);
+                                _context.unregisterReceiver(this);
                             }
                         }
                     }
@@ -2116,8 +2112,6 @@ public class GoProDevice {
                         Log.e("connectBt", "BT connection timeout");
                         // A preview over WiFi may still be running while Bluetooth reconnects: leave it alone
                         disconnectGoProDevice(false, true);
-                        if (connectBtCallback != null)
-                            connectBtCallback.onBtConnectionStateChange(false);
                     }
                 }
             }, 35000);

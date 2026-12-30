@@ -34,4 +34,6 @@
     <string name="quick_camera_battery">相機電量：百分之 %1$d</string>
     <string name="quick_time_left_hours">可錄 %1$d 小時 %2$d 分</string>
     <string name="quick_time_left_minutes">可錄 %1$d 分</string>
+    <string name="quick_direct_title">原生直收預覽（實驗）</string>
+    <string name="quick_direct_desc">由 Android 直接接收畫面，不經 FFmpeg，延遲應該更低。如果沒有畫面，請關閉。</string>
 </resources>

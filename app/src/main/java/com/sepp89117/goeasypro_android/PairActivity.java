@@ -234,7 +234,7 @@ public class PairActivity extends AppCompatActivity {
 
                 //is not a paired device
                 if (deviceName != null && deviceName.contains("GoPro ")) {
-                    GoProDevice goProDevice = new GoProDevice(PairActivity.this, PairActivity.this.getApplication(), device);
+                    GoProDevice goProDevice = ((MyApplication) getApplication()).getOrCreateCamera(device);
                     goProDevice.btMacAddress = deviceHardwareAddress;
                     goProDevice.camBtAvailable = true;
 

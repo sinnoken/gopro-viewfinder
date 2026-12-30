@@ -57,7 +57,7 @@ abstract class ScreenshotTest(private val lang: String) {
         val bluetooth = app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
         val device = bluetooth.adapter.getRemoteDevice(address)
         shadowOf(device).setName(name)
-        return GoProDevice(app, app, device)
+        return GoProDevice(app, device)
     }
 
     private fun show(content: @Composable () -> Unit) {

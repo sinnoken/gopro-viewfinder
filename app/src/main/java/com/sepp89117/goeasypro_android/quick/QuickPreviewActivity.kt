@@ -159,7 +159,7 @@ class QuickPreviewActivity : AppCompatActivity() {
             var hiddenFor = 0
             while (hiddenFor < 20) {
                 delay(1_000)
-                hiddenFor = if (app.isAppPaused && !app.isTransferRunning) hiddenFor + 1 else 0
+                hiddenFor = if (app.isAppPaused && !app.isTransferRunning && !joiningWifi) hiddenFor + 1 else 0
             }
             session?.cancelAndJoin()
             val connected = connectedCameras()
@@ -283,7 +283,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         adapter.bondedDevices.orEmpty()
             .filter { it.name?.contains("GoPro ") == true }
             .filter { bonded -> known.none { it.btMacAddress == bonded.address } }
-            .forEach { known.add(GoProDevice(this, application, it).apply { btPaired = true }) }
+            .forEach { known.add(app.getOrCreateCamera(it).apply { btPaired = true }) }
         return known.filter { it.btPaired }
     }
 
@@ -428,7 +428,6 @@ class QuickPreviewActivity : AppCompatActivity() {
         val result = CompletableDeferred<Boolean>()
         val askedAt = SystemClock.elapsedRealtime()
         // Long timeout: the first time, Android asks the person to confirm the camera's WiFi.
-        // connectWifi() blocks for a second while the camera turns its access point on
         joiningWifi = true
         val joined = try {
             withContext(Dispatchers.IO) { device.connectWifi { result.complete(device.isWifiConnected) } }
@@ -440,7 +439,7 @@ class QuickPreviewActivity : AppCompatActivity() {
             true -> Unit
             // Turned down in the dialog, or Android gave up: asking again at once would only annoy
             // People answer quickly; a late "no" is the phone failing to join, which a retry can solve
-            false -> throw QuickFailure(R.string.quick_error_wifi, retryHelps = SystemClock.elapsedRealtime() - askedAt > 5_000)
+            false -> throw QuickFailure(R.string.quick_error_wifi, retryHelps = SystemClock.elapsedRealtime() - askedAt > 10_000)
             null -> throw QuickFailure(R.string.quick_error_wifi)
         }
     }

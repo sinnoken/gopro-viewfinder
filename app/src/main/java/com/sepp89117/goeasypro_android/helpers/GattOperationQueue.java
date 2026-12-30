@@ -390,10 +390,6 @@ public class GattOperationQueue {
         }
 
         /**
-         * Pauses processing of operations in the queue until timeout.
-         */
-
-        /**
          * Signals the queue to process the next operation.
          * This method is typically used to manually trigger processing
          * after a custom operation or external event.

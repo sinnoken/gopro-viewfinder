@@ -336,6 +336,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
     }
 
     private void handleOrientation() {
+        if (mediaFrame == null) return;
         if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
             mediaFrame.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 2.0f));
 
