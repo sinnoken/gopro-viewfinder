@@ -42,12 +42,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.zip.GZIPInputStream;
@@ -241,11 +244,13 @@ public class GoProDevice {
     public boolean firmwareChecked = false;
     public boolean providesAvailableOptions = true;
     private final Application _application;
-    public ArrayList<GoSetting> goSettings = new ArrayList<>();
+    public volatile ArrayList<GoSetting> goSettings = new ArrayList<>();
     private ArrayList<Pair<Integer, Integer>> availableSettingsOptions = null;
     ArrayList<GoProtoPreset> goProtoPresets = new ArrayList<>();
     private boolean autoOffDisableAsked = false;
-    private boolean btRetryConnect = false;
+    private volatile BluetoothGatt closedGatt = null;
+    // Parts of a message that the camera doesn't answer, because more parts follow
+    private final Set<byte[]> partsWithoutAnswer = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
     private int lastCommandId = -1;
     private int lastPackNo = -1;
     public Calendar deviceTime;
@@ -354,6 +359,8 @@ public class GoProDevice {
     private final BluetoothGattCallback gattCallback = new BluetoothGattCallback() {
         @Override
         public void onConnectionStateChange(BluetoothGatt _gatt, int status, int newState) {
+            if (_gatt == closedGatt) return; // late event of a connection that was given up
+
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
                     requestHighPriorityConnection();
@@ -362,7 +369,7 @@ public class GoProDevice {
                     // Update "connected cameras" notification.
                     com.sepp89117.goeasypro_android.NotificationHelper.refreshConnectedNotification(_application);
                     bluetoothGatt.discoverServices();
-                } else if (newState == BluetoothProfile.STATE_DISCONNECTED && !btRetryConnect) {
+                } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                     Log.i("onConnectionStateChange", "Camera " + btDeviceName + " disconnected");
                     if (!expectedDisconnect) {
                         showToast(String.format(res.getString(R.string.str_cam_disconnected), displayName), Toast.LENGTH_SHORT);
@@ -374,8 +381,6 @@ public class GoProDevice {
                     setDisconnected();
                     com.sepp89117.goeasypro_android.NotificationHelper.refreshConnectedNotification(_application);
                 }
-
-                btRetryConnect = false;
             } else if (status == 19 /* Unknown Disconnect Error */) {
                 // Per-camera disconnected notification.
                 String name = (displayName != null && !displayName.isEmpty()) ? displayName : btDeviceName;
@@ -407,6 +412,8 @@ public class GoProDevice {
         @SuppressLint("SuspiciousIndentation")
         @Override
         public void onServicesDiscovered(BluetoothGatt _gatt, int status) {
+            if (_gatt == closedGatt) return;
+
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 if (connectBtCallback != null) connectBtCallback.onBtConnectionStateChange(true);
 
@@ -482,9 +489,10 @@ public class GoProDevice {
 
         @Override
         public void onCharacteristicWrite(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, int status) {
-            if (characteristic != settingsCharacteristic &&
+            boolean moreParts = partsWithoutAnswer.remove(characteristic.getValue());
+            if ((moreParts || characteristic != settingsCharacteristic &&
                     characteristic != commandCharacteristic &&
-                    characteristic != queryCharacteristic &&
+                    characteristic != queryCharacteristic) &&
                     gattHelper != null) {
                 // Writings on these characteristics are responded to. 'gattHelper.processNext()' is executed after parsing the response so as not to disturb the data reception.
                 // So we only call 'gattHelper.processNext()' if another characteristic has been written to.
@@ -675,6 +683,22 @@ public class GoProDevice {
     }
 
     private void handlePackage(String characteristicUuid) {
+        try {
+            parsePackage(characteristicUuid);
+        } catch (RuntimeException e) {
+            // An unexpected layout must not block the operations that are still waiting
+            Log.e("handlePackage", "Response can't be read", e);
+        } finally {
+            packBuffer = null;
+
+            if (gattHelper != null)
+                gattHelper.processNext();
+        }
+
+        if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
+    }
+
+    private void parsePackage(String characteristicUuid) {
         if (isProtobuf(packBuffer.array())) {
             parseProtobuf();
         } else {
@@ -698,14 +722,6 @@ public class GoProDevice {
                 logErrorResponse(error, commandId);
             }
         }
-
-        packBuffer.clear();
-        packBuffer = null;
-
-        if (gattHelper != null)
-            gattHelper.processNext();
-
-        if (dataChangedCallback != null) dataChangedCallback.onDataChanged();
     }
 
     private void parseProtobuf() {
@@ -1029,15 +1045,18 @@ public class GoProDevice {
             case 83:
                 // response for registerForAllStatusValueUpdates()
                 autoValueUpdatesRegistered = true;
-            case 147: // Why does Hero12 send 147 instead of 19?
+            case 147: // 0x93: status values pushed by the camera
             case 19:
                 // All status values
                 for (int index = nextStart; index < byteArray.length; ) {
                     int statusID = byteArray[index] & 0xff;
 
                     if (byteArray.length > index + 1)
-                        nextLen = byteArray[index + 1];
+                        nextLen = byteArray[index + 1] & 0xff;
                     else
+                        break;
+
+                    if (byteArray.length < index + 2 + nextLen)
                         break;
 
                     if (nextLen > 0) {
@@ -1057,7 +1076,7 @@ public class GoProDevice {
                     Log.i("GoProDevice", "'" + btDeviceName + "', model '" + modelName + "' does not provide the available setting options!");
                 } else {
                     // Available option IDs for all settings
-                    availableSettingsOptions = new ArrayList<>();
+                    ArrayList<Pair<Integer, Integer>> newOptions = new ArrayList<>();
 
                     for (int index = nextStart; index < byteArray.length; ) {
                         int settingId = byteArray[index] & 0xff;
@@ -1067,11 +1086,12 @@ public class GoProDevice {
                         if (nextLen > 0) {
                             int optionId = byteArray[index + 2];
 
-                            availableSettingsOptions.add(new Pair<>(settingId, optionId));
+                            newOptions.add(new Pair<>(settingId, optionId));
                         }
 
                         index += nextLen + 2;
                     }
+                    availableSettingsOptions = newOptions;
                 }
 
                 getAllSettings();
@@ -1079,7 +1099,8 @@ public class GoProDevice {
             case 146:
             case 18:
                 // All settings
-                goSettings = new ArrayList<>();
+                // The screens read goSettings from other threads: replace it only when the new list is complete
+                ArrayList<GoSetting> newSettings = new ArrayList<>();
 
                 for (int index = nextStart; index < byteArray.length; ) {
                     int settingID = byteArray[index] & 0xff;
@@ -1096,14 +1117,15 @@ public class GoProDevice {
                     if (nextLen > 0) {
                         byteBuffer = ByteBuffer.allocate(nextLen);
                         byteBuffer.put(byteArray, index + 2, nextLen);
-                        handleSettingData(settingID, byteBuffer);
+                        handleSettingData(settingID, byteBuffer, newSettings);
                     }
 
                     index += nextLen + 2;
                 }
 
-                goSettings.sort(Comparator.comparing(GoSetting::getGroupName));
-                goSettings.sort(Comparator.comparingInt(GoSetting::getSettingId));
+                newSettings.sort(Comparator.comparing(GoSetting::getGroupName));
+                newSettings.sort(Comparator.comparingInt(GoSetting::getSettingId));
+                goSettings = newSettings;
 
                 if (settingsChangedCallback != null)
                     settingsChangedCallback.onSettingsChanged();
@@ -1157,6 +1179,14 @@ public class GoProDevice {
                     }
                 }
             }
+            // The current preset is usually reported before this list
+            selectProtoPreset(preset.getId());
+        }
+    }
+
+    private void selectProtoPreset(int presetId) {
+        for (GoProtoPreset goProtoPreset : goProtoPresets) {
+            if (goProtoPreset.getId() == presetId) protoPreset = goProtoPreset;
         }
     }
 
@@ -1241,11 +1271,7 @@ public class GoProDevice {
                 buffer.flip();
                 int presetID = buffer.getInt();
                 preset = new GoPreset(_context, presetID);
-                for (GoProtoPreset goProtoPreset : goProtoPresets) {
-                    if (goProtoPreset.getId() == presetID) {
-                        protoPreset = goProtoPreset;
-                    }
-                }
+                selectProtoPreset(presetID);
                 break;
             case 114: // Camera control status ID as integer
                 // 0: Camera Idle: No one is attempting to change camera settings
@@ -1261,11 +1287,11 @@ public class GoProDevice {
         }
     }
 
-    private void handleSettingData(int settingID, ByteBuffer buffer) {
+    private void handleSettingData(int settingID, ByteBuffer buffer, ArrayList<GoSetting> target) {
         GoSetting goSetting = new GoSetting(_application, settingID, buffer.get(0), availableSettingsOptions);
 
         if (goSetting.isValid()) {
-            goSettings.add(goSetting);
+            target.add(goSetting);
 
             if (goSetting.getSettingId() == 59 /* Auto Off */ && goSetting.getCurrentOptionId() != 0 /* NEVER */ && !autoOffDisableAsked && !((MyApplication) _application).isAutoOffToIgnore() && modelID < HERO9_BLACK) {
                 autoOffDisableAsked = true;
@@ -1363,11 +1389,24 @@ public class GoProDevice {
         setDisconnected();
     }
 
+    private void closeGatt() {
+        BluetoothGatt old = bluetoothGatt;
+        if (old == null) return;
+        closedGatt = old;
+        bluetoothGatt = null;
+        old.disconnect();
+        old.close();
+    }
+
+    private void cancelConnectTimers() {
+        if (retryConnectBt != null) retryConnectBt.cancel();
+        if (checkConnected != null) checkConnected.cancel();
+    }
+
     private void setDisconnected() {
-        if (bluetoothGatt != null) {
-            bluetoothGatt.close();
-            bluetoothGatt = null;
-        }
+        cancelConnectTimers();
+        closeGatt();
+        partsWithoutAnswer.clear();
 
         actionTimer.cancel();
         actionTimer.purge();
@@ -1593,12 +1632,7 @@ public class GoProDevice {
         byte[] msg = {0x05, 0x03, 0x01, (byte) mode, 0x01, (byte) subMode};
         if (gattHelper == null || !gattHelper.writeCharacteristic(commandCharacteristic, msg, success -> {
             if (success && !autoValueUpdatesRegistered) {
-                try {
-                    Thread.sleep(1500);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-                queryAllStatusValues();
+                new Handler(Looper.getMainLooper()).postDelayed(this::queryAllStatusValues, 1500);
             }
         })) {
             Log.e("setSubMode", "not sent");
@@ -1722,12 +1756,7 @@ public class GoProDevice {
         byte[] msg = presetCmds.getOrDefault(presetName, new byte[]{0x06, 0x40, 0x04, 0x00, 0x00, 0x00, 0x00});
         if (gattHelper == null || !gattHelper.writeCharacteristic(commandCharacteristic, msg, success -> {
             if (success && !autoValueUpdatesRegistered) {
-                try {
-                    Thread.sleep(1500);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-                queryAllStatusValues();
+                new Handler(Looper.getMainLooper()).postDelayed(this::queryAllStatusValues, 1500);
             }
         })) {
             Log.e("setPreset", "not sent");
@@ -1749,12 +1778,7 @@ public class GoProDevice {
         System.arraycopy(idBytes, 0, msg, cmd.length, idBytes.length);
         if (gattHelper == null || !gattHelper.writeCharacteristic(commandCharacteristic, msg, success -> {
             if (success && !autoValueUpdatesRegistered) {
-                try {
-                    Thread.sleep(1500);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-                queryAllStatusValues();
+                new Handler(Looper.getMainLooper()).postDelayed(this::queryAllStatusValues, 1500);
             }
         })) {
             Log.e("setPresetById", "not sent");
@@ -1950,7 +1974,7 @@ public class GoProDevice {
                 .build()
                 .toByteArray();
 
-        return sendProto(nwManCmdCharacteristic, 0x02, 0x04, protobufMsg);
+        return sendProto(nwManCmdCharacteristic, 0x02, 0x05 /* REQUEST_WIFI_CONNECT_NEW */, protobufMsg);
     }
 
     public boolean requestGetLiveStream(String url, int windowSize, int lens, boolean encode) {
@@ -1976,45 +2000,14 @@ public class GoProDevice {
 
         List<byte[]> packets = packetizeMessage(payload);
 
-        for (byte[] packet : packets) {
+        for (int i = 0; i < packets.size(); i++) {
+            byte[] packet = packets.get(i);
+            if (i < packets.size() - 1) partsWithoutAnswer.add(packet);
             if (!gattHelper.writeCharacteristic(characteristic, packet, null)) return false;
         }
         return true;
     }
 
-    private static byte[] prepareMultiChunk(byte[] command) {
-        int length = command.length;
-        int chunkSize = 20;
-        int chunksCount = length / chunkSize;
-        int estimatedSize = length + chunksCount;
-        byte[] buffer = new byte[estimatedSize];
-
-        int i = 0; // index for buffer
-        int j = 0; // index for command
-        int headerCont = 0x80;
-        int remain = length;
-        int chunkLen = 0;
-
-        while (remain > 0) {
-            while (remain > 0 && chunkLen < chunkSize) {
-                buffer[i++] = command[j++];
-                remain--;
-                chunkLen++;
-            }
-
-            chunkLen = 0;
-
-            if (remain > 0) {
-                buffer[i++] = (byte) (headerCont++);
-                if (headerCont > 0x8F)
-                    headerCont = 0x80;
-                chunkLen++;
-            }
-        }
-
-        // In case buffer is larger than actually used
-        return Arrays.copyOf(buffer, i);
-    }
     //endregion
 
     //region Callback Interfaces
@@ -2088,8 +2081,8 @@ public class GoProDevice {
         connectBtCallback = _connectBtCallback;
 
         // Timers of an earlier attempt would otherwise cut off this one.
-        if (retryConnectBt != null) retryConnectBt.cancel();
-        if (checkConnected != null) checkConnected.cancel();
+        cancelConnectTimers();
+        closeGatt();
 
         bluetoothGatt = bluetoothDevice.connectGatt(_context, false, gattCallback);
         initGattHelper();
@@ -2105,8 +2098,9 @@ public class GoProDevice {
                 public void run() {
                     if (bluetoothGatt != null && btConnectionStage != BT_CONNECTED) {
                         Log.e("connectBt", "retryConnectBt");
-                        btRetryConnect = true;
-                        bluetoothGatt.disconnect();
+                        closeGatt();
+                        communicationInitiated = false;
+                        packBuffer = null;
                         bluetoothGatt = bluetoothDevice.connectGatt(_context, false, gattCallback);
                         initGattHelper();
                     }
@@ -2169,14 +2163,8 @@ public class GoProDevice {
     }
 
     public void connectWifi(WifiConnectionChangedInterface _wifiConnectionChangedCallback) {
-        if (wifiApState != 1 && !isWifiConnected()) {
-            wifiApOn();
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
+        final boolean mustTurnOn = wifiApState != 1 && !isWifiConnected();
+        if (mustTurnOn) wifiApOn();
 
         // The thread below must use this helper even if a newer attempt replaces the field meanwhile
         final WiFiHelper helper;
@@ -2191,7 +2179,7 @@ public class GoProDevice {
 
         new Thread(() -> {
             try {
-                Thread.sleep(500);
+                Thread.sleep(mustTurnOn ? 1500 : 500); // the access point needs a moment
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
@@ -2285,7 +2273,10 @@ public class GoProDevice {
                     lastMemoryQuery = new Date();
                 }
 
-                if (now - lastSettingUpdate.getTime() > 5000) {
+                // Often only while a screen shows the settings: every round reads all of them
+                boolean settingsNeeded = settingsChangedCallback != null || goSettings.isEmpty();
+                if (now - lastSettingUpdate.getTime() > (settingsNeeded ? 5000 : 30000)) {
+                    lastSettingUpdate = new Date();
                     // update settings
                     if (providesAvailableOptions) getAvailableOptions();
                     else getAllSettings();

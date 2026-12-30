@@ -82,20 +82,12 @@ public class GattOperationQueue {
         return true;
     }
 
-    private boolean isPaused = false;
-    public synchronized void pauseProcessing() {
-        isPaused = true;
-        while (isProcessing);
-        isProcessing = true;
-        startWatchdog();
-    }
-
     /**
      * Processes the next operation in the queue, if available.
      * Starts a watchdog timer to monitor operation timeout and executes the operation.
      */
     private synchronized void processNext() {
-        if (isProcessing || isPaused || operationQueue.isEmpty()) {
+        if (isProcessing || operationQueue.isEmpty()) {
             return;
         }
 
@@ -115,7 +107,6 @@ public class GattOperationQueue {
     public synchronized void onOperationCompleted() {
         resetWatchdog();
         isProcessing = false;
-        isPaused = false;
 
         if (!operationQueue.isEmpty() && delayBetweenOperationsMs > 0) {
             handler.postDelayed(this::processNext, delayBetweenOperationsMs);
@@ -154,7 +145,7 @@ public class GattOperationQueue {
     /**
      * Resets the queue by clearing all pending operations and stopping execution.
      */
-    public void reset() {
+    public synchronized void reset() {
         handler.removeCallbacksAndMessages(null);
         operationQueue.clear();
         isProcessing = false;
@@ -401,9 +392,6 @@ public class GattOperationQueue {
         /**
          * Pauses processing of operations in the queue until timeout.
          */
-        public void pauseProcessing() {
-            queue.pauseProcessing();
-        }
 
         /**
          * Signals the queue to process the next operation.

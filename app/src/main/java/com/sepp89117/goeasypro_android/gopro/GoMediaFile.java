@@ -42,7 +42,7 @@ public class GoMediaFile {
     public String groupBegin = "0";
     public String groupLast = "0";
     public int groupLength = 0;
-    private final OkHttpClient httpClient = new OkHttpClient();
+    private static final OkHttpClient httpClient = new OkHttpClient(); // one for all files
 
     public GoMediaFile(JSONObject fileDataJson, String directory, GoProDevice goProDevice) throws JSONException {
         _directory = directory;
