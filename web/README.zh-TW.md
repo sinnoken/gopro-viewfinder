@@ -61,9 +61,11 @@ Pages 預設就是 HTTPS，不需要其他設定。
 
 ### GitHub Pages
 
-1. 儲存庫的 Settings → Pages → Source 選「GitHub Actions」。
-2. 新增工作流程：安裝相依套件、在 `web` 目錄執行 `npm run build`，再用 `actions/upload-pages-artifact` 上傳 `web/dist`，最後以 `actions/deploy-pages` 發布。
-3. 因為使用相對路徑，`https://<帳號>.github.io/<儲存庫>/` 這類子路徑不需要額外設定 `base`。
+測試版網址：<https://sinnoken.github.io/gopro-viewfinder/>
+
+由 `.github/workflows/pages.yml` 發布，**只在手動執行時發布**：Actions → Publish web remote → Run workflow。修改程式不會自動更新網站。
+
+自己 fork 時，先在 Settings → Pages → Source 選「GitHub Actions」。因為使用相對路徑，子路徑網址不需要額外設定 `base`。
 
 ## 安裝成 App
 

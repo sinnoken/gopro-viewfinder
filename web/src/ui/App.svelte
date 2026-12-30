@@ -90,6 +90,9 @@
       <span>{t('demo.banner')}</span>
       <a href={location.pathname}>{t('demo.exit')}</a>
     </p>
+  {:else}
+    <!-- Remove once RELEASE-CHECKLIST.zh-TW.md has been completed with real cameras. -->
+    <p class="demo-band" data-testid="beta"><span>{t('beta.banner')}</span></p>
   {/if}
 
   <main class="cams">
@@ -138,7 +141,13 @@
       </div>
     {/if}
 
-    <p class="quiet foot">{t('footer.note')}</p>
+    <p class="quiet foot">
+      {t('footer.note')}
+      <span class="legal">
+        <a href="https://github.com/sinnoken/gopro-viewfinder/tree/main/web" target="_blank" rel="noopener">{t('footer.source')}</a>
+        {#if !__SINGLE_FILE__}<a href="licenses/BarlowCondensed-OFL.txt" target="_blank" rel="noopener">{t('footer.fontLicense')}</a>{/if}
+      </span>
+    </p>
   </main>
 
   {#if usable}
@@ -381,6 +390,17 @@
   }
   .foot {
     margin-top: var(--s-3);
+  }
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-4);
+  }
+  .legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--hit);
+    color: inherit;
   }
   .empty {
     display: grid;

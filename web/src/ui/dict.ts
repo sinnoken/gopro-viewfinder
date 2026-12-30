@@ -4,6 +4,7 @@ export type Lang = 'zh-TW' | 'en';
 const zh = {
   'app.name': 'Multicam Remote',
   'app.tagline': '多機藍牙遙控',
+  'beta.banner': '測試版：尚未用真的 GoPro 驗證，請勿用在重要拍攝。',
   'demo.badge': '示範',
   'demo.banner': '示範模式：畫面上都是模擬相機，沒有連接任何實機。',
   'demo.exit': '離開示範',
@@ -239,7 +240,9 @@ const zh = {
   'blocked.demo': '用模擬相機看示範',
   'blocked.recheck': '重新檢查',
 
-  'footer.note': '只做控制，沒有預覽、直播或檔案下載。不會讀取相機的 Wi-Fi 密碼。',
+  'footer.note': '只做控制，沒有預覽、直播或檔案下載。不會讀取相機的 Wi-Fi 密碼。非 GoPro 官方工具。',
+  'footer.source': '原始碼（GPL-3.0）',
+  'footer.fontLicense': '字型授權（OFL）',
 } as const;
 
 export type Key = keyof typeof zh;
@@ -247,6 +250,7 @@ export type Key = keyof typeof zh;
 const en: Record<Key, string> = {
   'app.name': 'Multicam Remote',
   'app.tagline': 'Multi-camera Bluetooth remote',
+  'beta.banner': 'Test version: not yet verified with real GoPro cameras. Do not rely on it for important shoots.',
   'demo.badge': 'Demo',
   'demo.banner': 'Demo mode: every camera shown is simulated. No real camera is connected.',
   'demo.exit': 'Leave demo',
@@ -482,7 +486,9 @@ const en: Record<Key, string> = {
   'blocked.demo': 'See the demo with simulated cameras',
   'blocked.recheck': 'Check again',
 
-  'footer.note': 'Control only: no preview, livestream or file download. The camera’s Wi-Fi password is never read.',
+  'footer.note': 'Control only: no preview, livestream or file download. The camera’s Wi-Fi password is never read. Not an official GoPro tool.',
+  'footer.source': 'Source code (GPL-3.0)',
+  'footer.fontLicense': 'Font license (OFL)',
 };
 
 export const DICT: Record<Lang, Record<Key, string>> = { 'zh-TW': zh, en };

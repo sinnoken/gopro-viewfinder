@@ -64,7 +64,7 @@ export default defineConfig(({ mode }) => {
                 ],
               },
               workbox: {
-                globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+                globPatterns: ['**/*.{js,css,html,svg,png,woff2,txt}'],
                 // Store listing pictures are not needed to run offline.
                 globIgnores: ['screenshots/**'],
                 navigateFallback: 'index.html',
