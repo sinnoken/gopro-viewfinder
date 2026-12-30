@@ -20,7 +20,7 @@ HERO9 and HERO10 are expected to stop the preview while they record; the picture
 
 ## Origin and license
 
-Based on [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2 by [sepp89117](https://github.com/sepp89117), who wrote the camera protocol, Bluetooth, WiFi, media and settings code. Its full history is part of this repository, and its [original README](README.upstream.md) lists features, credits and libraries. All of its functions are still there under **More**.
+Based on [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2 by [sepp89117](https://github.com/sepp89117), who wrote the camera protocol, Bluetooth, WiFi, media and settings code. Its full history is part of this repository, and its [original README](docs/README.upstream.md) lists features, credits and libraries. All of its functions are still there under **More**.
 
 Modified by sinnoken since December 2026: new start screen, automatic camera choice, shorter preview delay, connection recovery, own application ID.
 

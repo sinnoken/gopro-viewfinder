@@ -1,5 +1,5 @@
 # Every branch push builds an APK (download it from the run's "Artifacts" section).
-# Pushing a tag vX.Y.Z also publishes a release with that APK. Notes come from release-notes/vX.Y.Z.md if it exists.
+# Pushing a tag vX.Y.Z also publishes a release with that APK. Notes come from docs/release-notes/vX.Y.Z.md if it exists.
 name: Build APK
 
 on:
@@ -109,6 +109,6 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           args=(--verify-tag --title "$TAG")
-          if [ -f "release-notes/$TAG.md" ]; then args+=(--notes-file "release-notes/$TAG.md"); else args+=(--generate-notes); fi
+          if [ -f "docs/release-notes/$TAG.md" ]; then args+=(--notes-file "docs/release-notes/$TAG.md"); else args+=(--generate-notes); fi
           case "$TAG" in v0.*) args+=(--prerelease) ;; esac
           gh release create "$TAG" Viewfinder-*.apk "${args[@]}"

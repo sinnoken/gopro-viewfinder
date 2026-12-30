@@ -20,7 +20,7 @@ Hero 9 和 10 錄影時預計不會有預覽，停止錄影後畫面會自動回
 
 ## 來源與授權
 
-改自 [sepp89117](https://github.com/sepp89117) 的 [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2。相機協定、藍牙、WiFi、媒體與設定的程式都出自原作者，完整 commit 紀錄保留在這個 repo，功能、致謝與函式庫清單見[原版 README](README.upstream.md)。原版功能都在「更多」裡。
+改自 [sepp89117](https://github.com/sepp89117) 的 [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2。相機協定、藍牙、WiFi、媒體與設定的程式都出自原作者，完整 commit 紀錄保留在這個 repo，功能、致謝與函式庫清單見[原版 README](docs/README.upstream.md)。原版功能都在「更多」裡。
 
 sinnoken 自 2026 年 12 月起修改：新的啟動畫面、自動選台、縮短預覽延遲、斷線恢復、獨立的 app ID。
 

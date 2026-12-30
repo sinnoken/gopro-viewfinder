@@ -127,7 +127,9 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                         }
                     }
                 }
-                is QuickState.Preview -> Preview(state, info, actions)
+                is QuickState.Preview -> PreviewLayout(state.device.displayName, info, actions) {
+                    key(state.view) { AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize()) }
+                }
                 is QuickState.RecordingBlind -> {
                     Message(R.string.quick_recording_blind, state.camera) {}
                     Shutter(true, info.bluetooth, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
@@ -146,7 +148,7 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
 /** Only the picture, the guide lines and the shutter. Everything else appears after a tap and leaves by itself. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Preview(state: QuickState.Preview, info: PreviewInfo, actions: PreviewActions) {
+internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewActions, picture: @Composable () -> Unit) {
     var controls by remember { mutableStateOf(false) }
     var lastTap by remember { mutableIntStateOf(0) }
     LaunchedEffect(controls, lastTap) {
@@ -159,7 +161,7 @@ private fun Preview(state: QuickState.Preview, info: PreviewInfo, actions: Previ
     Box(Modifier.fillMaxSize()) {
         // Same shape as the video, so the guide lines sit on the picture and not on the black bars
         Box(Modifier.align(Alignment.Center).aspectRatio(info.aspect)) {
-            key(state.view) { AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize()) }
+            picture()
             if (info.live) Guides(info.lines)
         }
 
@@ -175,7 +177,7 @@ private fun Preview(state: QuickState.Preview, info: PreviewInfo, actions: Previ
         val lowBattery = info.battery in 1..20
         val status = listOfNotNull(
             "● REC".takeIf { info.recording },
-            state.device.displayName.takeIf { controls },
+            camera.takeIf { controls },
             "${info.battery}%".takeIf { info.battery > 0 && (controls || lowBattery) },
         )
         if (status.isNotEmpty()) {
