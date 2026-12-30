@@ -74,6 +74,7 @@ class QuickPreviewActivity : AppCompatActivity() {
     private var recording by mutableStateOf(false)
     private var bluetooth by mutableStateOf(true)
     private var battery by mutableIntStateOf(0)
+    private var minutesLeft by mutableIntStateOf(-1)
     private var aspect by mutableFloatStateOf(16f / 9f)
     private var cameraCount by mutableIntStateOf(0)
     private var lines by mutableStateOf(GuideLines.GRID_AND_CENTER)
@@ -99,7 +100,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         setContent {
             QuickPreviewScreen(
                 state = state,
-                info = PreviewInfo(live, recording, bluetooth, battery, aspect, lines, cameraCount > 1),
+                info = PreviewInfo(live, recording, bluetooth, battery, minutesLeft, aspect, lines, cameraCount > 1),
                 actions = PreviewActions(
                     choose = { selected = it.btMacAddress },
                     chooseAgain = { selected = null; askAgain = true; attempt++ },
@@ -379,6 +380,7 @@ class QuickPreviewActivity : AppCompatActivity() {
     private fun watch(device: GoProDevice) {
         recording = device.isRecording
         battery = device.remainingBatteryPercent
+        minutesLeft = device.remainingVideoSeconds.let { if (it < 0) -1 else it / 60 }
         bluetooth = device.btConnectionStage == GoProDevice.BT_CONNECTED
         val now = SystemClock.elapsedRealtime()
         if (device.btConnectionStage == GoProDevice.BT_NOT_CONNECTED && now - lastReconnect > 5_000) {

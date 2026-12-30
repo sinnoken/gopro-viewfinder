@@ -206,6 +206,8 @@ public class GoProDevice {
 
     public int remainingBatteryPercent = 0;
     public String remainingMemory;
+    /** Recording time left on the card with the current settings, -1 while unknown. */
+    public int remainingVideoSeconds = -1;
     private boolean autoValueUpdatesRegistered = false;
     public int btRssi = 0;
     private Date lastKeepAlive = new Date();
@@ -1213,6 +1215,10 @@ public class GoProDevice {
                 } else if (!isRecording && wasRecording) {
                     ShutterLog.logShutter(_context, displayName, "stopped");
                 }
+                break;
+            case 35: // Remaining video time in seconds as integer
+                buffer.flip();
+                remainingVideoSeconds = buffer.getInt();
                 break;
             case 43:
             case 89:

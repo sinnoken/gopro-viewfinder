@@ -47,7 +47,7 @@ abstract class ScreenshotTest(private val lang: String) {
     @get:Rule val compose = createComposeRule()
 
     private val info = PreviewInfo(
-        live = true, recording = false, bluetooth = true, battery = 82, aspect = 16f / 9f,
+        live = true, recording = false, bluetooth = true, battery = 82, minutesLeft = 134, aspect = 16f / 9f,
         lines = GuideLines.GRID_AND_CENTER, severalCameras = true,
     )
     private val actions = PreviewActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})

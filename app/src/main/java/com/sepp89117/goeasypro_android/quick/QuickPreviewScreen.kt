@@ -66,6 +66,8 @@ data class PreviewInfo(
     val recording: Boolean,
     val bluetooth: Boolean,
     val battery: Int,
+    /** Recording time left on the card, -1 while unknown. */
+    val minutesLeft: Int,
     val aspect: Float,
     val lines: GuideLines,
     val severalCameras: Boolean,
@@ -182,9 +184,11 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
 
         val lowBattery = info.battery in 1..20
         val showBattery = info.battery > 0 && (controls || lowBattery)
+        val cardAlmostFull = info.minutesLeft in 0..9
+        val showTime = info.minutesLeft >= 0 && (controls || cardAlmostFull)
         val status = listOfNotNull("● REC".takeIf { info.recording }, camera.takeIf { controls })
-        if (status.isNotEmpty() || showBattery) {
-            val color = if (info.recording || lowBattery) Color(0xFFFF8A80) else Color.White
+        if (status.isNotEmpty() || showBattery || showTime) {
+            val color = if (info.recording || lowBattery || cardAlmostFull) Color(0xFFFF8A80) else Color.White
             Row(
                 Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp)
                     .background(Scrim, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -193,6 +197,15 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
             ) {
                 status.forEach { Text(it, color = color) }
                 if (showBattery) CameraBattery(info.battery, color)
+                if (showTime) {
+                    val hours = info.minutesLeft / 60
+                    val minutes = info.minutesLeft % 60
+                    Text(
+                        if (hours > 0) stringResource(R.string.quick_time_left_hours, hours, minutes)
+                        else stringResource(R.string.quick_time_left_minutes, minutes),
+                        color = color,
+                    )
+                }
             }
         }
 
