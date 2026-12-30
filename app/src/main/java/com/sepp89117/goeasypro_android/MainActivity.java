@@ -56,7 +56,6 @@ import androidx.appcompat.widget.PopupMenu;
 import androidx.core.app.ActivityCompat;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.flexbox.FlexboxLayout;
 import com.sepp89117.goeasypro_android.adapters.GoListAdapter;
 import com.sepp89117.goeasypro_android.gopro.GoMediaFile;
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
@@ -95,7 +94,7 @@ public class MainActivity extends AppCompatActivity {
     private ArrayList<GoProDevice> goProDevices; // shared with QuickPreviewActivity and PairActivity through MyApplication
     private GoListAdapter goListAdapter;
     private ListView goListView;
-    private FlexboxLayout flexboxLayout;
+    private WrapLayout buttons;
     private LinearLayout linearLayout;
 
     private View mLayout;
@@ -182,7 +181,7 @@ public class MainActivity extends AppCompatActivity {
 
             popupMenu.show();
         });
-        flexboxLayout = findViewById(R.id.flex_button_container);
+        buttons = findViewById(R.id.buttons);
         linearLayout = findViewById(R.id.views_container);
 
         //request maybe bluetooth permission
@@ -263,7 +262,7 @@ public class MainActivity extends AppCompatActivity {
         if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             linearLayout.setOrientation(LinearLayout.HORIZONTAL);
 
-            flexboxLayout.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 2f));
+            buttons.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 2f));
 
             LinearLayout.LayoutParams goListViewParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 3f);
             goListViewParams.setMargins(margin, 0, margin, 0);
@@ -275,7 +274,7 @@ public class MainActivity extends AppCompatActivity {
         } else if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT) {
             linearLayout.setOrientation(LinearLayout.VERTICAL);
 
-            flexboxLayout.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            buttons.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
             LinearLayout.LayoutParams goListViewParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT, 3f);
             goListViewParams.setMargins(margin, margin, margin, 0);

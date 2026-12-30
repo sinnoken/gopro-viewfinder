@@ -87,13 +87,12 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <com.google.android.flexbox.FlexboxLayout
-                android:id="@+id/flex_button_container"
+            <com.sepp89117.goeasypro_android.WrapLayout
+                android:id="@+id/buttons"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="7dp"
-                android:paddingEnd="7dp"
-                app:flexWrap="wrap">
+                android:paddingEnd="7dp">
 
                 <Button
                     android:id="@+id/button3"
@@ -105,8 +104,7 @@
                     android:textAllCaps="false"
                     android:drawableStart="@drawable/rec_symbol"
                     android:drawablePadding="8dp"
-                    android:paddingHorizontal="12dp"
-                    app:layout_flexGrow="1" />
+                    android:paddingHorizontal="12dp" />
 
                 <Button
                     android:id="@+id/button2"
@@ -118,8 +116,7 @@
                     android:textAllCaps="false"
                     android:drawableStart="@drawable/stop_symbol"
                     android:drawablePadding="8dp"
-                    android:paddingHorizontal="12dp"
-                    app:layout_flexGrow="1" />
+                    android:paddingHorizontal="12dp" />
 
                 <Button
                     android:id="@+id/button5"
@@ -131,8 +128,7 @@
                     android:textAllCaps="false"
                     android:drawableStart="@drawable/highlight_symbol"
                     android:drawablePadding="8dp"
-                    android:paddingHorizontal="12dp"
-                    app:layout_flexGrow="1" />
+                    android:paddingHorizontal="12dp" />
 
                 <Button
                     android:id="@+id/btnSyncSettings"
@@ -144,8 +140,7 @@
                     android:textAllCaps="false"
                     android:drawableStart="@drawable/settings_symbol"
                     android:drawablePadding="8dp"
-                    android:paddingHorizontal="12dp"
-                    app:layout_flexGrow="1" />
+                    android:paddingHorizontal="12dp" />
 
                 <Button
                     android:id="@+id/button4"
@@ -157,8 +152,7 @@
                     android:textAllCaps="false"
                     android:drawableStart="@drawable/sleep_symbol"
                     android:drawablePadding="8dp"
-                    android:paddingHorizontal="12dp"
-                    app:layout_flexGrow="1" />
+                    android:paddingHorizontal="12dp" />
 
                 <Button
                     android:id="@+id/button6"
@@ -170,8 +164,7 @@
                     android:textAllCaps="false"
                     android:drawableStart="@drawable/mode_select_symbol"
                     android:drawablePadding="8dp"
-                    android:paddingHorizontal="12dp"
-                    app:layout_flexGrow="1" />
+                    android:paddingHorizontal="12dp" />
 
                 <Button
                     android:id="@+id/button7"
@@ -183,10 +176,9 @@
                     android:textAllCaps="false"
                     android:drawableStart="@drawable/preset_symbol"
                     android:drawablePadding="8dp"
-                    android:paddingHorizontal="12dp"
-                    app:layout_flexGrow="1" />
+                    android:paddingHorizontal="12dp" />
 
-            </com.google.android.flexbox.FlexboxLayout>
+            </com.sepp89117.goeasypro_android.WrapLayout>
 
             <ListView
                 android:id="@+id/goListView"

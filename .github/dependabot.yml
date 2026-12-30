@@ -16,6 +16,12 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # Newer versions need compileSdk 37
+      - dependency-name: 'com.squareup.okhttp3:*'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      # On its way out: issue #3
+      - dependency-name: 'com.antonkarpenko:*'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
 
   - package-ecosystem: npm
     directory: /web
