@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -158,7 +159,10 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Sideways, the shutter goes to the black bar at the right, where it doesn't cover the picture
+        val wide = maxWidth > maxHeight
+
         // Same shape as the video, so the guide lines sit on the picture and not on the black bars
         Box(Modifier.align(Alignment.Center).aspectRatio(info.aspect)) {
             picture()
@@ -191,7 +195,7 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
 
         if (controls) {
             FlowRow(
-                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = 96.dp),
+                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = if (wide) 12.dp else 96.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 Control(R.string.quick_lines) { lastTap++; actions.nextLines() }
@@ -202,7 +206,9 @@ internal fun PreviewLayout(camera: String, info: PreviewInfo, actions: PreviewAc
         }
 
         if (info.live) {
-            Shutter(info.recording, info.bluetooth, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
+            val place = if (wide) Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(end = 8.dp)
+            else Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp)
+            Shutter(info.recording, info.bluetooth, actions.shutter, place)
         }
     }
 }
