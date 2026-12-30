@@ -42,7 +42,7 @@ npm run test:e2e     # Playwright 端對端測試，使用系統的 Chrome
 
 ```bash
 npm run build         # dist/：可安裝成 App 的 PWA（manifest、圖示、service worker），第一次載入後可離線啟動
-npm run build:single  # dist-single/index.html：單一 HTML 檔，樣式、程式、字型全部內嵌
+npm run build:single  # dist-single/index.html：單一 HTML 檔，樣式、程式全部內嵌
 ```
 
 單一檔案版可以直接用瀏覽器開啟本機檔案（`file://`）。示範模式在 `file://` 下已測過；真實藍牙在 `file://` 下能否使用取決於瀏覽器與平台，沒有測過，建議仍以 HTTPS 部署。
@@ -170,7 +170,7 @@ tests/e2e/   Playwright
 
 ## 授權與來源
 
-本專案依行為規格與 GoPro 官方 Open GoPro 資料重新撰寫，未使用其他專案的程式碼、圖示或影像。圖示為本專案自行繪製。數字與拉丁字母使用 Barlow Condensed 字型（SIL Open Font License 1.1，經 `@fontsource/barlow-condensed` 於建置時打包）。
+本專案依行為規格與 GoPro 官方 Open GoPro 資料重新撰寫，未使用其他專案的程式碼、圖示或影像。圖示為本專案自行繪製。文字使用系統內建字型，不打包任何字型檔。
 
 ## 授權
 

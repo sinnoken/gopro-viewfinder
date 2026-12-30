@@ -145,7 +145,6 @@
       {t('footer.note')}
       <span class="legal">
         <a href="https://github.com/sinnoken/gopro-viewfinder/tree/main/web" target="_blank" rel="noopener">{t('footer.source')}</a>
-        {#if !__SINGLE_FILE__}<a href="licenses/BarlowCondensed-OFL.txt" target="_blank" rel="noopener">{t('footer.fontLicense')}</a>{/if}
       </span>
     </p>
   </main>
@@ -262,7 +261,9 @@
   }
   @media (max-width: 29.99rem) {
     h1 {
-      font-size: 1.3125rem;
+      /* Two lines where the phone has no narrow font. */
+      font-size: 1.125rem;
+      white-space: normal;
     }
     .log-btn .label {
       position: absolute;

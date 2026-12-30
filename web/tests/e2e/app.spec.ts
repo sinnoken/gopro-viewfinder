@@ -137,6 +137,23 @@ test.describe('demo with simulated cameras', () => {
     await expect(log.getByTestId('log-entry').filter({ hasText: '已補送停止' })).toHaveCount(1);
   });
 
+  test('time left on the card reads as in the Android app, and warns below ten minutes', async ({ page }) => {
+    await openDemo(page, '&scenario=stuck'); // A: 9240 s left; B: 9 min left
+    await waitReady(page, 2);
+    await expect(strip(page, 'B').getByTestId('card-low')).toHaveText('可錄 9 分');
+    await expect(strip(page, 'A').getByTestId('card-low')).toHaveCount(0);
+    await expand(page, 'A');
+    await expect(strip(page, 'A').getByText('可錄 2 小時 34 分')).toBeVisible();
+  });
+
+  test('nothing in the header overlaps on a narrow phone, whatever font it has', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openDemo(page);
+    const badge = (await page.getByTestId('demo-badge').boundingBox())!;
+    const tools = (await page.getByTestId('wake').boundingBox())!;
+    expect(badge.x + badge.width).toBeLessThanOrEqual(tools.x);
+  });
+
   test('a stop that goes unconfirmed on a live link can be cancelled', async ({ page }) => {
     await openDemo(page, '&scenario=stuck'); // B records and never answers the shutter
     await waitReady(page, 2);

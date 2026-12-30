@@ -42,8 +42,8 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     known: [clone(A), clone(B), { ...clone(C), latencyMs: 60, shutterFault: 'error' }, { ...clone(D), shutterFault: 'silent' }],
     pool: [clone(E)],
   }),
-  /** B is recording and never answers the shutter. */
-  stuck: () => ({ known: [clone(A), { ...clone(B), recordingForS: 600, shutterFault: 'silent' }], pool: [] }),
+  /** B's card is nearly full; it is recording and never answers the shutter. */
+  stuck: () => ({ known: [clone(A), { ...clone(B), recordingForS: 600, remainingVideoS: 599, shutterFault: 'silent' }], pool: [] }),
   /** Nothing connected yet. */
   empty: () => ({ known: [], pool: [A, B, E].map(clone) }),
 };

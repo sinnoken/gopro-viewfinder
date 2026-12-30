@@ -98,7 +98,7 @@ const zh = {
   'cam.cold': '低溫',
   'cam.storage': '剩餘空間 {value}',
   'cam.storageShort': '剩 {value}',
-  'cam.remaining': '約可錄 {value}',
+  'cam.remaining': '可錄 {value}',
   'cam.hm': '{hours} 小時 {minutes} 分',
   'cam.m': '{minutes} 分',
   'cam.wifiOn': 'Wi-Fi 已開',
@@ -243,7 +243,6 @@ const zh = {
 
   'footer.note': '只做控制，沒有預覽、直播或檔案下載。不會讀取相機的 Wi-Fi 密碼。非 GoPro 官方工具。',
   'footer.source': '原始碼（GPL-3.0）',
-  'footer.fontLicense': '字型授權（OFL）',
 } as const;
 
 export type Key = keyof typeof zh;
@@ -345,7 +344,7 @@ const en: Record<Key, string> = {
   'cam.cold': 'Too cold',
   'cam.storage': '{value} free',
   'cam.storageShort': '{value} free',
-  'cam.remaining': 'about {value} of video',
+  'cam.remaining': '{value} left',
   'cam.hm': '{hours} h {minutes} min',
   'cam.m': '{minutes} min',
   'cam.wifiOn': 'Wi-Fi on',
@@ -490,7 +489,6 @@ const en: Record<Key, string> = {
 
   'footer.note': 'Control only: no preview, livestream or file download. The camera’s Wi-Fi password is never read. Not an official GoPro tool.',
   'footer.source': 'Source code (GPL-3.0)',
-  'footer.fontLicense': 'Font license (OFL)',
 };
 
 export const DICT: Record<Lang, Record<Key, string>> = { 'zh-TW': zh, en };

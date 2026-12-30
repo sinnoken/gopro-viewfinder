@@ -19,7 +19,8 @@
   const status = $derived(snap.status);
   const online = $derived(snap.phase === 'ready');
   const name = $derived(entry.nickname || snap.deviceName);
-  const low = $derived(status.batteryPercent !== undefined && status.batteryPercent <= 15 && !status.charging);
+  // Both warnings start where the Android app's preview starts them.
+  const low = $derived(status.batteryPercent !== undefined && status.batteryPercent <= 20 && !status.charging);
   const busyKey = $derived(app.cameraBusy[entry.id] ?? null);
   const last = $derived(app.lastSingle[entry.id] ?? null);
   const showLast = $derived(last !== null && app.now - last.at < 8000);
@@ -38,6 +39,7 @@
       : null,
   );
 
+  const cardAlmostFull = $derived(status.remainingVideoS !== undefined && status.remainingVideoS < 10 * 60);
   const remaining = $derived.by(() => {
     const split = splitMinutes(status.remainingVideoS);
     if (!split) return null;
@@ -165,9 +167,10 @@
     </div>
   {/if}
 
-  {#if low || status.hot || status.cold || (online && (status.apOn || status.locating)) || showLast || busyKey}
+  {#if low || cardAlmostFull || status.hot || status.cold || (online && (status.apOn || status.locating)) || showLast || busyKey}
     <ul class="flags">
       {#if low}<li class="flag warn"><Icon name="warn" size={16} />{t('cam.batteryLow', { percent: status.batteryPercent ?? 0 })}</li>{/if}
+      {#if cardAlmostFull && remaining}<li class="flag warn" data-testid="card-low"><Icon name="warn" size={16} />{t('cam.remaining', { value: remaining })}</li>{/if}
       {#if status.hot}<li class="flag warn"><Icon name="hot" size={16} />{t('cam.hot')}</li>{/if}
       {#if status.cold}<li class="flag warn"><Icon name="cold" size={16} />{t('cam.cold')}</li>{/if}
       {#if online && status.apOn}<li class="flag"><Icon name="wifi" size={16} />{t('cam.wifiOn')}</li>{/if}

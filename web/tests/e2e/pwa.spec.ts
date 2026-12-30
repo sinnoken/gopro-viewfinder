@@ -166,7 +166,7 @@ test.describe('iPhone and iPad', () => {
 });
 
 test.describe('service worker under a sub-path', () => {
-  test('launches offline after the first load, including fonts and the demo', async ({ page, context }) => {
+  test('launches offline after the first load, including the demo', async ({ page, context }) => {
     await page.goto(SUB);
     expect(await swReady(page)).toBe(SUB);
     // Give the precache a moment to finish; "ready" means active, and install waits for the precache.
@@ -177,7 +177,6 @@ test.describe('service worker under a sub-path', () => {
 
     await page.goto(`${SUB}?demo=1`);
     await expect(page.locator('[data-phase="ready"]')).toHaveCount(4, { timeout: 10_000 });
-    expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('700 20px "Barlow Condensed"')))).toBe(true);
     await context.setOffline(false);
   });
 
