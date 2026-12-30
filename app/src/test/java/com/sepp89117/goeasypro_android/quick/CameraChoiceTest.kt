@@ -1,18 +1,34 @@
 package com.sepp89117.goeasypro_android.quick
 
+import com.sepp89117.goeasypro_android.quick.CameraChoice.Decision
+import com.sepp89117.goeasypro_android.quick.CameraChoice.Seen
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CameraChoiceTest {
-    private fun pick(cameras: List<String>, selected: String?) = CameraChoice.pick(cameras, selected) { it }
+    private fun on(name: String) = Seen(name, name, true)
+    private fun asleep(name: String) = Seen(name, name, false)
+    private fun unknown(name: String) = Seen(name, name, null)
 
-    @Test fun `a single camera opens without asking`() = assertEquals("A", pick(listOf("A"), null))
-    @Test fun `several cameras need a choice`() = assertNull(pick(listOf("A", "B"), null))
-    @Test fun `the chosen camera opens`() = assertEquals("B", pick(listOf("A", "B"), "B"))
-    @Test fun `a chosen camera that is gone is asked again`() = assertNull(pick(listOf("A", "B"), "C"))
-    @Test fun `no camera`() = assertNull(pick(emptyList(), "A"))
+    @Test fun `nobody answers`() = assertEquals(Decision.Nobody, CameraChoice.decide(emptyList<Seen<String>>(), "9"))
+    @Test fun `the only one that is on wins over sleeping ones`() =
+        assertEquals(Decision.Open("12"), CameraChoice.decide(listOf(asleep("9"), on("12"), asleep("10")), "9"))
+    @Test fun `several on means asking, last used first`() =
+        assertEquals(Decision.Ask(listOf("12", "9")), CameraChoice.decide(listOf(on("9"), on("12"), asleep("10")), "12"))
+    @Test fun `all asleep wakes the last used`() =
+        assertEquals(Decision.Open("10"), CameraChoice.decide(listOf(asleep("9"), asleep("10")), "10"))
+    @Test fun `all asleep and none used before means asking`() =
+        assertEquals(Decision.Ask(listOf("9", "10")), CameraChoice.decide(listOf(asleep("9"), asleep("10")), null))
+    @Test fun `an unknown status counts as on`() =
+        assertEquals(Decision.Open("10"), CameraChoice.decide(listOf(asleep("9"), unknown("10")), "9"))
 
-    @Test fun `last used comes first and the rest keeps its order`() =
-        assertEquals(listOf("C", "A", "B"), CameraChoice.lastUsedFirst(listOf("A", "B", "C"), "C") { it })
+    @Test fun `reads the awake bit`() {
+        assertEquals(true, CameraChoice.awakeFrom(byteArrayOf(2, 0b11)))
+        assertEquals(false, CameraChoice.awakeFrom(byteArrayOf(2, 0b10)))
+    }
+    @Test fun `other layouts are unknown`() {
+        assertEquals(null, CameraChoice.awakeFrom(byteArrayOf(3, 1)))
+        assertEquals(null, CameraChoice.awakeFrom(byteArrayOf(2)))
+        assertEquals(null, CameraChoice.awakeFrom(null))
+    }
 }

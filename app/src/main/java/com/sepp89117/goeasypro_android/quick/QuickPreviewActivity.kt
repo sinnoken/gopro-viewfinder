@@ -60,6 +60,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     private var state by mutableStateOf<QuickState>(QuickState.Starting)
     private var selected by mutableStateOf<String?>(null)
+    private var askAgain = false
     private var attempt by mutableIntStateOf(0)
 
     private var live by mutableStateOf(false)
@@ -67,8 +68,7 @@ class QuickPreviewActivity : AppCompatActivity() {
     private var battery by mutableIntStateOf(0)
     private var aspect by mutableFloatStateOf(16f / 9f)
     private var cameraCount by mutableIntStateOf(0)
-    private var grid by mutableStateOf(true)
-    private var centerLines by mutableStateOf(false)
+    private var lines by mutableStateOf(GuideLines.GRID)
 
     private var permissionAsked = false
     private var bluetoothAsked = false
@@ -80,8 +80,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        grid = prefs.getBoolean("grid", true)
-        centerLines = prefs.getBoolean("center_lines", false)
+        lines = GuideLines.entries.firstOrNull { it.name == prefs.getString("lines", null) } ?: GuideLines.GRID
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -92,14 +91,13 @@ class QuickPreviewActivity : AppCompatActivity() {
         setContent {
             QuickPreviewScreen(
                 state = state,
-                info = PreviewInfo(live, recording, battery, aspect, grid, centerLines, cameraCount > 1),
+                info = PreviewInfo(live, recording, battery, aspect, lines, cameraCount > 1),
                 actions = PreviewActions(
-                    choose = { prefs.edit().putString("last_camera", it.btMacAddress).apply(); selected = it.btMacAddress },
-                    chooseAgain = { selected = null; attempt++ },
+                    choose = { selected = it.btMacAddress },
+                    chooseAgain = { selected = null; askAgain = true; attempt++ },
                     retry = { attempt++ },
                     shutter = ::toggleShutter,
-                    toggleGrid = { grid = !grid; prefs.edit().putBoolean("grid", grid).apply() },
-                    toggleCenterLines = { centerLines = !centerLines; prefs.edit().putBoolean("center_lines", centerLines).apply() },
+                    nextLines = { lines = lines.next(); prefs.edit().putString("lines", lines.name).apply() },
                     pair = { startActivity(Intent(this, PairActivity::class.java)) },
                     allFunctions = ::openAllFunctions,
                     grantPermission = ::requestPermissions,
@@ -134,20 +132,27 @@ class QuickPreviewActivity : AppCompatActivity() {
     // region Session
 
     private suspend fun runSession() {
-        var quickRetries = 0
+        var failures = 0
         while (true) {
             val startedAt = System.currentTimeMillis()
-            try {
-                val device = prepare() ?: return
+            var device: GoProDevice? = null
+            val problem = try {
+                device = prepare() ?: return
                 previewUntilLost(device)
-                // The picture was there and the connection broke: try again without asking, but not forever.
-                if (System.currentTimeMillis() - startedAt > 60_000) quickRetries = 0
-                if (++quickRetries > 2) throw QuickFailure(R.string.quick_error_lost)
+                QuickFailure(R.string.quick_error_lost)
             } catch (e: QuickFailure) {
-                Log.w(TAG, "Quick preview stopped: ${getString(e.text)} ${e.detail.orEmpty()}")
-                state = QuickState.Failed(e.text, e.detail)
+                e
+            }
+            Log.w(TAG, "Attempt ended: ${getString(problem.text)} ${problem.detail.orEmpty()}")
+
+            // Try again without bothering anyone, but not forever
+            if (System.currentTimeMillis() - startedAt > 90_000) failures = 0
+            if (!problem.retryHelps || ++failures >= 3) {
+                state = QuickState.Failed(problem.text, problem.detail)
                 return
             }
+            if (device != null && (problem.text == R.string.quick_error_wifi || problem.text == R.string.quick_error_no_answer))
+                restartAccessPoint(device)
         }
     }
 
@@ -180,13 +185,40 @@ class QuickPreviewActivity : AppCompatActivity() {
             state = QuickState.NoCamera
             return null
         }
-        val device = CameraChoice.pick(cameras, selected) { it.btMacAddress }
-        if (device == null) {
-            state = QuickState.Choose(
-                CameraChoice.lastUsedFirst(cameras, prefs.getString("last_camera", null)) { it.btMacAddress }
-            )
+        cameras.singleOrNull()?.let { return it }
+        cameras.firstOrNull { it.btMacAddress == selected }?.let { return it }
+
+        val lastUsed = prefs.getString("last_camera", null)
+        val all = CameraChoice.lastUsedFirst(cameras, lastUsed) { it.btMacAddress }
+        if (askAgain) {
+            askAgain = false
+            state = QuickState.Choose(all)
+            return null
         }
-        return device
+
+        // Several cameras are paired, but usually only one is switched on: take that one
+        state = QuickState.Searching(false)
+        val seen = CameraFinder(adapter).find(cameras) { state = QuickState.Searching(true) }
+        val decision: CameraChoice.Decision<GoProDevice> =
+            if (seen == null) CameraChoice.Decision.Ask(all) else CameraChoice.decide(seen, lastUsed)
+        return when (decision) {
+            is CameraChoice.Decision.Open -> decision.camera
+            is CameraChoice.Decision.Ask -> { state = QuickState.Choose(decision.cameras); null }
+            CameraChoice.Decision.Nobody -> { state = QuickState.Choose(all); null }
+        }
+    }
+
+    /**
+     * The camera's access point sometimes refuses every connection until it is restarted.
+     * GoPro's FAQ gives this remedy for HERO11 and later; older ones have to be switched off and on by hand.
+     */
+    private suspend fun restartAccessPoint(device: GoProDevice) {
+        if (device.modelID < GoProDevice.HERO11_BLACK || device.btConnectionStage != GoProDevice.BT_CONNECTED) return
+        state = QuickState.Working(R.string.quick_step_wifi, device.displayName)
+        device.wifiApOff()
+        delay(1_500)
+        device.wifiApOn()
+        delay(1_500)
     }
 
     /** Adds cameras paired in the system settings to the list shared with the other screens. */
@@ -223,6 +255,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
                     override fun onFirstFrame() {
                         live = true
+                        prefs.edit().putString("last_camera", device.btMacAddress).apply()
                         firstFrame.complete(null)
                     }
 
@@ -292,7 +325,12 @@ class QuickPreviewActivity : AppCompatActivity() {
         // Blocks for a second while the camera turns its access point on
         withContext(Dispatchers.IO) { device.connectWifi { result.complete(device.isWifiConnected) } }
         // Long, because the first time Android asks the person to confirm the camera's WiFi
-        if (withTimeoutOrNull(60_000) { result.await() } != true) throw QuickFailure(R.string.quick_error_wifi)
+        when (withTimeoutOrNull(45_000) { result.await() }) {
+            true -> Unit
+            // Turned down in the dialog, or Android gave up: asking again at once would only annoy
+            false -> throw QuickFailure(R.string.quick_error_wifi, retryHelps = false)
+            null -> throw QuickFailure(R.string.quick_error_wifi)
+        }
     }
 
     /** The camera must end an old stream before it starts a new one. Also shows whether the WiFi link really works. */
@@ -308,7 +346,7 @@ class QuickPreviewActivity : AppCompatActivity() {
                 }
             }
             if (code in 200..299) return
-            if (code == 404) throw QuickFailure(R.string.quick_error_firmware)
+            if (code == 404) throw QuickFailure(R.string.quick_error_firmware, retryHelps = false)
             if (code > 0) problem = "HTTP $code"
             delay(700)
         }

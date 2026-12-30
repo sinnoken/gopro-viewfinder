@@ -11,6 +11,7 @@ sealed interface QuickState {
     data object NeedBluetooth : QuickState
     data object NeedWifi : QuickState
     data object NoCamera : QuickState
+    data class Searching(val nothingYet: Boolean) : QuickState
     data class Choose(val cameras: List<GoProDevice>) : QuickState
     data class Working(@param:StringRes val step: Int, val camera: String) : QuickState
     data class Preview(val device: GoProDevice, val view: StyledPlayerView) : QuickState
@@ -18,4 +19,4 @@ sealed interface QuickState {
 }
 
 /** A step of the connection that can't continue; ends up as [QuickState.Failed]. */
-class QuickFailure(@param:StringRes val text: Int, val detail: String? = null) : Exception(detail)
+class QuickFailure(@param:StringRes val text: Int, val detail: String? = null, val retryHelps: Boolean = true) : Exception(detail)

@@ -17,8 +17,6 @@
     <string name="quick_step_stream">Starting the picture</string>
     <string name="quick_shutter">Shutter</string>
     <string name="quick_stop">Stop</string>
-    <string name="quick_grid">Grid</string>
-    <string name="quick_center_lines">Center lines</string>
     <string name="quick_restart">Restart</string>
     <string name="quick_more">More</string>
     <string name="quick_retry">Try again</string>
@@ -28,4 +26,8 @@
     <string name="quick_error_no_answer">Connected, but the camera doesn’t answer.</string>
     <string name="quick_error_no_picture">Connected, but no picture arrived.</string>
     <string name="quick_error_lost">The connection keeps breaking. Move closer to the camera.</string>
+    <string name="quick_lines">Lines</string>
+    <string name="quick_show_controls">Show or hide controls</string>
+    <string name="quick_searching">Looking for a camera that is on</string>
+    <string name="quick_searching_nothing">No camera found yet. Switch your GoPro on.</string>
 </resources>

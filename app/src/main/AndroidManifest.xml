@@ -69,7 +69,8 @@
             android:name=".quick.QuickPreviewActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="true"
-            android:label="@string/quick_app_name">
+            android:label="@string/quick_app_name"
+            android:screenOrientation="fullSensor">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

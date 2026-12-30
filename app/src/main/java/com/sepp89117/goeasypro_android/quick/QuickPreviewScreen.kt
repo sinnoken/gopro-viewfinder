@@ -2,6 +2,8 @@ package com.sepp89117.goeasypro_android.quick
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -25,27 +29,40 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.sepp89117.goeasypro_android.R
 import com.sepp89117.goeasypro_android.gopro.GoProDevice
+import kotlinx.coroutines.delay
 
 data class PreviewInfo(
     val live: Boolean,
     val recording: Boolean,
     val battery: Int,
     val aspect: Float,
-    val grid: Boolean,
-    val centerLines: Boolean,
+    val lines: GuideLines,
     val severalCameras: Boolean,
 )
 
@@ -54,8 +71,7 @@ class PreviewActions(
     val chooseAgain: () -> Unit,
     val retry: () -> Unit,
     val shutter: () -> Unit,
-    val toggleGrid: () -> Unit,
-    val toggleCenterLines: () -> Unit,
+    val nextLines: () -> Unit,
     val pair: () -> Unit,
     val allFunctions: () -> Unit,
     val grantPermission: () -> Unit,
@@ -88,6 +104,14 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                     BigButton(R.string.quick_pair, actions.pair)
                     SmallButton(R.string.quick_all_functions, actions.allFunctions)
                 }
+                is QuickState.Searching -> {
+                    Progress(null, if (state.nothingYet) R.string.quick_searching_nothing else R.string.quick_searching)
+                    if (state.nothingYet) {
+                        Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp)) {
+                            SmallButton(R.string.quick_switch_camera, actions.chooseAgain)
+                        }
+                    }
+                }
                 is QuickState.Choose -> Message(R.string.quick_choose) {
                     state.cameras.forEach { camera -> BigButton(camera.displayName) { actions.choose(camera) } }
                     SmallButton(R.string.quick_pair, actions.pair)
@@ -113,59 +137,104 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
     }
 }
 
+/** Only the picture, the guide lines and the shutter. Everything else appears after a tap and leaves by itself. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Preview(state: QuickState.Preview, info: PreviewInfo, actions: PreviewActions) {
+    var controls by remember { mutableStateOf(false) }
+    var lastTap by remember { mutableIntStateOf(0) }
+    LaunchedEffect(controls, lastTap) {
+        if (controls) {
+            delay(5_000)
+            controls = false
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         // Same shape as the video, so the guide lines sit on the picture and not on the black bars
         Box(Modifier.align(Alignment.Center).aspectRatio(info.aspect)) {
             key(state.view) { AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize()) }
-            if (info.live) Guides(info.grid, info.centerLines)
+            if (info.live) Guides(info.lines)
         }
 
-        val battery = if (info.battery > 0) "  ${info.battery}%" else ""
-        val rec = if (info.recording) "  ● REC" else ""
-        Text(
-            text = state.device.displayName + battery + rec,
-            color = if (info.recording) Color(0xFFFF8A80) else Color.White,
-            modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp)
-                .background(Scrim, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+        val label = stringResource(R.string.quick_show_controls)
+        Box(
+            Modifier.fillMaxSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = label,
+            ) { controls = !controls }
         )
 
-        Column(
-            Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(
-                onClick = actions.shutter,
-                enabled = info.live,
-                colors = ButtonDefaults.buttonColors(containerColor = RecordRed, contentColor = Color.White),
-                modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 140.dp),
+        val lowBattery = info.battery in 1..20
+        val status = listOfNotNull(
+            "● REC".takeIf { info.recording },
+            state.device.displayName.takeIf { controls },
+            "${info.battery}%".takeIf { info.battery > 0 && (controls || lowBattery) },
+        )
+        if (status.isNotEmpty()) {
+            Text(
+                text = status.joinToString("   "),
+                color = if (info.recording || lowBattery) Color(0xFFFF8A80) else Color.White,
+                modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp)
+                    .background(Scrim, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+
+        if (controls) {
+            FlowRow(
+                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = 96.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                Text(stringResource(if (info.recording) R.string.quick_stop else R.string.quick_shutter), fontSize = 18.sp)
+                Control(R.string.quick_lines) { lastTap++; actions.nextLines() }
+                if (info.severalCameras) Control(R.string.quick_switch_camera, actions.chooseAgain)
+                Control(R.string.quick_restart, actions.retry)
+                Control(R.string.quick_more, actions.allFunctions)
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                Toggle(R.string.quick_grid, info.grid, actions.toggleGrid)
-                Toggle(R.string.quick_center_lines, info.centerLines, actions.toggleCenterLines)
-                Toggle(R.string.quick_restart, false, actions.retry)
-                if (info.severalCameras) Toggle(R.string.quick_switch_camera, false, actions.chooseAgain)
-                Toggle(R.string.quick_more, false, actions.allFunctions)
-            }
+        }
+
+        if (info.live) {
+            Shutter(info.recording, actions.shutter, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp))
+        }
+    }
+}
+
+/** Ring with a dot, or with a square while recording, as on phone cameras. */
+@Composable
+private fun Shutter(recording: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val label = stringResource(if (recording) R.string.quick_stop else R.string.quick_shutter)
+    Canvas(
+        modifier.size(64.dp).clip(CircleShape).background(Scrim)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+    ) {
+        drawCircle(Color.White, radius = size.minDimension / 2 - 3.dp.toPx(), style = Stroke(3.dp.toPx()))
+        if (recording) {
+            val side = size.minDimension * 0.36f
+            drawRoundRect(RecordRed, Offset((size.width - side) / 2, (size.height - side) / 2), Size(side, side), CornerRadius(4.dp.toPx()))
+        } else {
+            drawCircle(RecordRed, radius = size.minDimension * 0.34f)
         }
     }
 }
 
 /** Fixed lines on the picture. They don't measure tilt: a level horizon has to be compared with them by eye. */
+enum class GuideLines(val grid: Boolean, val center: Boolean) {
+    GRID(true, false), GRID_AND_CENTER(true, true), NONE(false, false);
+
+    fun next() = entries[(ordinal + 1) % entries.size]
+}
+
 @Composable
-private fun Guides(grid: Boolean, center: Boolean) {
+private fun Guides(lines: GuideLines) {
     Canvas(Modifier.fillMaxSize()) {
-        if (grid) {
+        if (lines.grid) {
             for (i in 1..2) {
                 guide(Offset(size.width * i / 3, 0f), Offset(size.width * i / 3, size.height), Color.White)
                 guide(Offset(0f, size.height * i / 3), Offset(size.width, size.height * i / 3), Color.White)
             }
         }
-        if (center) {
+        if (lines.center) {
             guide(Offset(0f, size.height / 2), Offset(size.width, size.height / 2), Color.Yellow)
             guide(Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), Color.Yellow)
         }
@@ -179,13 +248,10 @@ private fun DrawScope.guide(from: Offset, to: Offset, color: Color) {
 }
 
 @Composable
-private fun Toggle(label: Int, on: Boolean, onClick: () -> Unit) {
+private fun Control(label: Int, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (on) Accent else Scrim,
-            contentColor = if (on) Color.Black else Color.White,
-        ),
+        colors = ButtonDefaults.buttonColors(containerColor = Scrim, contentColor = Color.White),
         modifier = Modifier.heightIn(min = 48.dp),
     ) { Text(stringResource(label)) }
 }
