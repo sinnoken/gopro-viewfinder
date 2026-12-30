@@ -20,7 +20,9 @@
   const online = $derived(snap.phase === 'ready');
   const name = $derived(entry.nickname || snap.deviceName);
   // Both warnings start where the Android app's preview starts them.
-  const low = $derived(status.batteryPercent !== undefined && status.batteryPercent <= 20 && !status.charging);
+  /** A camera that answers at 0% has no battery in it: it runs on USB. */
+  const usbOnly = $derived(status.batteryPercent === 0);
+  const low = $derived(!usbOnly && status.batteryPercent !== undefined && status.batteryPercent <= 20 && !status.charging);
   const busyKey = $derived(app.cameraBusy[entry.id] ?? null);
   const last = $derived(app.lastSingle[entry.id] ?? null);
   const showLast = $derived(last !== null && app.now - last.at < 8000);
@@ -119,6 +121,8 @@
       <span class={['meter', { low }]} title={status.charging ? t('cam.charging') : undefined}>
         {#if status.batteryPercent === undefined}
           <span class="visually-hidden">{t('cam.batteryUnknown')}</span><span aria-hidden="true">{UNKNOWN}</span>
+        {:else if usbOnly}
+          <Icon name="bolt" size={14} /><span class="visually-hidden">{t('cam.usbPower')}</span><span aria-hidden="true">USB</span>
         {:else}
           <span class="cell" aria-hidden="true"><span style:width="{Math.max(6, status.batteryPercent)}%"></span></span>
           <span class="visually-hidden">{t(low ? 'cam.batteryLow' : 'cam.battery', { percent: status.batteryPercent })}</span>

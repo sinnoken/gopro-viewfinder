@@ -89,6 +89,7 @@ const zh = {
   'cam.batteryLow': '電量低 {percent}%',
   'cam.battery': '電量 {percent}%',
   'cam.batteryUnknown': '電量未知',
+  'cam.usbPower': 'USB 供電',
   'cam.charging': '充電中',
   'cam.hot': '過熱',
   'cam.cold': '低溫',
@@ -180,10 +181,10 @@ const zh = {
   'log.connectFailed': '連線失敗。{help}',
   'log.modelKnown': '已取得機型（{model}）',
 
-  'help.network': '請確認相機已開機並靠近一點。仍連不上時，到系統的藍牙設定「忘記」這台相機，再重新配對。',
+  'help.network': '請確認相機已開機並靠近一點。仍連不上時，在相機叫出配對畫面（偏好設定 → 無線連線 → 連接裝置）再重試；還是不行，才到系統的藍牙設定「忘記」它並重新配對。',
   'help.auth': '尚未配對，或配對被拒絕。請先讓相機進入配對模式（偏好設定 → 無線連線 → 連接裝置），再重試並同意配對。',
   'help.unsupported': '相機上的連線資料可能已失效。請在相機選「重設連線」，然後重新配對。',
-  'help.timeout': '等了太久沒有連上。系統若跳出配對視窗請按同意，並確認相機已開機且在附近。',
+  'help.timeout': '等了太久沒有連上。請在相機叫出配對畫面（偏好設定 → 無線連線 → 連接裝置）再重試，系統若跳出配對視窗請按同意。',
   'help.no-answer': '藍牙已連上，但相機沒有任何回應。請將相機重新開機後再試。',
   'help.other': '請再試一次；持續失敗時，將相機重新開機並重新配對。',
 
@@ -331,6 +332,7 @@ const en: Record<Key, string> = {
   'cam.batteryLow': 'Low battery {percent}%',
   'cam.battery': 'Battery {percent}%',
   'cam.batteryUnknown': 'Battery unknown',
+  'cam.usbPower': 'USB power',
   'cam.charging': 'Charging',
   'cam.hot': 'Hot',
   'cam.cold': 'Cold',
@@ -422,10 +424,10 @@ const en: Record<Key, string> = {
   'log.connectFailed': 'Connection failed. {help}',
   'log.modelKnown': 'Model identified ({model})',
 
-  'help.network': 'Check the camera is on and move closer. If it still fails, forget the camera in the system Bluetooth settings and pair again.',
+  'help.network': 'Check the camera is on and move closer. If it still fails, open the pairing screen on the camera (Preferences → Wireless Connections → Connect Device) and retry; only then forget it in the system Bluetooth settings and pair again.',
   'help.auth': 'Not paired, or pairing was refused. Put the camera in pairing mode (Preferences → Wireless Connections → Connect Device), retry and accept the pairing.',
   'help.unsupported': 'The pairing data on the camera may be stale. Choose Reset Connections on the camera, then pair again.',
-  'help.timeout': 'It took too long to connect. Accept the pairing request if the system shows one, and check the camera is on and nearby.',
+  'help.timeout': 'It took too long to connect. Open the pairing screen on the camera (Preferences → Wireless Connections → Connect Device) and retry; accept the pairing request if the system shows one.',
   'help.no-answer': 'Bluetooth connected but the camera answered nothing. Restart the camera and try again.',
   'help.other': 'Try again. If it keeps failing, restart the camera and pair again.',
 

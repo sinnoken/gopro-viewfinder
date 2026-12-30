@@ -63,6 +63,7 @@
   }
   ol {
     display: grid;
+    align-content: start;
     overflow-y: auto;
     max-height: var(--log-max, 50dvh);
     border-top: 1.5px solid var(--ink);

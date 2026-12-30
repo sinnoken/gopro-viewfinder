@@ -45,6 +45,8 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   /** B's card is nearly full; it is recording and never answers the shutter. */
   stuck: () => ({ known: [clone(A), { ...clone(B), recordingForS: 600, remainingVideoS: 599, shutterFault: 'silent' }], pool: [] }),
+  /** No battery in the camera, only USB power: it reports 0%. */
+  usb: () => ({ known: [{ ...clone(A), batteryPercent: 0 }], pool: [clone(B)] }),
   /** Nothing connected yet. */
   empty: () => ({ known: [], pool: [A, B, E].map(clone) }),
 };

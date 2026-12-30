@@ -43,6 +43,7 @@ export class App {
   lastSingle = $state.raw<Readonly<Record<string, SingleResult>>>({});
   adding = $state(false);
   notice = $state<Key | null>(null);
+  #noticeTimer: ReturnType<typeof setTimeout> | undefined;
   wakeLock = $state<'on' | 'off' | 'unsupported'>('off');
   /** Ticks twice a second for elapsed-time and retry countdown displays. */
   now = $state(Date.now());
@@ -93,6 +94,7 @@ export class App {
     });
     return () => {
       clearInterval(tick);
+      clearTimeout(this.#noticeTimer);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('pageshow', onPageShow);
       this.#fleet.dispose();
@@ -106,15 +108,22 @@ export class App {
 
   async add(): Promise<AddOutcome> {
     this.adding = true;
-    this.notice = null;
+    this.#say(null);
     try {
       const outcome = await this.#fleet.add();
-      if (outcome === 'duplicate') this.notice = 'fleet.duplicate';
-      if (outcome === 'cancelled' && this.demo) this.notice = 'fleet.demoPoolEmpty';
+      if (outcome === 'duplicate') this.#say('fleet.duplicate');
+      if (outcome === 'cancelled' && this.demo) this.#say('fleet.demoPoolEmpty');
       return outcome;
     } finally {
       this.adding = false;
     }
+  }
+
+  /** Shown for a while beside the add button, then the usual hint returns. */
+  #say(notice: Key | null): void {
+    clearTimeout(this.#noticeTimer);
+    this.notice = notice;
+    if (notice) this.#noticeTimer = setTimeout(() => (this.notice = null), 8_000);
   }
 
   async runAll(action: Action): Promise<void> {

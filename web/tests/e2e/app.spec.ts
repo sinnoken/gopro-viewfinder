@@ -146,6 +146,22 @@ test.describe('demo with simulated cameras', () => {
     expect(new Set(heights.map(Math.round)).size).toBe(1);
   });
 
+  test('a camera on USB power without a battery is not shown as low', async ({ page }) => {
+    await openDemo(page, '&scenario=usb');
+    await waitReady(page, 1);
+    await expect(strip(page, 'A')).toContainText('USB');
+    await expect(strip(page, 'A')).not.toContainText('0%');
+    await expect(strip(page, 'A')).not.toContainText('電量低');
+  });
+
+  test('a few log entries sit together at the top of a tall panel', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 992 });
+    await openDemo(page, '&scenario=usb');
+    await waitReady(page, 1);
+    const last = (await page.locator('.side-log').getByTestId('log-entry').last().boundingBox())!;
+    expect(last.height).toBeLessThan(80);
+  });
+
   test('time left on the card reads as in the Android app, and warns below ten minutes', async ({ page }) => {
     await openDemo(page, '&scenario=stuck'); // A: 9240 s left; B: 9 min left
     await waitReady(page, 2);
