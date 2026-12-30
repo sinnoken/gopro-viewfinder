@@ -12,9 +12,9 @@ android {
         applicationId 'com.sinnoken.viewfinder' // differs from upstream, so both apps can be installed
         minSdk 27
         targetSdk 34
-        // Upstream version plus this fork's build number. Digits and dots only: MainActivity parses it.
-        versionCode Integer.parseInt(providers.gradleProperty('buildNumber').getOrElse('1'))
-        versionName "1.8.2.${providers.gradleProperty('buildNumber').getOrElse('0')}"
+        // CI passes both. Digits and dots only: MainActivity compares it with the latest release.
+        versionCode Integer.parseInt(providers.gradleProperty('appVersionCode').getOrElse('1'))
+        versionName providers.gradleProperty('appVersionName').getOrElse('0.0.0.0')
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

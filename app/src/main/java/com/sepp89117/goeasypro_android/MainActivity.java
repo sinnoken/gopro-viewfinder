@@ -1007,10 +1007,12 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(pairIntent);
                 break;
             case R.id.main_menu_about:
-                String sb = String.format(getResources().getString(R.string.str_about), BuildConfig.VERSION_NAME);
+                String sb = getString(R.string.quick_app_name) + " v" + BuildConfig.VERSION_NAME
+                        + "\nhttps://github.com/sinnoken/gopro-viewfinder\nModified by sinnoken, GPL-3.0\n\nBased on:\n"
+                        + String.format(getResources().getString(R.string.str_about), "1.8.2");
 
                 final AlertDialog appInfoAlert = new AlertDialog.Builder(MainActivity.this).setTitle(getResources().getString(R.string.str_App_info)).setPositiveButton(getResources().getString(R.string.str_check_release), (dialog, which) -> {
-                    Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sepp89117/GoEasyPro_Android/releases/latest"));
+                    Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sinnoken/gopro-viewfinder/releases/latest"));
                     startActivity(browserIntent);
                 }).setMessage(sb).setCancelable(true).create();
 
@@ -1033,7 +1035,7 @@ public class MainActivity extends AppCompatActivity {
             case R.id.main_menu_issue:
                 String body = "Short description of the problem: %0A%0A" + "What steps triggered the problem?%0A%0A" + "Are there any error messages?%0A%0A" + "Do you have an extract from the android log?%0A%0A" + "Camera model: %0A" + "Firmware version of the camera: %0A%0A" + "App version: " + BuildConfig.VERSION_NAME + "%0A" + "Device manufacturer: " + Build.MANUFACTURER + "%0A" + "Device model: " + Build.MODEL + "%0A" + "Android API: " + Build.VERSION.SDK_INT + " (Android " + Build.VERSION.RELEASE + ")%0A";
 
-                Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sepp89117/GoEasyPro_Android/issues/new?body=" + body));
+                Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sinnoken/gopro-viewfinder/issues/new?body=" + body));
                 startActivity(browserIntent);
                 break;
         }
@@ -1560,7 +1562,7 @@ public class MainActivity extends AppCompatActivity {
     private void checkAppUpdate() {
         OkHttpClient client = new OkHttpClient();
 
-        String url = "https://api.github.com/repos/sepp89117/GoEasyPro_Android/releases/latest";
+        String url = "https://api.github.com/repos/sinnoken/gopro-viewfinder/releases/latest";
         Request request = new Request.Builder().url(url).build();
 
         client.newCall(request).enqueue(new Callback() {
@@ -1591,7 +1593,7 @@ public class MainActivity extends AppCompatActivity {
                                             .setTitle(getString(R.string.str_app_update_available_title))
                                             .setMessage(getString(R.string.str_app_update_available_message, body))
                                             .setPositiveButton(getString(R.string.str_Yes), (dialog, which) -> {
-                                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sepp89117/GoEasyPro_Android/releases/latest"));
+                                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sinnoken/gopro-viewfinder/releases/latest"));
                                         startActivity(browserIntent);
                                     }).setNegativeButton(getString(R.string.str_No), (dialog, which) -> dialog.dismiss()).setCancelable(true).create();
 

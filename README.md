@@ -12,7 +12,7 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 
 ## Use
 
-1. Download the APK from the newest green run under [Actions](../../actions) (section "Artifacts", sign-in required) and install it.
+1. Download the APK from [Releases](../../releases) and install it.
 2. First time: allow "Nearby devices", put the camera in pairing mode and tap **Pair a camera**. Confirm once when Android asks about the camera's WiFi.
 3. After that: switch the camera on and open the app.
 
