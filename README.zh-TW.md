@@ -33,7 +33,7 @@ Hero 12 錄影時也看得到畫面。Hero 10 錄影時相機不提供畫面（H
 
 ## 用瀏覽器控制多台相機
 
-[`web/`](web/README.zh-TW.md) 是獨立的網頁 app「Multicam Remote」，用藍牙同時控制多台相機開拍和停止。它沒有預覽畫面，也沒有和 Android app 共用程式碼。還沒有實機測試。
+[`web/`](web/README.zh-TW.md) 是獨立的網頁 app「Multicam Remote」，用藍牙同時控制多台相機開拍和停止。它沒有預覽畫面，也沒有和 Android app 共用程式碼。已在 Windows 電腦上用 Hero 9、10、12 試過，仍是測試版。
 
 ## 來源與授權
 

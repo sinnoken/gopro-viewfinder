@@ -33,7 +33,7 @@ A HERO12 shows the picture while it records. A HERO10 gives none during a record
 
 ## Several cameras from a browser
 
-[`web/`](web/) holds Multicam Remote, a separate web app that starts and stops several cameras at once over Bluetooth. It has no preview and doesn't share code with the Android app. Not yet tested on real cameras.
+[`web/`](web/) holds Multicam Remote, a separate web app that starts and stops several cameras at once over Bluetooth. It has no preview and doesn't share code with the Android app. Tried with HERO9, 10 and 12 on a Windows PC; still a test version.
 
 ## Origin and license
 

@@ -3,7 +3,7 @@ export type Lang = 'zh-TW' | 'en';
 
 const zh = {
   'app.name': 'Multicam Remote',
-  'beta.banner': '測試版：尚未用真的 GoPro 驗證，請勿用在重要拍攝。',
+  'beta.banner': '測試版：只在 Windows 上用 Hero 9、10、12 試過，重要拍攝前請先自己試一次。',
   'demo.badge': '示範',
   'demo.banner': '示範模式：畫面上都是模擬相機，沒有連接任何實機。',
   'demo.exit': '離開示範',
@@ -273,7 +273,7 @@ export type Key = keyof typeof zh;
 
 const en: Record<Key, string> = {
   'app.name': 'Multicam Remote',
-  'beta.banner': 'Test version: not yet verified with real GoPro cameras. Do not rely on it for important shoots.',
+  'beta.banner': 'Test version: tried only on Windows with HERO9, 10 and 12. Test it yourself before an important shoot.',
   'demo.badge': 'Demo',
   'demo.banner': 'Demo mode: every camera shown is simulated. No real camera is connected.',
   'demo.exit': 'Leave demo',
