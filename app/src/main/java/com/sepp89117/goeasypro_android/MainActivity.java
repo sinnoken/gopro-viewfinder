@@ -1638,28 +1638,9 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Without the first part, which names the model: H23.01.02.32.00 */
     private boolean isNewerFW(String currentVersion, String testVersion) {
-        int[] currentVersionSegments = getFwSegments(currentVersion);
-        int[] testVersionSegments = getFwSegments(testVersion);
-
-        if (currentVersionSegments.length == testVersionSegments.length) {
-            for (int i = 0; i < testVersionSegments.length; i++) {
-                if (testVersionSegments[i] > currentVersionSegments[i]) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private int[] getFwSegments(String fw) {
-        String[] segments = fw.split("\\.");
-        int[] parsedSegments = new int[segments.length - 1];
-        for (int i = 1; i < segments.length; i++) {
-            parsedSegments[i - 1] = Integer.parseInt(segments[i]);
-        }
-        return parsedSegments;
+        return isNewerVersion(currentVersion.substring(currentVersion.indexOf('.') + 1), testVersion.substring(testVersion.indexOf('.') + 1));
     }
 
     private boolean isNewerVersion(String currentVersion, String testVersion) {
