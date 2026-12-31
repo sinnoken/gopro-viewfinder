@@ -6,9 +6,9 @@ on:
   push:
     branches: [main]
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
-    paths: ['app/**', 'gradle/**', '*.gradle', 'gradle.properties', '.github/workflows/build.yml'] # doesn't apply to tags
+    paths: ['app/**', 'shared/**', 'gradle/**', '*.gradle', 'gradle.properties', '.github/workflows/build.yml'] # doesn't apply to tags
   pull_request:
-    paths: ['app/**', 'gradle/**', '*.gradle', 'gradle.properties', '.github/workflows/build.yml']
+    paths: ['app/**', 'shared/**', 'gradle/**', '*.gradle', 'gradle.properties', '.github/workflows/build.yml']
   workflow_dispatch:
 
 # A newer push makes the older build pointless

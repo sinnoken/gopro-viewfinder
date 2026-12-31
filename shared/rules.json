@@ -1,0 +1,34 @@
+{
+  "about": "Rules that the app and the web remote share, as examples. Both test against this file: change it first, then both programs.",
+  "keepAliveMs": 3000,
+  "recordingIsNewer": {
+    "about": "After a reconnect, is the running recording a new one, started after the stop was pressed? Then the owed stop is void. seconds: length the camera reports, 0 when it doesn't.",
+    "cases": [
+      { "stopPressedSecondsAgo": 60, "seconds": 70, "newer": false },
+      { "stopPressedSecondsAgo": 60, "seconds": 60, "newer": false },
+      { "stopPressedSecondsAgo": 60, "seconds": 58, "newer": false },
+      { "stopPressedSecondsAgo": 60, "seconds": 57, "newer": false },
+      { "stopPressedSecondsAgo": 60, "seconds": 56, "newer": true },
+      { "stopPressedSecondsAgo": 60, "seconds": 5, "newer": true },
+      { "stopPressedSecondsAgo": 60, "seconds": 0, "newer": false }
+    ]
+  },
+  "lowBattery": {
+    "about": "Shown as a warning. present: status 1.",
+    "cases": [
+      { "percent": 21, "charging": false, "present": true, "low": false },
+      { "percent": 20, "charging": false, "present": true, "low": true },
+      { "percent": 0, "charging": false, "present": true, "low": true },
+      { "percent": 5, "charging": true, "present": true, "low": false },
+      { "percent": 0, "charging": false, "present": false, "low": false }
+    ]
+  },
+  "shortOfTime": {
+    "about": "Recording time left on the card, shown as a warning.",
+    "cases": [
+      { "secondsLeft": 600, "short": false },
+      { "secondsLeft": 599, "short": true },
+      { "secondsLeft": 0, "short": true }
+    ]
+  }
+}

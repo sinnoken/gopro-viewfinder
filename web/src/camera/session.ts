@@ -2,6 +2,7 @@ import { ConnectLine } from '../ble/connect-line';
 import { OpCancelled, OpTimeout } from '../ble/op-queue';
 import type { DeviceHandle } from '../ble/transport';
 import * as cmd from '../protocol/commands';
+import { NEW_RECORDING_MS, recordingIsNewer } from './rules';
 import { WATCHED_SETTINGS } from '../protocol/readout';
 import {
   decodeStatuses,
@@ -61,8 +62,6 @@ export const TIMING = {
   owedStopRetryMs: 30_000,
   /** Unconfirmed stops in a row, on one link, before the link itself is suspected. */
   owedStopAttempts: 3,
-  /** A recording that began this long after the stop was pressed is a new one. Covers whole-second durations and latency. */
-  newRecordingMs: 3_000,
   /** How long to wait for a usable duration when a recording camera reports 0. */
   durationWaitMs: 2_500,
   /** A single write pending for this long means the link no longer carries commands, even if pushes arrive. */
@@ -475,7 +474,7 @@ export class CameraSession {
         if (this.#starting()) await pause(TIMING.startingStopRetryMs);
         if (misses > 0) await this.#refreshEncoding();
         // The duration only matters once the recording could be somebody else's.
-        const couldBeNewer = this.#now() - Math.max(this.#stopWantedAt, this.#startWrittenAt) > TIMING.newRecordingMs;
+        const couldBeNewer = this.#now() - Math.max(this.#stopWantedAt, this.#startWrittenAt) > NEW_RECORDING_MS;
         if (active() && couldBeNewer && isRecording(this.#status) && !this.#status.videoDurationS) await pause(TIMING.durationWaitMs);
         if (!active()) return;
         if (this.#recordingIsNewer()) {
@@ -526,7 +525,7 @@ export class CameraSession {
   #recordingIsNewer(): boolean {
     if (!isRecording(this.#status) || !this.#status.videoDurationS || this.#recordingSince === null) return false;
     // A start from here that a slow radio delivered after the stop was pressed isn't somebody else's
-    return this.#recordingSince > Math.max(this.#stopWantedAt, this.#startWrittenAt) + TIMING.newRecordingMs;
+    return recordingIsNewer(Math.max(this.#stopWantedAt, this.#startWrittenAt), this.#recordingSince);
   }
 
   // ---- connection lifecycle -------------------------------------------------

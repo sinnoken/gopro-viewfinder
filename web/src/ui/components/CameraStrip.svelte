@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Action } from '../../camera/types';
+  import { lowBattery, noBattery as hasNoBattery, shortOfTime } from '../../camera/rules';
   import type { CameraEntry } from '../../fleet/fleet';
   import { formatClock, formatStorage, splitMinutes, UNKNOWN } from '../../lib/format';
   import { NICKNAME_MAX } from '../../lib/storage';
@@ -20,10 +21,8 @@
   const status = $derived(snap.status);
   const online = $derived(snap.phase === 'ready');
   const name = $derived(entry.nickname || snap.deviceName);
-  // Both warnings start where the Android app's preview starts them.
-  /** Runs on USB alone. A camera that doesn't tell and still answers at 0% has no battery either. */
-  const noBattery = $derived(status.batteryPresent !== undefined ? !status.batteryPresent : status.batteryPercent === 0);
-  const low = $derived(!noBattery && status.batteryPercent !== undefined && status.batteryPercent <= 20 && !status.charging);
+  const noBattery = $derived(hasNoBattery(status));
+  const low = $derived(lowBattery(status));
   const busyKey = $derived(app.cameraBusy[entry.id] ?? null);
   const last = $derived(app.lastSingle[entry.id] ?? null);
   const showLast = $derived(last !== null && app.now - last.at < 8000);
@@ -46,7 +45,7 @@
       : null,
   );
 
-  const cardAlmostFull = $derived(status.remainingVideoS !== undefined && status.remainingVideoS < 10 * 60);
+  const cardAlmostFull = $derived(shortOfTime(status.remainingVideoS));
   const remaining = $derived.by(() => {
     const split = splitMinutes(status.remainingVideoS);
     if (!split) return null;

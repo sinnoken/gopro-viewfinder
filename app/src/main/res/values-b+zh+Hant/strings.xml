@@ -80,6 +80,8 @@
     <string name="str_start_not_sent">%1$s 沒收到開拍：藍牙未連線。</string>
     <string name="str_start_refused">%1$s 拒絕開拍。</string>
     <string name="str_stop_failed">%1$s 可能仍在錄影，請按相機的快門停止。</string>
+    <string name="str_stop_owed">%1$s 連不到，連回來後會自動停止。要馬上停請按相機的快門。</string>
+    <string name="str_stop_delivered">%1$s 已連回，仍在錄影，已補送停止。</string>
     <string name="str_pairing_failed">與 %1$s 配對失敗！</string>
     <string name="str_something_wrong">發生錯誤！</string>
     <string name="str_no_media">記憶卡裡沒有影片或相片！</string>
