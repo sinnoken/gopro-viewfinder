@@ -431,7 +431,8 @@ async function presetPushes() {
     if (link && now() - kept > 30_000) { kept = now(); await ask('setting', [0x5b, 1, 0x42]); }
   }
   if (!link) return;
-  rec.after = await list(0x10, 1, 0x10, 2); // and no more pushes
+  await list(0x10, 1, 0x10, 2); // no more pushes. HERO10 answers this with an empty list, so ask again
+  rec.after = await list();
   say(`收到 ${rec.pushes.length} 次通知`);
 }
 

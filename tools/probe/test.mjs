@@ -40,7 +40,7 @@ function fake(opt) {
         if (id === 0x13 || id === 0x53) { const s = st(); const ids = m.length > 1 ? m.slice(1) : Object.keys(s).map(Number); r = [id, 0, ...ids.flatMap((i) => (s[i] ? [i, s[i].length, ...s[i]] : [i, 0]))]; }
         if (id === 0x53) cam.watch = m.slice(1); if (id === 0x73) cam.watch = [];
         if (id === 0x12 || id === 0x52) { const known = { 2: 1, 145: 7 }; const ids = m.length > 1 ? m.slice(1) : [2, 145]; r = [id, 0, ...ids.flatMap((i) => (known[i] === undefined ? [i, 0] : [i, 1, known[i]]))]; } if (id === 0x32) r = [id, 0, 2, 1, 9, 2, 1, 4];
-        if (id === 0xf5) { const pre = (n, t) => { const x = [8, n, 16, 12, 24, t, 82, 4, ...new TextEncoder().encode('Mine')]; return [18, x.length, ...x]; }; const list = (id) => { const g = [8, 0xe8, 7, ...pre(0, 1), ...pre(1, 0), ...(cam.extra ? pre(9, 0) : [])]; return [0xf5, id, 10, g.length, ...g]; }; r = list(0xf2); if (m[2] === 8) cam.tellPresets = () => back.send(list(0xf3)); if (m[2] === 16) cam.tellPresets = null; }
+        if (id === 0xf5) { const pre = (n, t) => { const x = [8, n, 16, 12, 24, t, 82, 4, ...new TextEncoder().encode('Mine')]; return [18, x.length, ...x]; }; const list = (id) => { const g = [8, 0xe8, 7, ...pre(0, 1), ...pre(1, 0), ...(cam.extra ? pre(9, 0) : [])]; return [0xf5, id, 10, g.length, ...g]; }; r = list(0xf2); if (m[2] === 8) cam.tellPresets = () => back.send(list(0xf3)); if (m[2] === 16) { cam.tellPresets = null; r = [0xf5, 0xf2]; } }
       }
       if (c === '0091') { r = [3, 0x81, 8, 1]; cam.pairingScreen = false; }
       back.send(r);
