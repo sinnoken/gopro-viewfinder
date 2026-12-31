@@ -32,7 +32,7 @@
                 android:visibility="invisible"
                 app:srcCompat="@drawable/ic_baseline_no_photography_24" />
 
-            <com.google.android.exoplayer2.ui.StyledPlayerView
+            <androidx.media3.ui.PlayerView
                 android:id="@+id/vid_player_view"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -47,7 +47,7 @@
                 app:unplayed_color="#C15A5A5A"
                 app:use_controller="true">
 
-            </com.google.android.exoplayer2.ui.StyledPlayerView>
+            </androidx.media3.ui.PlayerView>
         </FrameLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout

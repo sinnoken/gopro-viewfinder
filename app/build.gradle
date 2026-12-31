@@ -60,6 +60,7 @@ android {
     }
     lint {
         checkReleaseBuilds false
+        disable 'UnsafeOptInUsageError' // Media3 marks most of what the preview needs as unstable
     }
 }
 
@@ -75,7 +76,8 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.12.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.9.4'
     implementation 'com.google.protobuf:protobuf-java:4.37.1'
-    implementation 'com.google.android.exoplayer:exoplayer:2.19.1'
+    implementation 'androidx.media3:media3-exoplayer:1.11.2'
+    implementation 'androidx.media3:media3-ui:1.11.2'
     implementation 'com.squareup.okhttp3:okhttp:5.1.0'
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.2'

@@ -12,16 +12,16 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 
-import com.google.android.exoplayer2.DefaultLoadControl;
-import com.google.android.exoplayer2.ExoPlayer;
-import com.google.android.exoplayer2.MediaItem;
-import com.google.android.exoplayer2.PlaybackException;
-import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.source.ProgressiveMediaSource;
-import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
-import com.google.android.exoplayer2.ui.StyledPlayerView;
-import com.google.android.exoplayer2.upstream.DefaultDataSource;
-import com.google.android.exoplayer2.video.VideoSize;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
+import androidx.media3.ui.PlayerView;
 
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
 
@@ -60,7 +60,7 @@ public class GoProStreamManager {
     public String startUrl;
 
     private final Context context;
-    private final StyledPlayerView playerView;
+    private final PlayerView playerView;
     private final GoProDevice device;
     private final OkHttpClient httpClient;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -78,7 +78,7 @@ public class GoProStreamManager {
     public volatile long lastFrameAt = 0;
     private volatile Call startCall;
 
-    public GoProStreamManager(Context context, StyledPlayerView playerView, GoProDevice device, Listener listener) {
+    public GoProStreamManager(Context context, PlayerView playerView, GoProDevice device, Listener listener) {
         this.listener = listener;
         this.context = context;
         this.playerView = playerView;

@@ -41,17 +41,17 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.app.ActivityCompat;
 
-import com.google.android.exoplayer2.DefaultLoadControl;
-import com.google.android.exoplayer2.ExoPlayer;
-import com.google.android.exoplayer2.MediaItem;
-import com.google.android.exoplayer2.PlaybackException;
-import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.source.MediaSource;
-import com.google.android.exoplayer2.source.ProgressiveMediaSource;
-import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
-import com.google.android.exoplayer2.trackselection.TrackSelector;
-import com.google.android.exoplayer2.ui.StyledPlayerView;
-import com.google.android.exoplayer2.upstream.DefaultDataSource;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
+import androidx.media3.exoplayer.trackselection.TrackSelector;
+import androidx.media3.ui.PlayerView;
 import com.sepp89117.goeasypro_android.adapters.FileListAdapter;
 import com.sepp89117.goeasypro_android.gopro.GoMediaFile;
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
@@ -92,7 +92,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
     private GoProDevice focusedDevice = null;
     private ArrayList<GoMediaFile> goMediaFiles;
     private ListView fileListView;
-    private StyledPlayerView playerView = null;
+    private PlayerView playerView = null;
     private ImageView imagePlayer;
     private ExoPlayer player = null;
     private OkHttpClient client = new OkHttpClient();
@@ -107,7 +107,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
 
     private boolean isFullscreen = false;
     private Dialog fullScreenDialog;
-    private StyledPlayerView fullscreenPlayerView = null;
+    private PlayerView fullscreenPlayerView = null;
     private ImageView fullscreenImagePlayer = null;
     private ImageView dlMenuBtn = null;
     private ImageView delBtn = null;
@@ -251,7 +251,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
         fileListView.setAdapter(fileListAdapter);
 
         // fullscreen
-        fullscreenPlayerView = new StyledPlayerView(this);
+        fullscreenPlayerView = new PlayerView(this);
         fullscreenImagePlayer = new ImageView(this);
         fullscreenImagePlayer.setOnClickListener(this::onImgClick);
         fullScreenDialog = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
@@ -368,7 +368,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
             fullscreenImagePlayer.setImageBitmap(currentBitmap);
             fullScreenDialog.addContentView(fullscreenImagePlayer, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } else {
-            StyledPlayerView.switchTargetView(player, playerView, fullscreenPlayerView);
+            PlayerView.switchTargetView(player, playerView, fullscreenPlayerView);
             fullScreenDialog.addContentView(fullscreenPlayerView, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         fullScreenDialog.show();
@@ -376,7 +376,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
 
     private void disableFullscreen() {
         isFullscreen = false;
-        StyledPlayerView.switchTargetView(player, fullscreenPlayerView, playerView);
+        PlayerView.switchTargetView(player, fullscreenPlayerView, playerView);
         fullScreenDialog.dismiss();
     }
 

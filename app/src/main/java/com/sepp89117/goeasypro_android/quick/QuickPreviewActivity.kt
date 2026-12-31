@@ -30,7 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.exoplayer2.ui.StyledPlayerView
+import androidx.media3.ui.PlayerView
 import com.sepp89117.goeasypro_android.MainActivity
 import com.sepp89117.goeasypro_android.MyApplication
 import com.sepp89117.goeasypro_android.PairActivity
@@ -390,7 +390,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
         var problem: String? = null
         live = false
-        val view = StyledPlayerView(this).apply { useController = false; keepScreenOn = true }
+        val view = PlayerView(this).apply { useController = false; keepScreenOn = true }
         val manager = GoProStreamManager(this, view, device, object : GoProStreamManager.Listener {
             override fun onVideoSize(width: Int, height: Int) {
                 aspect = width.toFloat() / height

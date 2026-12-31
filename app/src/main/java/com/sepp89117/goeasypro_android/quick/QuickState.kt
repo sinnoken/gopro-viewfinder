@@ -1,7 +1,7 @@
 package com.sepp89117.goeasypro_android.quick
 
 import androidx.annotation.StringRes
-import com.google.android.exoplayer2.ui.StyledPlayerView
+import androidx.media3.ui.PlayerView
 import com.sepp89117.goeasypro_android.gopro.GoProDevice
 
 /** What the quick preview screen shows. */
@@ -14,7 +14,7 @@ sealed interface QuickState {
     data class Searching(val nothingYet: Boolean) : QuickState
     data class Choose(val cameras: List<GoProDevice>) : QuickState
     data class Working(@param:StringRes val step: Int, val camera: String) : QuickState
-    data class Preview(val device: GoProDevice, val view: StyledPlayerView) : QuickState
+    data class Preview(val device: GoProDevice, val view: PlayerView) : QuickState
     /** The same screen without a picture for now: it is being started, or the camera gives none while it records. */
     data class NoPicture(val camera: String) : QuickState
     data class Failed(@param:StringRes val message: Int, val detail: String? = null) : QuickState
