@@ -1,8 +1,15 @@
 <resources>
-    <style name="Theme.GoPro_RC" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="colorPrimary">#009fe0</item>
+    <!-- Always dark: the screens have dark backgrounds, white text and white icons of their own, whatever the phone is set to. -->
+    <style name="Theme.GoPro_RC" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/light_blue</item>
         <item name="colorPrimaryDark">@color/bg_gray</item>
-        <item name="colorAccent">#009fe0</item>
-        <item name="buttonStyle">@style/Widget.AppCompat.Button.Colored</item>
+        <item name="colorAccent">@color/light_blue</item>
+        <item name="buttonStyle">@style/Button.GoPro_RC</item>
+    </style>
+
+    <!-- The coloured button of a dark theme writes in black, which can’t be read on this grey. -->
+    <style name="Button.GoPro_RC" parent="Widget.AppCompat.Button.Colored">
+        <item name="android:textColor">@color/button_text</item>
+        <item name="backgroundTint">@color/btn_gray</item>
     </style>
 </resources>
