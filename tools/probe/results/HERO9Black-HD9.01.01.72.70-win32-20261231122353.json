@@ -1,0 +1,642 @@
+{
+ "tool": 1,
+ "startedAt": "2026-12-31T12:23:53.031Z",
+ "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+ "camera": {
+  "modelId": 55,
+  "modelName": "HERO9 Black",
+  "firmware": "HD9.01.01.72.70"
+ },
+ "gatt": [
+  {
+   "service": "fea6",
+   "characteristic": "0072",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0073",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0074",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0075",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0076",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0077",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0078",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0079",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "0090",
+   "characteristic": "0091",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "0090",
+   "characteristic": "0092",
+   "can": [
+    "notify"
+   ]
+  }
+ ],
+ "read": {},
+ "commands": [],
+ "presets": null,
+ "rules": {},
+ "connects": [
+  {
+   "why": "chosen",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 3719,
+    "service": 681,
+    "subscribe command": 90,
+    "subscribe setting": 117,
+    "subscribe query": 181,
+    "subscribe manage": 124,
+    "answers": 136
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "no answer",
+   "pairingState": 4,
+   "ms": 10316
+  },
+  {
+   "why": "wake 1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {},
+   "error": "NetworkError: Connection Error: Connection attempt failed.",
+   "ms": 15934
+  },
+  {
+   "why": "wake 2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2745,
+    "service": 591,
+    "subscribe command": 99,
+    "subscribe setting": 119,
+    "subscribe query": 180,
+    "subscribe manage": 122,
+    "answers": 132
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "no answer",
+   "pairingState": 4,
+   "ms": 9254
+  },
+  {
+   "why": "wake 1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {},
+   "error": "NetworkError: Connection Error: Connection attempt failed.",
+   "ms": 7984
+  },
+  {
+   "why": "wake 2",
+   "pairing": "always",
+   "ok": false,
+   "steps": {},
+   "error": "NetworkError: Connection Error: Connection attempt failed.",
+   "ms": 22923
+  },
+  {
+   "why": "wake 3",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 4278,
+    "service": 472,
+    "subscribe command": 127,
+    "subscribe setting": 85,
+    "subscribe query": 181,
+    "subscribe manage": 123,
+    "answers": 125
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "no answer",
+   "pairingState": 4,
+   "ms": 10664
+  },
+  {
+   "why": "wake 1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {},
+   "error": "NetworkError: Connection Error: Connection attempt failed.",
+   "ms": 17724
+  },
+  {
+   "why": "wake 2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2489,
+    "service": 399,
+    "subscribe command": 104,
+    "subscribe setting": 120,
+    "subscribe query": 121,
+    "subscribe manage": 119,
+    "answers": 124
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "no answer",
+   "pairingState": 4,
+   "ms": 8755
+  },
+  {
+   "why": "wake 1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {},
+   "error": "NetworkError: Connection Error: Connection attempt failed.",
+   "ms": 24233
+  },
+  {
+   "why": "wake 2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 1578,
+    "service": 361,
+    "subscribe command": 72,
+    "subscribe setting": 119,
+    "subscribe query": 121,
+    "subscribe manage": 119,
+    "answers": 129
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 0,
+   "ms": 2851
+  },
+  {
+   "why": "wake 1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {
+    "connect": 15567
+   },
+   "error": "NetworkError: GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`.",
+   "ms": 15588
+  },
+  {
+   "why": "wake 2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 1742,
+    "service": 337,
+    "subscribe command": 102,
+    "subscribe setting": 120,
+    "subscribe query": 121,
+    "subscribe manage": 119,
+    "answers": 127
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 0,
+   "ms": 2964
+  }
+ ],
+ "reconnect": [],
+ "sleep": [
+  {
+   "result": "ok",
+   "droppedAfterMs": 311,
+   "seconds": 120,
+   "tries": [
+    {
+     "ok": false,
+     "ms": 15934,
+     "error": "NetworkError: Connection Error: Connection attempt failed."
+    },
+    {
+     "ok": true,
+     "ms": 9254
+    }
+   ],
+   "wokeOk": true,
+   "wakeMs": 27196
+  },
+  {
+   "result": "ok",
+   "droppedAfterMs": 538,
+   "seconds": 120,
+   "tries": [
+    {
+     "ok": false,
+     "ms": 7984,
+     "error": "NetworkError: Connection Error: Connection attempt failed."
+    },
+    {
+     "ok": false,
+     "ms": 22923,
+     "error": "NetworkError: Connection Error: Connection attempt failed."
+    },
+    {
+     "ok": true,
+     "ms": 10664
+    }
+   ],
+   "wokeOk": true,
+   "wakeMs": 47585
+  },
+  {
+   "result": "ok",
+   "droppedAfterMs": 722,
+   "seconds": 120,
+   "tries": [
+    {
+     "ok": false,
+     "ms": 17724,
+     "error": "NetworkError: Connection Error: Connection attempt failed."
+    },
+    {
+     "ok": true,
+     "ms": 8755
+    }
+   ],
+   "wokeOk": true,
+   "wakeMs": 28485
+  },
+  {
+   "result": "ok",
+   "droppedAfterMs": 619,
+   "seconds": 120,
+   "tries": [
+    {
+     "ok": false,
+     "ms": 24233,
+     "error": "NetworkError: Connection Error: Connection attempt failed."
+    },
+    {
+     "ok": true,
+     "ms": 2851
+    }
+   ],
+   "wokeOk": true,
+   "wakeMs": 29090
+  },
+  {
+   "result": "ok",
+   "droppedAfterMs": 415,
+   "seconds": 120,
+   "tries": [
+    {
+     "ok": false,
+     "ms": 15588,
+     "error": "NetworkError: GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`."
+    },
+    {
+     "ok": true,
+     "ms": 2964
+    }
+   ],
+   "wokeOk": true,
+   "wakeMs": 20559
+  }
+ ],
+ "presetPushes": null,
+ "messages": [
+  {
+   "t": 13025,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 13154,
+   "dir": "in",
+   "channel": "command",
+   "packets": 6,
+   "hex": "3c 00 04 00 00 00 37 0b 48 45 52 4f 39 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 44 39 2e 30 31 2e 30 31 2e 37 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0a 00 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 07 00 00 00 00 00 00 00 01 00"
+  },
+  {
+   "t": 13160,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 18268,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 18419,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 04"
+  },
+  {
+   "t": 18604,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05"
+  },
+  {
+   "t": 19436,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05 00"
+  },
+  {
+   "t": 161554,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 161685,
+   "dir": "in",
+   "channel": "command",
+   "packets": 6,
+   "hex": "3c 00 04 00 00 00 37 0b 48 45 52 4f 39 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 44 39 2e 30 31 2e 30 31 2e 37 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0a 00 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 07 00 00 00 00 00 00 00 01 00"
+  },
+  {
+   "t": 161686,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 166807,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 166952,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 04"
+  },
+  {
+   "t": 167071,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05"
+  },
+  {
+   "t": 167192,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05 00"
+  },
+  {
+   "t": 329923,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 330047,
+   "dir": "in",
+   "channel": "command",
+   "packets": 6,
+   "hex": "3c 00 04 00 00 00 37 0b 48 45 52 4f 39 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 44 39 2e 30 31 2e 30 31 2e 37 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0a 00 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 07 00 00 00 00 00 00 00 01 00"
+  },
+  {
+   "t": 330048,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 335167,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 335318,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 04"
+  },
+  {
+   "t": 335443,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05"
+  },
+  {
+   "t": 335574,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05 00"
+  },
+  {
+   "t": 479389,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 479513,
+   "dir": "in",
+   "channel": "command",
+   "packets": 6,
+   "hex": "3c 00 04 00 00 00 37 0b 48 45 52 4f 39 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 44 39 2e 30 31 2e 30 31 2e 37 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0a 00 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 07 00 00 00 00 00 00 00 01 00"
+  },
+  {
+   "t": 479513,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 484629,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 484791,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 04"
+  },
+  {
+   "t": 484939,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05"
+  },
+  {
+   "t": 485029,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05 00"
+  },
+  {
+   "t": 634260,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 634389,
+   "dir": "in",
+   "channel": "command",
+   "packets": 6,
+   "hex": "3c 00 04 00 00 00 37 0b 48 45 52 4f 39 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 44 39 2e 30 31 2e 30 31 2e 37 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0a 00 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 07 00 00 00 00 00 00 00 01 00"
+  },
+  {
+   "t": 634389,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 634560,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 634560,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 634740,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 00"
+  },
+  {
+   "t": 634846,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05"
+  },
+  {
+   "t": 634922,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05 00"
+  },
+  {
+   "t": 775478,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 775605,
+   "dir": "in",
+   "channel": "command",
+   "packets": 6,
+   "hex": "3c 00 04 00 00 00 37 0b 48 45 52 4f 39 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 44 39 2e 30 31 2e 30 31 2e 37 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0a 00 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 07 00 00 00 00 00 00 00 01 00"
+  },
+  {
+   "t": 775606,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 775718,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 775718,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 775900,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 00"
+  }
+ ],
+ "host": "win32 x64"
+}
