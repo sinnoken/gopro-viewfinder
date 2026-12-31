@@ -91,6 +91,9 @@
     <string name="str_gatt_connect_problem">There was a problem connecting the BLE gatt.</string>
     <string name="str_get_ble_services_problem">There was a problem getting BLE services.</string>
     <string name="str_connect_cam_problem">There is a problem connecting to the camera %1$s! Please try again.</string>
+    <string name="str_start_not_sent">%1$s did not get the command to record: no Bluetooth connection.</string>
+    <string name="str_start_refused">%1$s refused to record.</string>
+    <string name="str_stop_failed">%1$s may still be recording. Press its shutter button to stop it.</string>
     <string name="str_pairing_failed">Pairing with %1$s failed!</string>
     <string name="str_something_wrong">Something went wrong!</string>
     <string name="str_no_media">There is no media on the storage!</string>

@@ -221,6 +221,7 @@ public class GoProDevice {
     private boolean autoValueUpdatesRegistered = false;
     public int btRssi = 0;
     private Date lastKeepAlive = new Date();
+    /** 3 s from HERO9 on, as GoPro recommends and its own SDK does. */
     private int keepAliveInterval = 60000; // ms
     private Date lastOtherQueries = new Date();
     private Date lastMemoryQuery = new Date();
@@ -802,6 +803,8 @@ public class GoProDevice {
                 errorString = "Unknown error";
         }
         Log.e("GoProDevice", btDeviceName + " responds with error code " + error + " (" + errorString + ") to command id " + commandId);
+        // A stop is refused by a camera that isn't recording: only a start that was refused is news.
+        if (commandId == 1 && lastShutterOn) showToast(String.format(res.getString(R.string.str_start_refused), displayName), Toast.LENGTH_LONG);
     }
 
     private boolean isProtobuf(byte[] response) {
@@ -837,6 +840,7 @@ public class GoProDevice {
             getThumbNail_query = thumbNail_query_v2;
         } else if (modelID >= HERO9_BLACK) {
             // Hero 9+
+            keepAliveInterval = 3000;
             keepAlive_msg = keepAlive_v2;
             startStream_query = streamStart_query_v3;
             stopStream_query = streamStop_query_v2; //TODO test
@@ -1614,23 +1618,42 @@ public class GoProDevice {
     }
 
     public void shutterOn() {
-        if (btConnectionStage < BT_FETCHING_DATA)
-            return;
-
-        byte[] msg = {0x03, 0x01, 0x01, 0x01};
-        if (gattHelper == null || !gattHelper.writeCharacteristic(commandCharacteristic, msg, null)) {
-            Log.e("shutterOn", "not sent");
-        }
+        shutterHandler.removeCallbacksAndMessages(null); // a new recording makes an older stop void
+        sendShutter(true);
     }
 
+    /** Sent again until the camera reports that it no longer records: a stop must not get lost. */
     public void shutterOff() {
-        if (btConnectionStage < BT_FETCHING_DATA)
-            return;
+        shutterHandler.removeCallbacksAndMessages(null);
+        stop(1);
+    }
 
-        byte[] msg = {0x03, 0x01, 0x01, 0x00};
-        if (gattHelper == null || !gattHelper.writeCharacteristic(commandCharacteristic, msg, null)) {
-            Log.e("shutterOff", "not sent");
-        }
+    private final Handler shutterHandler = new Handler(Looper.getMainLooper());
+    private static final int STOP_TRIES = 3;
+    /** HERO10 takes about two seconds to save the video, and reports itself as recording until then. */
+    private static final int STOP_CHECK_MS = 3500;
+
+    private void stop(int attempt) {
+        if (!sendShutter(false)) return;
+        shutterHandler.postDelayed(() -> {
+            if (!encodingKnown || !encoding) return;
+            Log.w("shutterOff", "still recording after stop " + attempt);
+            if (attempt < STOP_TRIES) stop(attempt + 1);
+            else showToast(String.format(res.getString(R.string.str_stop_failed), displayName), Toast.LENGTH_LONG);
+        }, STOP_CHECK_MS);
+    }
+
+    private boolean lastShutterOn = false;
+
+    private boolean sendShutter(boolean on) {
+        lastShutterOn = on;
+        byte[] msg = {0x03, 0x01, 0x01, (byte) (on ? 1 : 0)};
+        if (btConnectionStage >= BT_FETCHING_DATA && gattHelper != null && gattHelper.writeCharacteristic(commandCharacteristic, msg, null))
+            return true;
+
+        Log.e("shutter", "not sent");
+        showToast(String.format(res.getString(on ? R.string.str_start_not_sent : R.string.str_stop_failed), displayName), Toast.LENGTH_LONG);
+        return false;
     }
 
     public void sleep() {
