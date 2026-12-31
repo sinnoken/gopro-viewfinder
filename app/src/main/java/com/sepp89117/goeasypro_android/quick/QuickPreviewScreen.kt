@@ -425,11 +425,11 @@ private fun CameraBattery(percent: Int, color: Color) {
 
 /** Ring with a dot, or with a square while recording, as on phone cameras. */
 @Composable
-private fun Shutter(recording: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun Shutter(recording: Boolean, bluetooth: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val label = stringResource(if (recording) R.string.quick_stop else R.string.quick_shutter)
     Canvas(
-        modifier.size(64.dp).alpha(if (enabled) 1f else 0.4f).clip(CircleShape).background(Scrim)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        modifier.size(64.dp).alpha(if (bluetooth) 1f else 0.4f).clip(CircleShape).background(Scrim)
+            .clickable(role = Role.Button, onClick = onClick) // dimmed, it still says why nothing happens
             .semantics { contentDescription = label }
     ) {
         drawCircle(Color.White, radius = size.minDimension / 2 - 3.dp.toPx(), style = Stroke(3.dp.toPx()))
