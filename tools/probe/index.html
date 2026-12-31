@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoPro 協議量測</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 52rem; margin: 0 auto; padding: 1rem; color: #1b1b1b; background: #fff }
+  h1 { font-size: 1.3rem; margin: 0 } fieldset { border: 1px solid #bbb; margin: 1rem 0; padding: .75rem 1rem }
+  legend { font-weight: 700 } button { font: inherit; min-height: 44px; padding: 0 1rem; margin: .25rem .5rem .25rem 0 }
+  label { display: block; margin: .35rem 0 } #state { font-weight: 700 } small { color: #555 }
+  pre { background: #f4f4f4; padding: .75rem; max-height: 45vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px }
+</style>
+<h1>GoPro 協議量測</h1>
+<p>獨立的量測工具，不使用 App 或網頁遙控器的程式。測之前先關掉其他正在連相機的程式。</p>
+<p id="state">尚未連線</p>
+<fieldset><legend>連線</legend>
+  <label>「配對完成」指令
+    <select id="pairing">
+      <option value="always">每次連線都送（網頁遙控器的做法）</option>
+      <option value="once">只在第一次連線送（App 的做法）</option>
+      <option value="never">不送</option>
+    </select></label>
+  <small>要比較不同做法時，每換一種都先在相機「重設連線」並在電腦「忘記」相機，再重新配對。</small><br>
+  <button id="connect">選相機並連線</button><button id="drop" disabled>斷線</button>
+</fieldset>
+<fieldset><legend>1. 只讀取</legend>
+  <small>不改相機的任何狀態。</small><br><button id="read" disabled>開始讀取</button>
+</fieldset>
+<fieldset><legend>2. 指令</legend>
+  <small>會切換模式、開關 Wi‑Fi、鳴叫、錄一段約 4 秒的影片。結束後切回原本的模式和 Wi‑Fi 狀態。</small><br>
+  <button id="control" disabled>開始測指令</button>
+</fieldset>
+<fieldset><legend>3. 斷線重連</legend>
+  <label>次數 <input id="rounds" type="number" min="1" max="20" value="5"></label>
+  <label><input id="recording" type="checkbox"> 在錄影中斷線（連不回來時，要自己按相機快門停止）</label>
+  <button id="reconnect" disabled>開始測重連</button>
+</fieldset>
+<fieldset><legend>4. 休眠後喚醒</legend>
+  <label>休眠幾秒後再連 <input id="asleep" type="number" min="5" max="600" value="120"></label>
+  <small>這段時間請看相機有沒有自己醒來。</small><br><button id="sleep" disabled>開始測休眠</button>
+</fieldset>
+<p><button id="save" disabled>下載結果</button> <small>結果不含序號、Wi‑Fi 名稱、MAC 位址和自訂名稱。</small></p>
+<pre id="log" aria-live="polite"></pre>
+<script src="probe.js"></script>
+</html>
