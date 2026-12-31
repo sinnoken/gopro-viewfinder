@@ -105,8 +105,12 @@ function onMessage(channel, m, count) {
   if (w && w.channel === channel && w.match(m)) { link.waiting = null; w.done(m); } else link?.pushes.push({ t: now(), channel, m });
 }
 
-/** Sends one request and waits for its answer. Never throws: the outcome is the measurement. */
-async function ask(channel, payload, { match = (m) => m[0] === payload[0], timeout = 5000 } = {}) {
+/** Sends one request and waits for its answer, one at a time. Never throws: the outcome is the measurement. */
+let line = Promise.resolve();
+let lastAsk = 0;
+const ask = (channel, payload, options) => (line = line.then(() => { lastAsk = now(); return exchange(channel, payload, options); }));
+
+async function exchange(channel, payload, { match = (m) => m[0] === payload[0], timeout = 5000 } = {}) {
   if (!link?.write[channel]) return { result: 'no channel' };
   const started = now();
   const answer = new Promise((done) => { link.waiting = { channel, match, done }; });
@@ -127,10 +131,28 @@ const command = (...bytes) => ask('command', bytes);
 async function statuses(ids = []) {
   const r = await ask('query', [0x13, ...ids]);
   const values = {};
-  if (r.m && r.m[1] === 0) for (const s of tlv(r.m.slice(2))) values[s.id] = !s.value.length ? null /* answered, but the camera has no such value */ : PRIVATE_STATUS.has(s.id) ? '(private)' : s.value.length > 6 ? hex(s.value) : uint(s.value);
+  if (r.m && r.m[1] === 0) for (const s of tlv(r.m.slice(2))) values[s.id] = !s.value.length ? null /* answered, but the camera has no such value */ : PRIVATE_STATUS.has(s.id) ? '(private)' : s.value.length > 8 ? hex(s.value) : uint(s.value);
   return { ...r, values };
 }
 const status = async (id) => (await statuses([id])).values[id];
+
+/** Loads a mode and waits until the camera is in it: "busy" may still be 0 right after the answer. */
+async function load(id) {
+  const r = await command(0x40, 4, ...be(id, 4));
+  r.activeMs = r.result === 'ok' ? await until(97, id, 4000) : null;
+  await until(8, 0);
+  return r;
+}
+/** Standard video, or the camera's own choice of video mode where that is refused. False: no video mode. */
+async function toVideo() {
+  if ((await load(0)).activeMs !== null) return true;
+  await command(0x3e, 2, ...be(1000, 2)); await until(8, 0);
+  return (await until(96, 1000, 4000)) !== null;
+}
+async function toPhoto() {
+  await command(0x3e, 2, ...be(1001, 2)); await until(8, 0);
+  return (await until(96, 1001, 4000)) !== null;
+}
 
 /** Waits until a status has a value; returns the milliseconds it took, or null. */
 async function until(id, wanted, timeout = 8000) {
@@ -291,8 +313,8 @@ async function control() {
   for (const [name, id] of [['video', 1000], ['photo', 1001], ['timelapse', 1002]]) { r = await command(0x3e, 2, ...be(id, 2)); await until(8, 0); add(`group ${name}`, r, { group: await status(96), preset: await status(97) }); }
   const offered = (out.presets ?? []).flatMap((g) => g.presets.map((p) => p.id));
   if (!out.presets) say('還沒讀過可用模式，只測固定清單');
-  for (const id of [...new Set([...offered, ...FIXED_PRESETS])]) { r = await command(0x40, 4, ...be(id, 4)); await until(8, 0); const active = await status(97); add(`preset 0x${id.toString(16)}`, r, { offered: offered.includes(id), active: active === id }); }
-  await command(0x40, 4, ...be(0, 4)); await until(8, 0);
+  for (const id of [...new Set([...offered, ...FIXED_PRESETS])]) { r = await load(id); add(`preset 0x${id.toString(16)}`, r, { offered: offered.includes(id), active: r.activeMs !== null, activeMs: r.activeMs }); }
+  if (!await toVideo()) return say('切不到錄影模式，後面不測');
   try {
     r = await command(1, 1, 1); add('shutter on', r, { effectMs: await until(10, 1) });
     add('hilight, recording', await command(0x18));
@@ -301,9 +323,8 @@ async function control() {
   } finally {
     r = await command(1, 1, 0); add('shutter off', r, { effectMs: await until(10, 0, 15000) });
   }
-  if (before.values[97] !== undefined) await command(0x40, 4, ...be(before.values[97], 4));
-  await until(8, 0);
-  if (before.values[69] !== undefined) await command(0x17, 1, before.values[69]);
+  if (before.values[97] != null) await load(before.values[97]);
+  if (before.values[69] != null) await command(0x17, 1, before.values[69]);
 }
 
 /** What the camera pushed about the watched statuses since `from`: [ms, status, value]. */
@@ -316,21 +337,23 @@ async function rules() {
   const preset = await status(97);
   const watch = [8, 10, 13];
   const settings = Object.keys(USED_SETTING).map(Number);
-  await command(0x40, 4, ...be(0, 4)); await until(8, 0);
+  if (!await toVideo()) return say('切不到錄影模式，停止測試');
   note('repeated pairing complete', { result: (await pairingComplete()).result, state: await status(19) });
   note('stop while not recording', { result: (await command(1, 1, 0)).result });
   await ask('query', [0x53, ...watch]); await ask('query', [0x52, ...settings]);
 
   // Does a change of mode push the settings of the new mode, or must they be read again?
   link.pushes.length = 0;
-  await command(0x40, 4, ...be(0x10000, 4)); await sleep(2500); await command(0x40, 4, ...be(0, 4)); await sleep(2500);
+  await toPhoto(); await sleep(1500); await toVideo(); await sleep(1500);
   note('settings pushed on a mode change', link.pushes.filter((p) => p.channel === 'query' && p.m[0] === 0x92).length);
 
   // A recording, seen through the pushes alone: when does it count as begun and as ended?
+  const idlePreview = await status(55);
   link.pushes.length = 0;
   try {
     const t0 = now(); const on = await command(1, 1, 1); await sleep(700);
     note('start again while recording', { result: (await command(1, 1, 1)).result });
+    note('preview available', { idle: idlePreview, recording: await status(55) });
     await sleep(4300);
     const t1 = now(); const off = await command(1, 1, 0);
     const again = await command(1, 1, 0); // while HERO10 is still saving
@@ -345,27 +368,32 @@ async function rules() {
     });
     note('still off after a repeated stop', (await status(10)) === 0);
     // A stop that comes while the camera is still starting must win
-    const soon = {};
-    for (const gap of [200, 500, 900]) {
-      await command(1, 1, 1); await sleep(gap); const s = await command(1, 1, 0); await sleep(5000);
-      soon[gap] = { result: s.result, stopped: (await status(10)) === 0 };
-      if (!soon[gap].stopped) { await command(1, 1, 0); await until(10, 0, 15000); }
+    const soon = [];
+    for (const gap of [200, 500, 900, 200, 500, 900, 200, 500, 900]) {
+      const t = now(); const on = await command(1, 1, 1); await sleep(Math.max(0, gap - (now() - t)));
+      const sentAfterMs = now() - t; const s = await command(1, 1, 0); await sleep(5000);
+      const stopped = (await status(10)) === 0; soon.push({ gap, sentAfterMs, start: on.result, result: s.result, stopped });
+      if (!stopped) { await command(1, 1, 0); await until(10, 0, 15000); }
     }
     note('stop soon after start', soon);
     // A photo: does "encoding" show at all, and for how long?
-    await command(0x40, 4, ...be(0x10000, 4)); await until(8, 0); await sleep(1000);
+    if (!await toPhoto()) return say('切不到拍照模式，不測拍照'); // or this would be a video
+    await sleep(1000);
     const t2 = now(); const shot = await command(1, 1, 1); await sleep(5000);
     note('photo', { result: shot.result, replyMs: shot.ms, timeline: pushed(t2) });
   } finally {
-    if (link && (await status(10)) !== 0) await command(1, 1, 0);
+    if (link) {
+      if ((await status(10)) !== 0) { await command(1, 1, 0); await until(10, 0, 15000); }
+      await ask('query', [0x73, ...watch]); await ask('query', [0x72, ...settings]);
+      if (preset != null) await load(preset);
+    }
   }
-  await ask('query', [0x73, ...watch]); await ask('query', [0x72, ...settings]);
-  if (preset !== undefined) await command(0x40, 4, ...be(preset, 4));
 }
 
 /** Somebody uses the camera's own shutter button: does the camera say so without being asked? */
 async function button() {
-  await command(0x40, 4, ...be(0, 4)); await until(8, 0);
+  if (!await toVideo()) return say('切不到錄影模式，停止測試');
+  link.pushes.length = 0;
   await ask('query', [0x53, 8, 10, 13]);
   say('請在 30 秒內：按相機快門開始錄影，錄約 5 秒，再按一次停止');
   const t = now(); await sleep(30_000);
@@ -379,15 +407,15 @@ async function button() {
 
 async function reconnect() {
   const recording = $('recording').checked;
-  if (recording) { await command(0x40, 4, ...be(0, 4)); await until(8, 0); } // in a photo mode there would be nothing to lose
+  if (recording && !await toVideo()) return say('切不到錄影模式，停止測試'); // in a photo mode there would be nothing to lose
   for (let i = 1; i <= Number($('rounds').value) && link; i += 1) {
-    if (recording) { await command(1, 1, 1); if ((await until(10, 1)) === null) return say('沒有開始錄影，停止測試'); await sleep(2000); }
+    if (recording) { await command(1, 1, 1); if ((await until(10, 1)) === null) { await command(1, 1, 0); return say('沒有開始錄影，停止測試'); } await sleep(2000); }
     device.gatt.disconnect(); link = null;
     await sleep(1500);
-    let rec = null;
-    for (let attempt = 1; attempt <= 3 && !rec?.ok; attempt += 1) { rec = await connect(`reconnect ${i}.${attempt}${recording ? ' recording' : ''}`); if (!rec.ok) await sleep(2000 * attempt); }
+    const from = now(); let rec = null, attempts = 0;
+    for (let attempt = 1; attempt <= 3 && !rec?.ok; attempt += 1) { attempts = attempt; rec = await connect(`reconnect ${i}.${attempt}${recording ? ' recording' : ''}`); if (!rec.ok) await sleep(2000 * attempt); }
     const found = rec.ok ? await status(10) : null;
-    out.reconnect.push({ round: i, recording, pairing: rec.pairing, ok: rec.ok, ms: rec.ms, attempts: out.connects.filter((c) => c.why.startsWith(`reconnect ${i}.`)).length, stillRecording: found, error: rec.error });
+    out.reconnect.push({ round: i, recording, pairing: rec.pairing, ok: rec.ok, ms: now() - from, attempts, stillRecording: found, error: rec.error });
     if (rec.ok && recording) { await command(1, 1, 0); await until(10, 0, 15000); }
     if (!rec.ok) say(`連不回來。${recording ? '請按相機快門停止錄影。' : ''}在相機叫出配對畫面，再按「選相機並連線」。`);
   }
@@ -437,4 +465,6 @@ $('reconnect').onclick = () => run('重連', reconnect);
 $('sleep').onclick = () => run('休眠', sleepTest);
 $('save').onclick = save;
 if (!navigator.bluetooth) { say('這個瀏覽器不支援 Web Bluetooth，請用 Chrome。'); $('connect').disabled = true; }
+// GoPro's own keep-alive while nobody measures, or the camera switches itself off between two tests
+setInterval(() => { if (link && !busy && now() - lastAsk > 30_000) void ask('setting', [0x5b, 1, 0x42]); }, 10_000);
 window.probe = { out, isBusy: () => busy };

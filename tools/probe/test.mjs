@@ -14,7 +14,7 @@ function fake(opt) {
   const u = (s) => `b5f9${s}-aa8d-11e3-9046-0002a5d5c51b`;
   const cam = (window.cam = { encoding: 0, ap: 0, preset: 65536, locate: 0, writes: [], connects: 0, pairingScreen: true });
   const text = (s) => [s.length, ...new TextEncoder().encode(s)];
-  const st = () => ({ 1: [0], 2: [4], 6: [0], 8: [0], 10: [cam.encoding], 13: [0, 0, 0, 0], 19: [4], 29: text('HomeNet').slice(1), 30: text('SecretWifi').slice(1), 35: [0, 0, 9, 9], 45: [cam.locate], 54: [0, 0, 0, 0, 1, 0, 0, 0], 55: [1], 69: [cam.ap], 70: [0], 85: [0], 97: [(cam.preset >>> 24) & 255, (cam.preset >>> 16) & 255, (cam.preset >>> 8) & 255, cam.preset & 255], 122: text('Bobs cam').slice(1) });
+  const st = () => ({ 1: [0], 2: [4], 6: [0], 8: [0], 10: [cam.encoding], 13: [0, 0, 0, 0], 19: [4], 29: text('HomeNet').slice(1), 30: text('SecretWifi').slice(1), 35: [0, 0, 9, 9], 45: [cam.locate], 56: [0, 1], 65: [9], 200: [1], 54: [0, 0, 0, 0, 1, 0, 0, 0], 55: [1], 69: [cam.ap], 70: [0], 85: [0], 96: [0, 0, 3, 232 + (cam.preset >>> 16)], 97: [(cam.preset >>> 24) & 255, (cam.preset >>> 16) & 255, (cam.preset >>> 8) & 255, cam.preset & 255], 122: text('Bobs cam').slice(1) });
   class Char extends EventTarget {
     constructor(id, svc) { super(); this.uuid = u(id); this.svc = svc; this.value = null; this.properties = { read: false, write: true, writeWithoutResponse: false, notify: true, indicate: false }; }
     async startNotifications() { return this; }
@@ -32,7 +32,8 @@ function fake(opt) {
         if (id === 0x3c) r = [id, 0, 4, 0, 0, 0, 57, ...text('HERO10 Black'), ...text('board'), ...text('H21.01.01.62.00'), ...text('C3461325601234'), ...text('SecretWifi'), ...text('d43260aabbcc')];
         if (id === 1) { if (cam.preset === 2 && opt.odd) r = [id, 1]; else if (cam.encoding !== m[2]) { cam.encoding = m[2]; clearInterval(cam.timer); let tell; if (m[2] && cam.preset >= 65536 && cam.preset < 131072) setTimeout(() => { cam.encoding = 0; clearInterval(cam.timer); tell(10); }, 300); cam.seconds = 0; tell = (...ids) => { const s = { 10: [cam.encoding], 13: [0, 0, 0, cam.seconds] }; const on = ids.filter((i) => cam.watch?.includes(i)); if (on.length && gatt.connected) this.svc.query.send([0x93, 0, ...on.flatMap((i) => [i, s[i].length, ...s[i]])]); }; setTimeout(() => tell(10, 13), 20); if (m[2]) cam.timer = setInterval(() => { cam.seconds += 1; tell(13); }, 1000); } }
         if (id === 0x17) cam.ap = m[2]; if (id === 0x16) cam.locate = m[2]; if (id === 0x18 && !cam.encoding) r = [id, 1];
-        if (id === 0x40) { const p = m.slice(2).reduce((n, x) => n * 256 + x, 0); if (cam.encoding || p > 0x20002) r = [id, 1]; else cam.preset = p; }
+        if (id === 0x3e) { const g = m[2] * 256 + m[3]; setTimeout(() => { cam.preset = { 1000: 0, 1001: 65536, 1002: 131072 }[g]; }, 200); }
+        if (id === 0x40) { const p = m.slice(2).reduce((n, x) => n * 256 + x, 0); if (cam.encoding || p > 0x20002) r = [id, 1]; else setTimeout(() => { cam.preset = p; }, 200); } // a moment after the answer, as a real one
         if (id === 5) { back.send(r); setTimeout(() => gatt.disconnect(), 30); return; }
       }
       if (c === '0076') {
@@ -56,7 +57,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 async function open(opt) {
   const page = await browser.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e)); page.setDefaultTimeout(60_000);
   await page.addInitScript(fake, opt); await page.goto(new URL('index.html', import.meta.url).href);
-  const press = async (id) => { await page.click(`#${id}`); await page.waitForFunction(() => !probe.isBusy(), null, { timeout: 60_000 }); };
+  const press = async (id) => { await page.click(`#${id}`); await page.waitForFunction(() => !probe.isBusy(), null, { timeout: 170_000 }); };
   return { page, press, errors, out: () => page.evaluate(() => probe.out), cam: () => page.evaluate(() => ({ ...cam })) };
 }
 
@@ -64,6 +65,7 @@ const files = []; const dir = mkdtempSync(join(tmpdir(), 'probe-'));
 try {
   const a = await open({}); await a.press('connect'); await a.press('read'); let o = await a.out();
   assert.deepEqual(o.camera, { modelId: 57, modelName: 'HERO10 Black', firmware: 'H21.01.01.62.00' });
+  assert.equal(o.read['all statuses'].values[54], 2 ** 24);
   assert.equal(o.read['all statuses'].values[97], 65536); assert.equal(o.read.usedStatuses[82].value, null); assert.deepEqual(o.presets[0].presets.map((p) => p.id), [0, 1]); assert.equal(o.presets[0].group, 1000);
   assert.ok((await a.cam()).writes.every(([c, m]) => c === '0076' || c === '0091' || c === '0074' || [0x3c, 0x51, 0x0e, 0x10].includes(m[0])), 'reading must not change the camera');
   await a.press('control'); o = await a.out(); const got = (n) => o.commands.find((c) => c.name === n);
@@ -73,7 +75,7 @@ try {
   assert.equal(o.read.usedSettings[145].value, 7); assert.equal(o.read.usedSettings[118].value, null); assert.equal(o.rules['stop while not recording'].result, 'ok');
   assert.ok(rec.encodingOnMs < 500 && rec.encodingOffMs < 500 && rec.firstSecondMs >= 900 && rec.durationPushes >= 5, JSON.stringify(rec)); assert.equal(o.rules['still off after a repeated stop'], true);
   assert.equal(o.rules.photo.result, 'ok'); assert.ok(rec.timeline.some(([, id, v]) => id === 10 && v === 1));
-  assert.ok([200, 500, 900].every((ms) => o.rules['stop soon after start'][ms].stopped));
+  assert.equal(o.rules['stop soon after start'].length, 9); assert.ok(o.rules['stop soon after start'].every((x) => x.stopped && x.sentAfterMs >= x.gap && x.sentAfterMs < x.gap + 150));
   cam = await a.cam(); assert.equal(cam.encoding, 0); assert.equal(cam.preset, 65536);
   await a.page.fill('#rounds', '2'); await a.press('reconnect'); await a.page.check('#recording'); await a.press('reconnect'); o = await a.out(); assert.deepEqual(o.reconnect.map((r) => [r.recording, r.ok, r.stillRecording]), [[false, true, 0], [false, true, 0], [true, true, 1], [true, true, 1]]); assert.equal((await a.cam()).encoding, 0);
   await a.page.fill('#asleep', '1'); await a.page.evaluate(() => { document.getElementById('asleep').min = 0; }); await a.press('sleep'); o = await a.out(); assert.equal(o.sleep[0].wokeOk, true);
@@ -85,6 +87,7 @@ try {
   assert.deepEqual(o.reconnect.map((r) => [r.ok, r.attempts, r.pairing]), [[false, 3, 'once']]); assert.equal(await b.page.isEnabled('#connect'), true);
   o.camera.modelName = 'HERO12 Black'; files.push(join(dir, 'b.json')); writeFileSync(files[1], JSON.stringify(o));
   const md = execFileSync('node', [fileURLToPath(new URL('compare.mjs', import.meta.url)), ...files], { encoding: 'utf8' }); console.log(md);
+  for (const line of ['狀態：長度不符 | 56（2，規格 1）', '狀態：值不在規格內 | 65=9', '狀態：規格沒寫 | 200', '設定：規格沒寫 | 145', '回覆格式錯誤 | 0', '待機／錄影中 | 1／1']) assert.ok(md.includes(line), line);
   assert.match(md, /待機，每次送配對完成 \| 2\/2/); assert.match(md, /待機，只送一次 \| 未測 \| 0\/1/);
   console.log('ALL PASSED');
 } finally { await browser.close(); }
