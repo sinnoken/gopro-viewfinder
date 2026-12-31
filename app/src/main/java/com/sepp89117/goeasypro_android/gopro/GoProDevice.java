@@ -212,7 +212,7 @@ public class GoProDevice {
     /** The camera has told its battery level; 0 then means that it runs on USB without a battery. */
     public boolean batteryKnown = false;
     /** Null until the camera tells whether it has a battery in it. */
-    private Boolean batteryPresent = null;
+    private volatile Boolean batteryPresent = null;
     public String remainingMemory;
     /** Recording time left on the card with the current settings, -1 while unknown. */
     public int remainingVideoSeconds = -1;
@@ -248,8 +248,8 @@ public class GoProDevice {
     public boolean isCharging = false;
     /** False while the camera says that it gives no preview, e.g. a HERO10 during a recording. A HERO12 does give one. */
     public volatile boolean previewAvailable = true;
-    private boolean encodingKnown = false;
-    private boolean encoding = false;
+    private volatile boolean encodingKnown = false;
+    private volatile boolean encoding = false;
     public boolean isHot = false;
     public boolean isCold = false;
     public boolean firmwareChecked = false;
@@ -1391,6 +1391,7 @@ public class GoProDevice {
         isCold = false;
         previewAvailable = true;
         encodingKnown = false;
+        batteryPresent = null; // a battery can be put in or taken out while we are away
         // While the preview runs on over WiFi, the last word stands until Bluetooth is back
         if (!isWifiConnected()) {
             isRecording = false;
@@ -1629,21 +1630,21 @@ public class GoProDevice {
     }
 
     private final Handler shutterHandler = new Handler(Looper.getMainLooper());
-    private static final int STOP_TRIES = 3;
     /** HERO10 takes about two seconds to save the video, and reports itself as recording until then. */
     private static final int STOP_CHECK_MS = 3500;
 
     private void stop(int attempt) {
         if (!sendShutter(false)) return;
         shutterHandler.postDelayed(() -> {
-            if (!encodingKnown || !encoding) return;
+            StopCheck.Next next = StopCheck.after(attempt, btConnectionStage >= BT_FETCHING_DATA, encoding);
+            if (next == StopCheck.Next.DONE) return;
             Log.w("shutterOff", "still recording after stop " + attempt);
-            if (attempt < STOP_TRIES) stop(attempt + 1);
+            if (next == StopCheck.Next.AGAIN) stop(attempt + 1);
             else showToast(String.format(res.getString(R.string.str_stop_failed), displayName), Toast.LENGTH_LONG);
         }, STOP_CHECK_MS);
     }
 
-    private boolean lastShutterOn = false;
+    private volatile boolean lastShutterOn = false;
 
     private boolean sendShutter(boolean on) {
         lastShutterOn = on;
@@ -2212,6 +2213,7 @@ public class GoProDevice {
     //endregion
 
     public boolean removeBtBond() {
+        shutterHandler.removeCallbacksAndMessages(null); // nothing more to say about a forgotten camera
         disconnectGoProDevice();
 
         try {

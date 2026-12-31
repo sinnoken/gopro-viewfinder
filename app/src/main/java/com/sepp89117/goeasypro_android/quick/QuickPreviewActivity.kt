@@ -536,7 +536,8 @@ class QuickPreviewActivity : AppCompatActivity() {
         val device = current ?: return
         if (device.isRecording) return device.shutterOff()
         // Up to HERO11, a recording started during the preview blocks the preview until the camera is restarted
-        if (!live || device.modelID >= GoProDevice.HERO12_BLACK) return device.shutterOn()
+        // Without Bluetooth the start can't go out: the camera says so, and the preview stays
+        if (!live || device.btConnectionStage < GoProDevice.BT_FETCHING_DATA || device.modelID >= GoProDevice.HERO12_BLACK) return device.shutterOn()
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { runCatching { httpGet(device.stopStream_query, 1_500) } }
             endedPreview = true
