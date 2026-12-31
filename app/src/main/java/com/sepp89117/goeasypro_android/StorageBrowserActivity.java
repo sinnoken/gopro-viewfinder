@@ -86,7 +86,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
     private static final int LIGHT_BLUE = Color.argb(255, 0, 0x9F, 0xe0);
     private static final int GREY = Color.argb(255, 0x50, 0x50, 0x50);
 
-    private static final String MY_DIR = "/GoEasyPro";
+    private static final String MY_DIR = "/Viewfinder";
 
     private final File baseDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM).getPath() + MY_DIR);
     private GoProDevice focusedDevice = null;

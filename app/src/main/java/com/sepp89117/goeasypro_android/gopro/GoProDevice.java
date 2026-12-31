@@ -1004,7 +1004,6 @@ public class GoProDevice {
 
                     index += nextLen + 2;
                 }
-                deliverOwedStop();
                 return;
             case 162:
             case 50:
@@ -1620,71 +1619,25 @@ public class GoProDevice {
     }
 
     public void shutterOn() {
-        shutterHandler.removeCallbacksAndMessages(null); // a new recording makes an older stop void
-        stopOwedSince = 0;
         sendShutter(true);
     }
 
-    /** Sent again until the camera reports that it no longer records: a stop must not get lost. */
     public void shutterOff() {
-        shutterHandler.removeCallbacksAndMessages(null);
-        stopPressedAt = System.currentTimeMillis();
-        stopOwedSince = 0;
-        stop(1);
+        sendShutter(false);
     }
 
-    private volatile long stopPressedAt = 0;
-    /** When the stop was pressed that the camera could not be given: it gets it once it is back. 0: none. */
-    private volatile long stopOwedSince = 0;
-
-    /** Called with the first statuses after a reconnect, and with all later ones. */
-    private void deliverOwedStop() {
-        long since = stopOwedSince;
-        if (since == 0 || !encodingKnown) return;
-        stopOwedSince = 0;
-        if (!encoding) return;
-        if (StopCheck.recordingIsNewer(since, System.currentTimeMillis(), recordingSeconds)) {
-            Log.i("shutterOff", "owed stop dropped: the recording is a new one");
-            return;
-        }
-        showToast(String.format(res.getString(R.string.str_stop_delivered), displayName), Toast.LENGTH_LONG);
-        shutterHandler.post(() -> stop(1));
-    }
-
-    private final Handler shutterHandler = new Handler(Looper.getMainLooper());
-    /** HERO10 takes about two seconds to save the video, and reports itself as recording until then. */
-    private static final int STOP_CHECK_MS = 3500;
-
-    private void stop(int attempt) {
-        if (!sendShutter(false)) return;
-        shutterHandler.postDelayed(() -> {
-            StopCheck.Next next = StopCheck.after(attempt, btConnectionStage >= BT_FETCHING_DATA, encoding);
-            if (next == StopCheck.Next.DONE) return;
-            Log.w("shutterOff", "still recording after stop " + attempt);
-            if (next == StopCheck.Next.AGAIN) stop(attempt + 1);
-            else if (btConnectionStage < BT_FETCHING_DATA) oweStop();
-            else showToast(String.format(res.getString(R.string.str_stop_failed), displayName), Toast.LENGTH_LONG);
-        }, STOP_CHECK_MS);
-    }
-
-    private volatile boolean lastShutterOn = false;
-
-    private boolean sendShutter(boolean on) {
+    /** Whether the camera did as told shows in what it reports (status 10), not here. */
+    private void sendShutter(boolean on) {
         lastShutterOn = on;
         byte[] msg = {0x03, 0x01, 0x01, (byte) (on ? 1 : 0)};
         if (btConnectionStage >= BT_FETCHING_DATA && gattHelper != null && gattHelper.writeCharacteristic(commandCharacteristic, msg, null))
-            return true;
+            return;
 
         Log.e("shutter", "not sent");
-        if (on) showToast(String.format(res.getString(R.string.str_start_not_sent), displayName), Toast.LENGTH_LONG);
-        else oweStop();
-        return false;
+        showToast(String.format(res.getString(on ? R.string.str_start_not_sent : R.string.str_stop_failed), displayName), Toast.LENGTH_LONG);
     }
 
-    private void oweStop() {
-        stopOwedSince = stopPressedAt;
-        showToast(String.format(res.getString(R.string.str_stop_owed), displayName), Toast.LENGTH_LONG);
-    }
+    private volatile boolean lastShutterOn = false;
 
     public void sleep() {
         if (btConnectionStage < BT_FETCHING_DATA)
@@ -2242,8 +2195,6 @@ public class GoProDevice {
     //endregion
 
     public boolean removeBtBond() {
-        shutterHandler.removeCallbacksAndMessages(null); // nothing more to say about a forgotten camera
-        stopOwedSince = 0;
         disconnectGoProDevice();
 
         try {

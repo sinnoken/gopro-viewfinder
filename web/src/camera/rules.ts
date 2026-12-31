@@ -1,4 +1,4 @@
-/** Judgements the app makes too. shared/rules.json holds the examples that both are tested against. */
+/** Judgements without a camera or a screen. The app makes those on battery and time too: shared/rules.json holds the examples that both are tested against. */
 
 /** Covers whole-second lengths and the time that the radio takes. */
 export const NEW_RECORDING_MS = 3_000;
