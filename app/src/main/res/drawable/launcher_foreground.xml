@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The corners of a viewfinder, a level horizon and the recording dot -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M34,46 V38 Q34,34 38,34 H46 M62,34 H70 Q74,34 74,38 V46 M74,62 V70 Q74,74 70,74 H62 M46,74 H38 Q34,74 34,70 V62"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M34,54 H46 M62,54 H74"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFD54F"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#F44336"
+        android:pathData="M54,48.5 a5.5,5.5 0 1,0 0.01,0 Z" />
+</vector>
