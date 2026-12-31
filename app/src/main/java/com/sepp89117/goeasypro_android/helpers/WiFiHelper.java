@@ -6,14 +6,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.ConnectivityManager;
-import android.net.IpConfiguration;
-import android.net.LinkProperties;
 import android.net.MacAddress;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.net.NetworkRequest;
-import android.net.StaticIpConfiguration;
 import android.net.wifi.SupplicantState;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiInfo;
@@ -60,21 +57,6 @@ public class WiFiHelper {
             if (_connectivityManager == null)
                 throw new Exception("ConnectivityManager was null");
         }
-    }
-
-    public boolean isWifiEnabled() {
-        // return Settings.Global.getInt(_context.getContentResolver(), Settings.Global.WIFI_ON, 0) == 1;
-        return _wifiManager.isWifiEnabled();
-    }
-
-    public void enableWifi() {
-        if (!isWifiEnabled())
-            _wifiManager.setWifiEnabled(true);
-    }
-
-    public void disableWifi() {
-        if (isWifiEnabled())
-            _wifiManager.setWifiEnabled(false);
     }
 
     public boolean isConnected() {

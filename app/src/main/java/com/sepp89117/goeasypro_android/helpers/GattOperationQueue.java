@@ -56,16 +56,6 @@ public class GattOperationQueue {
     }
 
     /**
-     * Sets the maximum size of the queue.
-     * Prevents adding new operations if the queue exceeds this size.
-     *
-     * @param size Maximum queue size.
-     */
-    public void setMaxQueueSize(int size) {
-        this.maxQueueSize = size;
-    }
-
-    /**
      * Adds a new GATT operation to the queue.
      * If the queue size exceeds the maximum, the operation is rejected.
      *
@@ -161,28 +151,6 @@ public class GattOperationQueue {
         private final BluetoothGatt gatt;
 
         /**
-         * Creates a GattHelper with default settings.
-         *
-         * @param gatt The BluetoothGatt instance for GATT operations.
-         */
-        public GattHelper(BluetoothGatt gatt) {
-            this.queue = new GattOperationQueue();
-            this.gatt = gatt;
-        }
-
-        /**
-         * Creates a new GattHelper instance.
-         *
-         * @param gatt               The BluetoothGatt instance for performing GATT operations.
-         * @param operationTimeoutMs The timeout in milliseconds for each operation.
-         */
-        public GattHelper(BluetoothGatt gatt, long operationTimeoutMs) {
-            this.queue = new GattOperationQueue();
-            this.queue.setOperationTimeout(operationTimeoutMs);
-            this.gatt = gatt;
-        }
-
-        /**
          * Creates a new GattHelper instance.
          *
          * @param gatt                     The BluetoothGatt instance for performing GATT operations.
@@ -193,22 +161,6 @@ public class GattOperationQueue {
             this.queue = new GattOperationQueue();
             this.queue.setDelayBetweenOperations(delayBetweenOperationsMs);
             this.queue.setOperationTimeout(operationTimeoutMs);
-            this.gatt = gatt;
-        }
-
-        /**
-         * Creates a new GattHelper instance.
-         *
-         * @param gatt                     The BluetoothGatt instance for performing GATT operations.
-         * @param delayBetweenOperationsMs The delay in milliseconds between operations.
-         * @param operationTimeoutMs       The timeout in milliseconds for each operation.
-         * @param maxQueueSize             The maximum size of the queue.
-         */
-        public GattHelper(BluetoothGatt gatt, long delayBetweenOperationsMs, long operationTimeoutMs, int maxQueueSize) {
-            this.queue = new GattOperationQueue();
-            this.queue.setDelayBetweenOperations(delayBetweenOperationsMs);
-            this.queue.setOperationTimeout(operationTimeoutMs);
-            this.queue.setMaxQueueSize(maxQueueSize);
             this.gatt = gatt;
         }
 
@@ -265,34 +217,6 @@ public class GattOperationQueue {
                 }
                 if (!success) {
                     Log.e(TAG, String.format("Failed to write characteristic '%s'", characteristic.getUuid()));
-                    queue.onOperationCompleted();
-                }
-            });
-        }
-
-        /**
-         * Queues a read operation for a GATT descriptor.
-         *
-         * @param descriptor The descriptor to read.
-         * @param onProcessed A callback that receives the result of the operation (true if successful, false otherwise).
-         * @return True if the operation was successfully queued, false otherwise.
-         */
-        @RequiresPermission(value = "android.permission.BLUETOOTH_CONNECT")
-        public boolean readDescriptor(BluetoothGattDescriptor descriptor, Consumer<Boolean> onProcessed) {
-            if (descriptor == null) {
-                if (onProcessed != null) {
-                    onProcessed.accept(false);
-                }
-                return false;
-            }
-
-            return queue.addOperation(() -> {
-                boolean success = gatt.readDescriptor(descriptor);
-                if (onProcessed != null) {
-                    onProcessed.accept(success);
-                }
-                if (!success) {
-                    Log.e(TAG, String.format("Failed to read descriptor '%s'", descriptor.getUuid()));
                     queue.onOperationCompleted();
                 }
             });

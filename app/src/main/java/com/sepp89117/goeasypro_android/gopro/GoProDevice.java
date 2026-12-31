@@ -257,7 +257,7 @@ public class GoProDevice {
     private final Application _application;
     public volatile ArrayList<GoSetting> goSettings = new ArrayList<>();
     private ArrayList<Pair<Integer, Integer>> availableSettingsOptions = null;
-    private final Map<Integer, Integer> settingLengths = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Integer, Integer> settingLengths = new ConcurrentHashMap<>();
     ArrayList<GoProtoPreset> goProtoPresets = new ArrayList<>();
     private boolean autoOffDisableAsked = false;
     // Parts of a message that the camera doesn't answer, because more parts follow
@@ -599,13 +599,6 @@ public class GoProDevice {
             if (message != null) handlePackage(characteristicUuid, message);
         } else { // onCharacteristicRead
             switch (characteristicUuid) {
-                case modelNoUUID:
-                    ByteBuffer byteBuffer = ByteBuffer.allocate(8);
-                    byteBuffer.put(valueBytes);
-                    String decoded = new String(byteBuffer.array(), StandardCharsets.UTF_8);
-                    modelID = Integer.parseInt(decoded, 16);
-                    handleModelId();
-                    break;
                 case wifiSsidUUID:
                     ByteBuffer byteBuffer2 = ByteBuffer.allocate(33);
                     byteBuffer2.put(valueBytes);
@@ -1596,18 +1589,28 @@ public class GoProDevice {
         return new byte[]{0x09, 0x0d, 0x07, yyH, yyL, (byte) month, (byte) day, (byte) hour, (byte) minute, (byte) second};
     }
 
-    private static String presetOfMode(int mode, int subMode) {
-        if (mode == 0) return subMode == 0 ? "standard" : "timeLapse";
-        if (mode == 1) return subMode == 1 ? "photo" : "nightPhoto";
-        return subMode == 0 ? "burstPhoto" : subMode == 1 ? "timeLapse" : "nightLapse";
+    /** HERO9 and later have presets instead of modes: loads the first one of that kind that the camera lists. */
+    private void loadPresetOfMode(int mode, int subMode) {
+        List<PresetStatus.EnumFlatMode> wanted;
+        if (mode == 0) wanted = subMode == 0 ? Arrays.asList(PresetStatus.EnumFlatMode.FLAT_MODE_VIDEO) : Arrays.asList(PresetStatus.EnumFlatMode.FLAT_MODE_TIME_LAPSE_VIDEO);
+        else if (mode == 1) wanted = subMode == 1 ? Arrays.asList(PresetStatus.EnumFlatMode.FLAT_MODE_PHOTO, PresetStatus.EnumFlatMode.FLAT_MODE_PHOTO_SINGLE) : Arrays.asList(PresetStatus.EnumFlatMode.FLAT_MODE_PHOTO_NIGHT);
+        else wanted = Arrays.asList(subMode == 0 ? PresetStatus.EnumFlatMode.FLAT_MODE_PHOTO_BURST : subMode == 1 ? PresetStatus.EnumFlatMode.FLAT_MODE_TIME_LAPSE_PHOTO : PresetStatus.EnumFlatMode.FLAT_MODE_NIGHT_LAPSE_PHOTO);
+
+        for (GoProtoPreset listed : goProtoPresets) {
+            if (wanted.contains(listed.getMode())) {
+                setPresetById(listed.getId());
+                return;
+            }
+        }
+        showToast(String.format(res.getString(R.string.str_mode_not_offered), displayName), Toast.LENGTH_SHORT);
     }
 
     public void setSubMode(int mode, int subMode) {
         if (btConnectionStage < BT_FETCHING_DATA)
             return;
 
-        if (modelID >= HERO9_BLACK) { // these have presets instead of modes
-            setPreset(presetOfMode(mode, subMode));
+        if (modelID >= HERO9_BLACK && hasProtoPresets()) {
+            loadPresetOfMode(mode, subMode);
             return;
         }
 
@@ -1643,7 +1646,7 @@ public class GoProDevice {
     private void sendShutter(boolean on) {
         lastShutterOn = on;
         byte[] msg = {0x03, 0x01, 0x01, (byte) (on ? 1 : 0)};
-        if (btConnectionStage >= BT_FETCHING_DATA && gattHelper != null && gattHelper.writeCharacteristic(commandCharacteristic, msg, success -> {
+        if (btConnectionStage >= BT_FETCHING_DATA && gattHelper != null && commandCharacteristic != null && gattHelper.writeCharacteristic(commandCharacteristic, msg, success -> {
             if (!success) shutterNotSent(on);
         }))
             return;

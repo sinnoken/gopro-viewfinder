@@ -679,7 +679,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
         }
         if (dlInfos.isEmpty()) {
             // Under its own name, or the list would show the original as downloaded
-            String name = firstUrl.equals(file.lrvUrl) ? file.fileName.replaceFirst("(\\.[^.]*)?$", "_LRV$1") : file.fileName;
+            String name = firstUrl.equals(file.url) ? file.fileName : file.fileName.replaceFirst("(\\.[^.]*)?$", "_LRV$1");
             dlInfos.add(new DlInfo(firstUrl, name, file.mimeType, size));
         }
 
