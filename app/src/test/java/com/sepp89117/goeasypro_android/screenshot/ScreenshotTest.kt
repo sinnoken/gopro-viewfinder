@@ -22,6 +22,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -131,7 +132,7 @@ abstract class ScreenshotTest(private val lang: String) {
         now.value = info.copy(live = false)
         compose.waitForIdle()
         assertEquals("same place", stop, node(R.string.quick_shutter).assertIsNotEnabled().getBoundsInRoot())
-        node(R.string.quick_switch_camera).assertIsEnabled()
+        compose.onNodeWithText(app.getString(R.string.quick_switch_camera)).assertIsEnabled()
     }
 
     @Test @Config(qualifiers = "+$PORTRAIT")
