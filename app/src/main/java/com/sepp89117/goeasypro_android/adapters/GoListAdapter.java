@@ -188,7 +188,8 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
 
             mViewHolder.rssi.setText(String.valueOf(goProDevice.btRssi));
             Locale locale = context.getResources().getConfiguration().getLocales().get(0);
-            mViewHolder.battery.setText(String.format(locale, "%d%%", goProDevice.remainingBatteryPercent));
+            if (goProDevice.hasNoBattery()) mViewHolder.battery.setText(R.string.quick_no_battery);
+            else mViewHolder.battery.setText(String.format(locale, "%d%%", goProDevice.remainingBatteryPercent));
             try {
                 mViewHolder.preset.setText(goProDevice.getCurrentSettingsString());
             } catch (Exception ignore) {
@@ -228,7 +229,9 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
 
             mViewHolder.memory.setText(goProDevice.remainingMemory);
 
-            if (goProDevice.remainingBatteryPercent > 30) {
+            if (goProDevice.hasNoBattery()) {
+                mViewHolder.batt_symbol.setColorFilter(Color.GRAY);
+            } else if (goProDevice.remainingBatteryPercent > 30) {
                 mViewHolder.batt_symbol.setColorFilter(Color.GREEN);
             } else if (goProDevice.remainingBatteryPercent > 5) {
                 mViewHolder.batt_symbol.setColorFilter(ORANGE);

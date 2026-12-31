@@ -211,6 +211,8 @@ public class GoProDevice {
     public int remainingBatteryPercent = 0;
     /** The camera has told its battery level; 0 then means that it runs on USB without a battery. */
     public boolean batteryKnown = false;
+    /** Null until the camera tells whether it has a battery in it. */
+    private Boolean batteryPresent = null;
     public String remainingMemory;
     /** Recording time left on the card with the current settings, -1 while unknown. */
     public int remainingVideoSeconds = -1;
@@ -1162,8 +1164,16 @@ public class GoProDevice {
         }
     }
 
+    /** Runs on USB alone. A camera that doesn't tell and still answers at 0% has no battery either. */
+    public boolean hasNoBattery() {
+        return batteryPresent != null ? !batteryPresent : batteryKnown && remainingBatteryPercent == 0;
+    }
+
     private void handleStatusData(int statusID, ByteBuffer buffer) {
         switch (statusID) {
+            case 1:
+                batteryPresent = buffer.get(0) != 0;
+                break;
             case 2:
                 isCharging = buffer.get(0) == 4;
                 break;

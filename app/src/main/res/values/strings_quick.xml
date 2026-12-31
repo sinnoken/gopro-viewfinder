@@ -36,6 +36,7 @@
     <string name="quick_direct_title">Direct preview</string>
     <string name="quick_direct_desc">Android receives the picture itself, without FFmpeg. Shorter delay. Switch it off if the picture stays black.</string>
     <string name="quick_label_battery">BATT</string>
+    <string name="quick_no_battery">No batt.</string>
     <string name="quick_label_shutter">SHUTTER</string>
     <string name="quick_label_iso">ISO</string>
     <string name="quick_label_ev">EV</string>

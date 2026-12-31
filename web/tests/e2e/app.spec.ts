@@ -147,17 +147,19 @@ test.describe('demo with simulated cameras', () => {
   });
 
   test('a camera on USB power without a battery is not shown as low', async ({ page }) => {
-    await openDemo(page, '&scenario=usb');
-    await waitReady(page, 1);
-    await expect(strip(page, 'A')).toContainText('USB');
-    await expect(strip(page, 'A')).not.toContainText('0%');
-    await expect(strip(page, 'A')).not.toContainText('電量低');
+    await openDemo(page, '&scenario=usb'); // A says that it has no battery; B only reports 0%
+    await waitReady(page, 2);
+    for (const id of ['A', 'B']) {
+      await expect(strip(page, id)).toContainText('無電池');
+      await expect(strip(page, id)).not.toContainText('0%');
+      await expect(strip(page, id)).not.toContainText('電量低');
+    }
   });
 
   test('a few log entries sit together at the top of a tall panel', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 992 });
     await openDemo(page, '&scenario=usb');
-    await waitReady(page, 1);
+    await waitReady(page, 2);
     const last = (await page.locator('.side-log').getByTestId('log-entry').last().boundingBox())!;
     expect(last.height).toBeLessThan(80);
   });

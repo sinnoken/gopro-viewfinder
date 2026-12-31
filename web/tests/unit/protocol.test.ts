@@ -61,7 +61,7 @@ describe('command payloads (no length header)', () => {
 describe('status parsing', () => {
   it('uses the status ids of the official documentation', () => {
     expect(STATUS).toEqual({
-      BATTERY_BARS: 2, OVERHEATING: 6, BUSY: 8, ENCODING: 10, VIDEO_DURATION: 13, REMAINING_VIDEO_TIME: 35,
+      BATTERY_PRESENT: 1, BATTERY_BARS: 2, OVERHEATING: 6, BUSY: 8, ENCODING: 10, VIDEO_DURATION: 13, REMAINING_VIDEO_TIME: 35,
       LOCATE: 45, SD_REMAINING_KB: 54, AP_MODE: 69, BATTERY_PERCENT: 70, COLD: 85, ACTIVE_PRESET: 97,
     });
   });

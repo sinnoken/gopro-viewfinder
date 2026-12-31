@@ -37,6 +37,8 @@ export interface MockCameraConfig {
   silentOn?: number[];
   batteryPercent?: number;
   charging?: boolean;
+  /** Runs on USB alone. `undefined`: this model does not report it. */
+  noBattery?: boolean | undefined;
   hot?: boolean;
   cold?: boolean;
   remainingKb?: number;
@@ -141,6 +143,7 @@ export class MockCamera implements DeviceHandle {
       silentOn: config.silentOn ?? [],
       batteryPercent: config.batteryPercent ?? 80,
       charging: config.charging ?? false,
+      noBattery: config.noBattery,
       hot: config.hot ?? false,
       cold: config.cold ?? false,
       remainingKb: config.remainingKb ?? 60_000_000,
@@ -480,6 +483,7 @@ export class MockCamera implements DeviceHandle {
     for (const id of ids) {
       let value: number[] | null = null;
       switch (id) {
+        case STATUS.BATTERY_PRESENT: value = c.noBattery === undefined ? null : [c.noBattery ? 0 : 1]; break;
         case STATUS.BATTERY_BARS: value = [bars]; break;
         case STATUS.OVERHEATING: value = [c.hot ? 1 : 0]; break;
         case STATUS.BUSY: value = [this.#busy ? 1 : 0]; break;

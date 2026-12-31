@@ -89,7 +89,7 @@ data class PreviewInfo(
     val live: Boolean,
     val recording: Boolean,
     val bluetooth: Boolean,
-    /** In percent, -1 while unknown, 0 when the camera runs on USB without a battery. */
+    /** In percent, -1 while unknown. */
     val battery: Int,
     /** Recording time left on the card, -1 while unknown. */
     val minutesLeft: Int,
@@ -101,8 +101,10 @@ data class PreviewInfo(
     val recordingSeconds: Int = 0,
     val readout: Readout = Readout(),
     val charging: Boolean = false,
+    /** The camera has no battery in it and runs on USB alone. */
+    val noBattery: Boolean = false,
 ) {
-    val lowBattery get() = battery in 1..20 && !charging
+    val lowBattery get() = battery in 0..20 && !charging && !noBattery
     val cardAlmostFull get() = minutesLeft in 0..9
 }
 
@@ -287,8 +289,8 @@ private fun TopStrip(info: PreviewInfo, modifier: Modifier) {
     val values = info.readout
     val left = @Composable { cell: Modifier ->
         val battery = when {
+            info.noBattery -> stringResource(R.string.quick_no_battery)
             info.battery < 0 -> null
-            info.battery == 0 -> "USB"
             info.charging -> "${info.battery}% ⚡\uFE0E" // the plain sign, not the coloured emoji
             else -> "${info.battery}%"
         }

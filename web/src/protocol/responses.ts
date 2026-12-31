@@ -20,6 +20,7 @@ export function parseResponse(message: Uint8Array): Response | null {
 }
 
 export const STATUS = {
+  BATTERY_PRESENT: 1,
   BATTERY_BARS: 2,
   OVERHEATING: 6,
   BUSY: 8,
@@ -39,6 +40,7 @@ export const BATTERY_BARS_CHARGING = 4;
 
 /** Statuses this app displays. */
 export const WATCHED_STATUSES: readonly number[] = [
+  STATUS.BATTERY_PRESENT,
   STATUS.BATTERY_BARS,
   STATUS.OVERHEATING,
   STATUS.BUSY,
@@ -81,6 +83,7 @@ export function readUint(bytes: Uint8Array): number | null {
 
 /** Decoded view of the statuses this app shows. Every field is optional: cameras differ. */
 export interface StatusPatch {
+  batteryPresent?: boolean;
   batteryBars?: number;
   charging?: boolean;
   batteryPercent?: number;
@@ -113,6 +116,7 @@ export function decodeStatuses(tlv: Map<number, Uint8Array>): StatusPatch {
     patch.charging = v === BATTERY_BARS_CHARGING;
   }
   if ((v = num(STATUS.BATTERY_PERCENT)) !== null) patch.batteryPercent = Math.min(100, v);
+  if ((b = bool(STATUS.BATTERY_PRESENT)) !== null) patch.batteryPresent = b;
   if ((b = bool(STATUS.OVERHEATING)) !== null) patch.hot = b;
   if ((b = bool(STATUS.COLD)) !== null) patch.cold = b;
   if ((b = bool(STATUS.BUSY)) !== null) patch.busy = b;

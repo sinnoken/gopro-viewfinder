@@ -36,6 +36,7 @@
     <string name="quick_direct_title">原生直收預覽</string>
     <string name="quick_direct_desc">由 Android 直接接收畫面，不經 FFmpeg，延遲較低。如果沒有畫面，請關閉。</string>
     <string name="quick_label_battery">電量</string>
+    <string name="quick_no_battery">無電池</string>
     <string name="quick_label_shutter">快門</string>
     <string name="quick_label_iso">ISO</string>
     <string name="quick_label_ev">EV</string>
