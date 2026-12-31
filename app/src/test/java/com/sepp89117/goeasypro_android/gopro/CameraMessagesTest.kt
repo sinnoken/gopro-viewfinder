@@ -1,5 +1,6 @@
 package com.sepp89117.goeasypro_android.gopro
 
+import open_gopro.PresetStatus.NotifyPresetStatus
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -61,6 +62,13 @@ class CameraMessagesTest {
         val listed = it.getJSONArray("presets").objects().map { p -> p.getInt("mode") }
         for ((mode, subMode) in listOf(0 to 0, 0 to 1, 1 to 1, 1 to 2, 2 to 0, 2 to 1, 2 to 2))
             assertTrue("${it.getString("camera")} $mode/$subMode", GoProDevice.flatModes(mode, subMode).any(listed::contains))
+    }
+
+    @Test fun `list of presets`() = recorded.getJSONArray("presets").objects().forEach {
+        val groups = NotifyPresetStatus.parseFrom(bytes(it.getString("hex")).drop(2).toByteArray()).presetGroupArrayList
+        val read = groups.flatMap { g -> g.presetArrayList.map { p -> listOf(g.id.number, p.id, p.mode.number, p.titleId.number) } }
+        val expected = it.getJSONArray("presets").objects().map { p -> listOf("group", "id", "mode", "title").map(p::getInt) }
+        assertEquals(it.getString("camera"), expected, read)
     }
 
     @Test fun `answers and pushes are told apart`() {

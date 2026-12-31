@@ -8,6 +8,7 @@ import android.app.Dialog;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.pm.PackageManager;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -44,6 +45,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -252,9 +254,16 @@ public class StorageBrowserActivity extends AppCompatActivity {
 
         // fullscreen
         fullscreenPlayerView = new PlayerView(this);
+        playerView.setFullscreenButtonClickListener(on -> {
+            if (on) enableFullscreenByButton();
+        });
+        fullscreenPlayerView.setFullscreenButtonClickListener(on -> {
+            if (!on) disableFullscreen();
+        });
         fullscreenImagePlayer = new ImageView(this);
         fullscreenImagePlayer.setOnClickListener(this::onImgClick);
         fullScreenDialog = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        fullScreenDialog.setOnCancelListener(dialog -> disableFullscreen()); // the back key
         fullscreenImagePlayer.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         currentOrientation = this.getResources().getConfiguration().orientation;
         handleOrientation();
@@ -319,7 +328,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
 
         destroyPlayer();
 
-        if (fullScreenDialog != null) fullScreenDialog.dismiss();
+        if (isFullscreen) disableFullscreen();
     }
 
     @Override
@@ -350,14 +359,23 @@ public class StorageBrowserActivity extends AppCompatActivity {
         } else if (currentOrientation == Configuration.ORIENTATION_PORTRAIT) {
             mediaFrame.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
 
-            if (isPlaying() && isFullscreen) {
-                disableFullscreen();
-            }
+            if (isFullscreen) disableFullscreen();
         }
+    }
+
+    /** Turns the picture too, which also works while the phone is locked to portrait. */
+    private void enableFullscreenByButton() {
+        if (player == null) return;
+        VideoSize size = player.getVideoSize();
+        if (size.width >= size.height) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        enableFullscreen();
     }
 
     private void enableFullscreen() {
         isFullscreen = true;
+        // Each view shows its own button: "enter" here, "leave" in fullscreen
+        playerView.setFullscreenButtonState(false);
+        fullscreenPlayerView.setFullscreenButtonState(true);
 
         if (fullscreenImagePlayer.getParent() != null)
             ((ViewGroup) fullscreenImagePlayer.getParent()).removeAllViews();
@@ -376,6 +394,7 @@ public class StorageBrowserActivity extends AppCompatActivity {
 
     private void disableFullscreen() {
         isFullscreen = false;
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         PlayerView.switchTargetView(player, fullscreenPlayerView, playerView);
         fullScreenDialog.dismiss();
     }
@@ -859,8 +878,6 @@ public class StorageBrowserActivity extends AppCompatActivity {
                 case Player.STATE_BUFFERING:
                     if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE && !isFullscreen) {
                         enableFullscreen();
-                    } else if (currentOrientation == Configuration.ORIENTATION_PORTRAIT && isFullscreen) {
-                        disableFullscreen();
                     }
                     break;
                 case Player.STATE_ENDED:

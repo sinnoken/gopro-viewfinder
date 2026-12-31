@@ -4,10 +4,10 @@ import static com.sepp89117.goeasypro_android.gopro.GoProDevice.BT_CONNECTED;
 import static com.sepp89117.goeasypro_android.gopro.GoProDevice.BT_NOT_CONNECTED;
 import static com.sepp89117.goeasypro_android.gopro.GoProDevice.HERO12_BLACK;
 import static com.sepp89117.goeasypro_android.gopro.GoProDevice.HERO8_BLACK;
-import static com.sepp89117.goeasypro_android.gopro.NetworkManagement.EnumScanEntryFlags.SCAN_FLAG_ASSOCIATED;
-import static com.sepp89117.goeasypro_android.gopro.NetworkManagement.EnumScanEntryFlags.SCAN_FLAG_CONFIGURED;
-import static com.sepp89117.goeasypro_android.gopro.NetworkManagement.EnumScanEntryFlags.SCAN_FLAG_OPEN;
-import static com.sepp89117.goeasypro_android.gopro.NetworkManagement.EnumScanEntryFlags.SCAN_FLAG_UNSUPPORTED_TYPE;
+import static open_gopro.NetworkManagement.EnumScanEntryFlags.SCAN_FLAG_ASSOCIATED;
+import static open_gopro.NetworkManagement.EnumScanEntryFlags.SCAN_FLAG_CONFIGURED;
+import static open_gopro.NetworkManagement.EnumScanEntryFlags.SCAN_FLAG_OPEN;
+import static open_gopro.NetworkManagement.EnumScanEntryFlags.SCAN_FLAG_UNSUPPORTED_TYPE;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -62,7 +62,7 @@ import com.sepp89117.goeasypro_android.gopro.GoProDevice;
 import com.sepp89117.goeasypro_android.quick.QuickPreviewActivity;
 import com.sepp89117.goeasypro_android.gopro.GoProtoPreset;
 import com.sepp89117.goeasypro_android.gopro.GoSetting;
-import com.sepp89117.goeasypro_android.gopro.NetworkManagement;
+import open_gopro.NetworkManagement;
 
 import org.json.JSONArray;
 import org.json.JSONException;

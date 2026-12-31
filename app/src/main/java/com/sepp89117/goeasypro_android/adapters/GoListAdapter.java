@@ -2,14 +2,14 @@ package com.sepp89117.goeasypro_android.adapters;
 
 import static com.sepp89117.goeasypro_android.gopro.GoProDevice.BT_CONNECTED;
 import static com.sepp89117.goeasypro_android.gopro.GoProDevice.BT_NOT_CONNECTED;
-import static com.sepp89117.goeasypro_android.gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_COMPLETE_STAY_ON;
-import static com.sepp89117.goeasypro_android.gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_CONFIG;
-import static com.sepp89117.goeasypro_android.gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_FAILED_STAY_ON;
-import static com.sepp89117.goeasypro_android.gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_IDLE;
-import static com.sepp89117.goeasypro_android.gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_READY;
-import static com.sepp89117.goeasypro_android.gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_RECONNECTING;
-import static com.sepp89117.goeasypro_android.gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_STREAMING;
-import static com.sepp89117.goeasypro_android.gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_UNAVAILABLE;
+import static open_gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_COMPLETE_STAY_ON;
+import static open_gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_CONFIG;
+import static open_gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_FAILED_STAY_ON;
+import static open_gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_IDLE;
+import static open_gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_READY;
+import static open_gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_RECONNECTING;
+import static open_gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_STREAMING;
+import static open_gopro.LiveStreaming.EnumLiveStreamStatus.LIVE_STREAM_STATE_UNAVAILABLE;
 
 import android.content.Context;
 import android.graphics.Color;

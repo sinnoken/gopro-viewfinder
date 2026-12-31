@@ -3,7 +3,10 @@ plugins {
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'io.github.takahirom.roborazzi'
+    id 'com.google.protobuf'
 }
+
+def protobufVersion = '4.37.1' // the compiler and the library belong together
 
 android {
     namespace 'com.sepp89117.goeasypro_android'
@@ -70,12 +73,28 @@ kotlin {
     }
 }
 
+// Makes the Java classes from GoPro's own definitions in src/main/proto
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:$protobufVersion"
+    }
+    generateProtoTasks {
+        all().configureEach {
+            builtins {
+                java {
+                    option 'lite'
+                }
+            }
+        }
+    }
+}
+
 dependencies {
     implementation platform('androidx.compose:compose-bom:2025.10.01')
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.activity:activity-compose:1.12.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.9.4'
-    implementation 'com.google.protobuf:protobuf-java:4.37.1'
+    implementation "com.google.protobuf:protobuf-javalite:$protobufVersion"
     implementation 'androidx.media3:media3-exoplayer:1.11.2'
     implementation 'androidx.media3:media3-ui:1.11.2'
     implementation 'com.squareup.okhttp3:okhttp:5.1.0'

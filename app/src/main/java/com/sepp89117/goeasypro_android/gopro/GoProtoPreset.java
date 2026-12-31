@@ -6,6 +6,8 @@ import android.content.Context;
 import java.util.ArrayList;
 import java.util.List;
 
+import open_gopro.PresetStatus;
+
 public class GoProtoPreset {
     private final Context _context;
     private final Application _application;

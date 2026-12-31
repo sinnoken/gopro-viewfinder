@@ -35,6 +35,12 @@ import com.sepp89117.goeasypro_android.helpers.GattOperationQueue.GattHelper;
 import com.sepp89117.goeasypro_android.helpers.ShutterLog;
 import com.sepp89117.goeasypro_android.helpers.WiFiHelper;
 
+import open_gopro.LiveStreaming;
+import open_gopro.NetworkManagement;
+import open_gopro.PresetStatus;
+import open_gopro.RequestGetPresetStatusOuterClass;
+import open_gopro.TurboTransfer;
+
 import java.io.ByteArrayInputStream;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
@@ -267,7 +273,7 @@ public class GoProDevice {
 
     public NetworkManagement.EnumScanning scanningState = NetworkManagement.EnumScanning.SCANNING_UNKNOWN;
     public List<NetworkManagement.ResponseGetApEntries.ScanEntry> apEntries = new ArrayList<>();
-    public LiveStreaming.NotifyLiveStreamStatus liveStreamStatus = new LiveStreaming.NotifyLiveStreamStatus();
+    public LiveStreaming.NotifyLiveStreamStatus liveStreamStatus = LiveStreaming.NotifyLiveStreamStatus.getDefaultInstance();
     public NetworkManagement.EnumProvisioning provisioningState = NetworkManagement.EnumProvisioning.PROVISIONING_UNKNOWN;
 
     /** Only for {@link MyApplication#getOrCreateCamera}, so that there is one object per camera. */
@@ -646,13 +652,6 @@ public class GoProDevice {
     }
 
     private void parseProtobuf(byte[] message) {
-        /*
-         * Steps to compiling protocol buffers with Windows:
-         * 1. Download compiler from 'https://github.com/protocolbuffers/protobuf/releases/latest' and extract
-         * 2. Download needed protocol buffers from 'https://github.com/gopro/OpenGoPro/tree/main/protobuf'
-         * 3. Copy or move downloaded protocol buffers to path of protoc
-         * 3. run 'protoc -I=C:\Users\%USER%\Downloads\protoc-29.2-win64\bin --java_out=C:\Users\%USER%\Downloads\protoc-29.2-win64\bin\java C:\Users\%USER%\Downloads\protoc-29.2-win64\bin\your.proto'
-         */
         // Remove FeatureID and ActionID to parse protobuf
         byte[] byteArray = Arrays.copyOfRange(message, 2, message.length);
 
@@ -740,12 +739,7 @@ public class GoProDevice {
             case 249:
                 // Handle case 0xF9
                 // Request set live stream response (ResponseGeneric)
-                /*try {
-                    ResponseGenericOuterClass.ResponseGeneric responseGeneric = ResponseGenericOuterClass.ResponseGeneric.parseFrom(byteArray);
-                    // Should live stream response be handled? Not currently necessary
-                } catch (InvalidProtocolBufferException e) {
-                    Log.e("parseBtData", e.getMessage());
-                }*/
+                // Should live stream response be handled? Not currently necessary
                 break;
             case 242: // Handle case 0xF2 (Synchronously via initial response to RequestGetPresetStatus)
                 handlePresetList(byteArray);
@@ -1191,7 +1185,7 @@ public class GoProDevice {
         goProtoPresets = new ArrayList<>();
         scanningState = NetworkManagement.EnumScanning.SCANNING_UNKNOWN;
         apEntries = new ArrayList<>();
-        liveStreamStatus = new LiveStreaming.NotifyLiveStreamStatus();
+        liveStreamStatus = LiveStreaming.NotifyLiveStreamStatus.getDefaultInstance();
         provisioningState = NetworkManagement.EnumProvisioning.PROVISIONING_UNKNOWN;
 
         wifiApState = -1;
@@ -1727,7 +1721,7 @@ public class GoProDevice {
 
     //region Protobuf
     public boolean requestSetTurboActive(boolean active) {
-        byte[] protobufMsg = new TurboTransfer.RequestSetTurboActive.Builder()
+        byte[] protobufMsg = TurboTransfer.RequestSetTurboActive.newBuilder()
                 .setActive(active)
                 .build()
                 .toByteArray();
@@ -1736,7 +1730,7 @@ public class GoProDevice {
     }
 
     private boolean requestGetPresetStatus() {
-        byte[] protobufMsg = new RequestGetPresetStatusOuterClass.RequestGetPresetStatus.Builder()
+        byte[] protobufMsg = RequestGetPresetStatusOuterClass.RequestGetPresetStatus.newBuilder()
                 .addRegisterPresetStatus(RequestGetPresetStatusOuterClass.EnumRegisterPresetStatus.REGISTER_PRESET_STATUS_PRESET)
                 .addRegisterPresetStatus(RequestGetPresetStatusOuterClass.EnumRegisterPresetStatus.REGISTER_PRESET_STATUS_PRESET_GROUP_ARRAY)
                 .build()
@@ -1746,7 +1740,7 @@ public class GoProDevice {
     }
 
     public boolean requestStartAPScan() {
-        byte[] protobufMsg = new NetworkManagement.RequestStartScan.Builder()
+        byte[] protobufMsg = NetworkManagement.RequestStartScan.newBuilder()
                 .build()
                 .toByteArray();
 
@@ -1754,7 +1748,7 @@ public class GoProDevice {
     }
 
     public boolean getApEntries(int scanID) {
-        byte[] protobufMsg = new NetworkManagement.RequestGetApEntries.Builder()
+        byte[] protobufMsg = NetworkManagement.RequestGetApEntries.newBuilder()
                 .setStartIndex(0)
                 .setMaxEntries(8)
                 .setScanId(scanID)
@@ -1765,7 +1759,7 @@ public class GoProDevice {
     }
 
     public boolean connectToAP(String ssid) {
-        byte[] protobufMsg = new NetworkManagement.RequestConnect.Builder()
+        byte[] protobufMsg = NetworkManagement.RequestConnect.newBuilder()
                 .setSsid(ssid)
                 .build()
                 .toByteArray();
@@ -1774,7 +1768,7 @@ public class GoProDevice {
     }
 
     public boolean connectToNewAP(String ssid, String password) {
-        byte[] protobufMsg = new NetworkManagement.RequestConnectNew.Builder()
+        byte[] protobufMsg = NetworkManagement.RequestConnectNew.newBuilder()
                 .setSsid(ssid)
                 .setPassword(password)
                 .build()
@@ -1784,7 +1778,7 @@ public class GoProDevice {
     }
 
     public boolean requestGetLiveStream(String url, int windowSize, int lens, boolean encode) {
-        byte[] protobufMsg = new LiveStreaming.RequestSetLiveStreamMode.Builder()
+        byte[] protobufMsg = LiveStreaming.RequestSetLiveStreamMode.newBuilder()
                 .setUrl(url.trim())
                 .setWindowSize(LiveStreaming.EnumWindowSize.forNumber(windowSize))
                 .setLens(LiveStreaming.EnumLens.forNumber(lens))
