@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name" translatable="false">GoEasyPro Android</string>
 
     <string name="str_NC" translatable="false">NC</string><!-- not connected -->
     <string name="str_NA" translatable="false">NA</string><!-- not available -->
