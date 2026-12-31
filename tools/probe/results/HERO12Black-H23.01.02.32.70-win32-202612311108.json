@@ -1,0 +1,3077 @@
+{
+ "tool": 1,
+ "startedAt": "2026-12-31T11:08:53.574Z",
+ "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+ "camera": {
+  "modelId": 62,
+  "modelName": "HERO12 Black",
+  "firmware": "H23.01.02.32.70"
+ },
+ "gatt": [
+  {
+   "service": "fea6",
+   "characteristic": "0072",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0073",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0074",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0075",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0076",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0077",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0078",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0079",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "0090",
+   "characteristic": "0091",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "0090",
+   "characteristic": "0092",
+   "can": [
+    "notify"
+   ]
+  }
+ ],
+ "read": {},
+ "commands": [
+  {
+   "name": "hilight, not recording",
+   "result": "error",
+   "ms": 120
+  },
+  {
+   "name": "locate on",
+   "result": "ok",
+   "ms": 117,
+   "status45": 1
+  },
+  {
+   "name": "locate off",
+   "result": "ok",
+   "ms": 118,
+   "status45": 0
+  },
+  {
+   "name": "AP on",
+   "result": "ok",
+   "ms": 178,
+   "effectMs": 119
+  },
+  {
+   "name": "AP off",
+   "result": "ok",
+   "ms": 119,
+   "effectMs": 2400
+  },
+  {
+   "name": "group video",
+   "result": "ok",
+   "ms": 119,
+   "group": 1000,
+   "preset": 0
+  },
+  {
+   "name": "group photo",
+   "result": "ok",
+   "ms": 418,
+   "group": 1001,
+   "preset": 65539
+  },
+  {
+   "name": "group timelapse",
+   "result": "ok",
+   "ms": 416,
+   "group": 1002,
+   "preset": 131074
+  },
+  {
+   "name": "preset 0x0",
+   "result": "ok",
+   "ms": 350,
+   "offered": false,
+   "active": true,
+   "activeMs": 360
+  },
+  {
+   "name": "preset 0x1",
+   "result": "error",
+   "ms": 118,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "preset 0x2",
+   "result": "error",
+   "ms": 180,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "preset 0x3",
+   "result": "error",
+   "ms": 119,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "preset 0x4",
+   "result": "error",
+   "ms": 117,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "preset 0x5",
+   "result": "error",
+   "ms": 120,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "preset 0x10000",
+   "result": "ok",
+   "ms": 354,
+   "offered": false,
+   "active": true,
+   "activeMs": 121
+  },
+  {
+   "name": "preset 0x10001",
+   "result": "error",
+   "ms": 120,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "preset 0x10002",
+   "result": "ok",
+   "ms": 339,
+   "offered": false,
+   "active": true,
+   "activeMs": 120
+  },
+  {
+   "name": "preset 0x10003",
+   "result": "ok",
+   "ms": 358,
+   "offered": false,
+   "active": true,
+   "activeMs": 123
+  },
+  {
+   "name": "preset 0x20000",
+   "result": "ok",
+   "ms": 358,
+   "offered": false,
+   "active": true,
+   "activeMs": 121
+  },
+  {
+   "name": "preset 0x20001",
+   "result": "ok",
+   "ms": 358,
+   "offered": false,
+   "active": true,
+   "activeMs": 121
+  },
+  {
+   "name": "preset 0x20002",
+   "result": "ok",
+   "ms": 355,
+   "offered": false,
+   "active": true,
+   "activeMs": 122
+  },
+  {
+   "name": "preset 0x30000",
+   "result": "ok",
+   "ms": 358,
+   "offered": false,
+   "active": true,
+   "activeMs": 122
+  },
+  {
+   "name": "preset 0x40000",
+   "result": "ok",
+   "ms": 418,
+   "offered": false,
+   "active": true,
+   "activeMs": 120
+  },
+  {
+   "name": "preset 0x50000",
+   "result": "ok",
+   "ms": 417,
+   "offered": false,
+   "active": true,
+   "activeMs": 121
+  },
+  {
+   "name": "preset 0xa0000",
+   "result": "error",
+   "ms": 120,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "preset 0xa0001",
+   "result": "error",
+   "ms": 119,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "preset 0xa0002",
+   "result": "error",
+   "ms": 118,
+   "offered": false,
+   "active": false,
+   "activeMs": null
+  },
+  {
+   "name": "shutter on",
+   "result": "ok",
+   "ms": 479,
+   "effectMs": 121
+  },
+  {
+   "name": "hilight, recording",
+   "result": "ok",
+   "ms": 119
+  },
+  {
+   "name": "preset while recording",
+   "result": "error",
+   "ms": 178
+  },
+  {
+   "name": "shutter off",
+   "result": "ok",
+   "ms": 116,
+   "effectMs": 839
+  }
+ ],
+ "presets": null,
+ "rules": {
+  "repeated pairing complete": {
+   "result": "ok",
+   "state": 3
+  },
+  "stop while not recording": {
+   "result": "ok"
+  },
+  "settings pushed on a mode change": 2,
+  "start again while recording": {
+   "result": "invalid parameter"
+  },
+  "preview available": {
+   "idle": 1,
+   "recording": 1
+  },
+  "recording": {
+   "start": "ok",
+   "startReplyMs": 418,
+   "encodingOnMs": 478,
+   "firstSecondMs": 1798,
+   "timeline": [
+    [
+     478,
+     8,
+     1
+    ],
+    [
+     478,
+     10,
+     1
+    ],
+    [
+     1798,
+     13,
+     1
+    ],
+    [
+     6359,
+     8,
+     0
+    ],
+    [
+     6359,
+     10,
+     0
+    ],
+    [
+     6359,
+     13,
+     0
+    ]
+   ],
+   "durationPushes": 5,
+   "stop": "ok",
+   "stopReplyMs": 76,
+   "stopAgain": "ok",
+   "encodingOffMs": 735,
+   "durationZeroMs": 735,
+   "busyOffMs": 735
+  },
+  "still off after a repeated stop": true,
+  "stop soon after start": [
+   {
+    "gap": 200,
+    "sentAfterMs": 417,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   },
+   {
+    "gap": 500,
+    "sentAfterMs": 504,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   },
+   {
+    "gap": 900,
+    "sentAfterMs": 900,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   },
+   {
+    "gap": 200,
+    "sentAfterMs": 480,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   },
+   {
+    "gap": 500,
+    "sentAfterMs": 502,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   },
+   {
+    "gap": 900,
+    "sentAfterMs": 902,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   },
+   {
+    "gap": 200,
+    "sentAfterMs": 479,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   },
+   {
+    "gap": 500,
+    "sentAfterMs": 502,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   },
+   {
+    "gap": 900,
+    "sentAfterMs": 901,
+    "start": "ok",
+    "result": "ok",
+    "stopped": true
+   }
+  ],
+  "photo": {
+   "result": "ok",
+   "replyMs": 77,
+   "timeline": [
+    [
+     135,
+     8,
+     1
+    ],
+    [
+     3375,
+     10,
+     1
+    ],
+    [
+     4515,
+     8,
+     0
+    ],
+    [
+     4515,
+     10,
+     0
+    ]
+   ]
+  }
+ },
+ "connects": [
+  {
+   "why": "chosen",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2478,
+    "service": 320,
+    "subscribe command": 129,
+    "subscribe setting": 119,
+    "subscribe query": 119,
+    "subscribe manage": 120,
+    "answers": 124
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 3,
+   "ms": 3647
+  },
+  {
+   "why": "wake",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 3767,
+    "service": 370,
+    "subscribe command": 119,
+    "subscribe setting": 123,
+    "subscribe query": 116,
+    "subscribe manage": 120,
+    "answers": 123
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 0,
+   "ms": 4977
+  }
+ ],
+ "reconnect": [],
+ "sleep": [
+  {
+   "result": "ok",
+   "droppedAfterMs": 325,
+   "seconds": 120,
+   "wokeOk": true,
+   "wakeMs": 4977
+  }
+ ],
+ "messages": [
+  {
+   "t": 7741,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 7863,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 7864,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 7981,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 7982,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 8101,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 8222,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 8340,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 8340,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45 61"
+  },
+  {
+   "t": 8460,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 8460,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "18"
+  },
+  {
+   "t": 8580,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "18 01"
+  },
+  {
+   "t": 8583,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "16 01 01"
+  },
+  {
+   "t": 8700,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "16 00"
+  },
+  {
+   "t": 8700,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 2d"
+  },
+  {
+   "t": 8821,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 2d 01 01"
+  },
+  {
+   "t": 8823,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "16 01 00"
+  },
+  {
+   "t": 8941,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "16 00"
+  },
+  {
+   "t": 8941,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 2d"
+  },
+  {
+   "t": 9061,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 2d 01 00"
+  },
+  {
+   "t": 9063,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "17 01 01"
+  },
+  {
+   "t": 9241,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "17 00"
+  },
+  {
+   "t": 9241,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 9360,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 9361,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "17 01 00"
+  },
+  {
+   "t": 9480,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "17 00"
+  },
+  {
+   "t": 9480,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 9600,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 9752,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 9840,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 9995,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 10080,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 10235,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 10321,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 10475,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 10560,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 10715,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 10799,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 10951,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 11100,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 11252,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 11340,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 11492,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 11580,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 01"
+  },
+  {
+   "t": 11735,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 11880,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 00"
+  },
+  {
+   "t": 11881,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 02 03 e8"
+  },
+  {
+   "t": 12000,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 00"
+  },
+  {
+   "t": 12000,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 12120,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 12121,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 60"
+  },
+  {
+   "t": 12239,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 60 04 00 00 03 e8"
+  },
+  {
+   "t": 12240,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 12360,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 12362,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 02 03 e9"
+  },
+  {
+   "t": 12779,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 00"
+  },
+  {
+   "t": 12780,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 12900,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 12900,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 60"
+  },
+  {
+   "t": 13020,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 60 04 00 00 03 e9"
+  },
+  {
+   "t": 13020,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 13142,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 01 00 03"
+  },
+  {
+   "t": 13143,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 02 03 ea"
+  },
+  {
+   "t": 13559,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 00"
+  },
+  {
+   "t": 13559,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 13680,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 13681,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 60"
+  },
+  {
+   "t": 13800,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 60 04 00 00 03 ea"
+  },
+  {
+   "t": 13800,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 13980,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 02 00 02"
+  },
+  {
+   "t": 13990,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 00"
+  },
+  {
+   "t": 14340,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 14340,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 14459,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 02 00 02"
+  },
+  {
+   "t": 14612,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 14700,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 14700,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 14820,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 14822,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 01"
+  },
+  {
+   "t": 14940,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 14941,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 15060,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 15061,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 02"
+  },
+  {
+   "t": 15241,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 15241,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 15360,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 15361,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 03"
+  },
+  {
+   "t": 15480,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 15480,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 15601,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 15602,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 04"
+  },
+  {
+   "t": 15719,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 15720,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 15840,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 15841,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 05"
+  },
+  {
+   "t": 15961,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 15961,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 16080,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 16085,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 01 00 00"
+  },
+  {
+   "t": 16439,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 16439,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 16560,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 01 00 00"
+  },
+  {
+   "t": 16560,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 16680,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 16681,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 01 00 01"
+  },
+  {
+   "t": 16801,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 16801,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 17000,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 17001,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 01 00 02"
+  },
+  {
+   "t": 17340,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 17340,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 17460,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 01 00 02"
+  },
+  {
+   "t": 17460,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 17580,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 17581,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 01 00 03"
+  },
+  {
+   "t": 17939,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 17939,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 18062,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 01 00 03"
+  },
+  {
+   "t": 18062,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 18180,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 18182,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 02 00 00"
+  },
+  {
+   "t": 18540,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 18540,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 18661,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 02 00 00"
+  },
+  {
+   "t": 18661,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 18779,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 18781,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 02 00 01"
+  },
+  {
+   "t": 19139,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 19139,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 19260,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 02 00 01"
+  },
+  {
+   "t": 19260,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 19382,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 19384,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 02 00 02"
+  },
+  {
+   "t": 19739,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 19739,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 19861,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 02 00 02"
+  },
+  {
+   "t": 19861,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 19980,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 19981,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 03 00 00"
+  },
+  {
+   "t": 20339,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 20339,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 20461,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 03 00 00"
+  },
+  {
+   "t": 20461,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 20580,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 20582,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 04 00 00"
+  },
+  {
+   "t": 21000,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 21000,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 21120,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 04 00 00"
+  },
+  {
+   "t": 21120,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 21240,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 21242,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 05 00 00"
+  },
+  {
+   "t": 21659,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 21659,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 21780,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 05 00 00"
+  },
+  {
+   "t": 21780,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 21902,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 21904,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 0a 00 00"
+  },
+  {
+   "t": 22024,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 22024,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 22140,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 22142,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 0a 00 01"
+  },
+  {
+   "t": 22261,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 22261,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 22380,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 22382,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 0a 00 02"
+  },
+  {
+   "t": 22500,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 22500,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 22620,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 22622,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 00"
+  },
+  {
+   "t": 22979,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 22979,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 23101,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 23101,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 23220,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 23220,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 23699,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 23700,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 23820,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 01"
+  },
+  {
+   "t": 23822,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "18"
+  },
+  {
+   "t": 23941,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "18 00"
+  },
+  {
+   "t": 23942,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 00"
+  },
+  {
+   "t": 24120,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 01"
+  },
+  {
+   "t": 27125,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 27241,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 27241,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 27360,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 01"
+  },
+  {
+   "t": 27515,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 27600,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 01"
+  },
+  {
+   "t": 27755,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 27841,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 01"
+  },
+  {
+   "t": 27991,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 28080,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 28082,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 00"
+  },
+  {
+   "t": 28201,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 28201,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 28320,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 28320,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 28440,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 28441,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "17 01 00"
+  },
+  {
+   "t": 28620,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "17 00"
+  },
+  {
+   "t": 28745,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 28860,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 28861,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 28999,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 29000,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 00"
+  },
+  {
+   "t": 29101,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 29101,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 29220,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 29220,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 29400,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 29400,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 29526,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 29526,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 29642,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 29645,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 29765,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 29768,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "53 08 0a 0d"
+  },
+  {
+   "t": 29880,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "53 00 08 01 00 0a 01 00 0d 04 00 00 00 00"
+  },
+  {
+   "t": 29881,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "52 02 03 0d 66 73 76 79 91 e5 ea"
+  },
+  {
+   "t": 30002,
+   "dir": "in",
+   "channel": "query",
+   "packets": 2,
+   "hex": "52 00 02 01 01 03 01 05 0d 01 07 66 01 08 73 01 0b 76 01 07 79 01 00 91 01 00"
+  },
+  {
+   "t": 30002,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 02 03 e9"
+  },
+  {
+   "t": 30419,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 00"
+  },
+  {
+   "t": 30419,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 30480,
+   "dir": "in",
+   "channel": "query",
+   "packets": 2,
+   "hex": "92 00 02 01 01 03 01 00 0d 01 00 66 01 00 73 01 00 76 01 04 79 01 00 91 01 00"
+  },
+  {
+   "t": 30481,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00 0d 04 00 00 00 00"
+  },
+  {
+   "t": 30542,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 30542,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 60"
+  },
+  {
+   "t": 30719,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 60 04 00 00 03 e9"
+  },
+  {
+   "t": 32225,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 00"
+  },
+  {
+   "t": 32580,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 32580,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 32642,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "92 00 03 01 05 0d 01 07 66 01 08 73 01 0b 76 01 07"
+  },
+  {
+   "t": 32700,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 32700,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 32820,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 34324,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 37"
+  },
+  {
+   "t": 34501,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 37 01 01"
+  },
+  {
+   "t": 34501,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 34919,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 34979,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 35625,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 35701,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 02"
+  },
+  {
+   "t": 35703,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 37"
+  },
+  {
+   "t": 35821,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 37 01 01"
+  },
+  {
+   "t": 36299,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 0d 04 00 00 00 01"
+  },
+  {
+   "t": 37379,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 0d 04 00 00 00 02"
+  },
+  {
+   "t": 38460,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 0d 04 00 00 00 03"
+  },
+  {
+   "t": 38999,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 0d 04 00 00 00 04"
+  },
+  {
+   "t": 40083,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 0d 04 00 00 00 05"
+  },
+  {
+   "t": 40125,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 40201,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 40201,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 40322,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 40322,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 40441,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 01"
+  },
+  {
+   "t": 40593,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 40680,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 01"
+  },
+  {
+   "t": 40832,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 40860,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00 0d 04 00 00 00 00"
+  },
+  {
+   "t": 40921,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 42429,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 42601,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 42603,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 43020,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 43020,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 43080,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 43140,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 43740,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 48145,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 48300,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 48301,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 48720,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 48805,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 48840,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 48900,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 49499,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 53905,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 54060,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 54061,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 54539,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 54600,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 54961,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 55080,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 55679,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 60081,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 60180,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 60180,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 60660,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 60660,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 60722,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 60780,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 61979,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 65786,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 65941,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 65941,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 66419,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 66443,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 66540,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 66541,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 67140,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 71545,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 71700,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 71700,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 72179,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 72242,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 72602,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 72721,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 73319,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 77721,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 77820,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 77820,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 78299,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 78299,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 78360,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 78422,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 79021,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 83423,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 83580,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 83580,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 84063,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 84082,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 84120,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 84180,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 84779,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 89185,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 89280,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 89280,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 89819,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 89939,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01 0a 01 01"
+  },
+  {
+   "t": 90181,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 00"
+  },
+  {
+   "t": 90300,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 90900,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 95301,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 95460,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 95462,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 02 03 e9"
+  },
+  {
+   "t": 95879,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 00"
+  },
+  {
+   "t": 95879,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 95940,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "92 00 03 01 00 0d 01 00 66 01 00 73 01 00 76 01 04"
+  },
+  {
+   "t": 96060,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 96060,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 60"
+  },
+  {
+   "t": 96180,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 60 04 00 00 03 e9"
+  },
+  {
+   "t": 97184,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 97261,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 97319,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01"
+  },
+  {
+   "t": 100559,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 0a 01 01"
+  },
+  {
+   "t": 101699,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 102267,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 102360,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 102361,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "73 08 0a 0d"
+  },
+  {
+   "t": 102480,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "73 00"
+  },
+  {
+   "t": 102480,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "72 02 03 0d 66 73 76 79 91 e5 ea"
+  },
+  {
+   "t": 102601,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "72 00"
+  },
+  {
+   "t": 102601,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 00"
+  },
+  {
+   "t": 102959,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 102959,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 103080,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 103080,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 103201,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 103330,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05"
+  },
+  {
+   "t": 103501,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "05 00"
+  },
+  {
+   "t": 228449,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 228571,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 228571,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 228690,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 228690,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 228808,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 00"
+  }
+ ],
+ "host": "win32 x64"
+}
