@@ -240,7 +240,7 @@ function onDrop() { link?.waiting?.done(null); link = null; say('藍牙已斷線
 
 function refresh() {
   state(link ? `已連線：${out.camera?.modelName ?? ''} ${out.camera?.firmware ?? ''}` : '未連線');
-  for (const id of ['read', 'control', 'rules', 'reconnect', 'sleep', 'drop']) $(id).disabled = !link || busy;
+  for (const id of ['read', 'control', 'rules', 'button', 'reconnect', 'sleep', 'drop']) $(id).disabled = !link || busy;
   $('connect').disabled = busy; $('save').disabled = !out.camera;
 }
 
@@ -306,6 +306,9 @@ async function control() {
   if (before.values[69] !== undefined) await command(0x17, 1, before.values[69]);
 }
 
+/** What the camera pushed about the watched statuses since `from`: [ms, status, value]. */
+const pushed = (from) => link.pushes.filter((p) => p.t >= from && p.channel === 'query' && p.m[0] === 0x93).flatMap((p) => [...tlv(p.m.slice(2))].map((v) => [p.t - from, v.id, uint(v.value)]));
+
 /** The rules that the app and the web remote both rely on, each as something measured. */
 async function rules() {
   if ((await status(10)) !== 0) return say('相機正在錄影，先停止再測');
@@ -336,6 +339,7 @@ async function rules() {
     const first = (id, value, from) => { const p = seen.find((x) => x.id === id && x.v === value && x.t >= from); return p ? p.t - from : null; };
     note('recording', {
       start: on.result, startReplyMs: on.ms, encodingOnMs: first(10, 1, t0), firstSecondMs: first(13, 1, t0),
+      timeline: pushed(t0).filter((p) => p[1] !== 13 || p[2] < 2), // every word on busy and encoding, in order: a late "not recording" shows here
       durationPushes: seen.filter((x) => x.id === 13 && x.t < t1).length,
       stop: off.result, stopReplyMs: off.ms, stopAgain: again.result, encodingOffMs: first(10, 0, t1), durationZeroMs: first(13, 0, t1), busyOffMs: first(8, 0, t1),
     });
@@ -348,6 +352,10 @@ async function rules() {
       if (!soon[gap].stopped) { await command(1, 1, 0); await until(10, 0, 15000); }
     }
     note('stop soon after start', soon);
+    // A photo: does "encoding" show at all, and for how long?
+    await command(0x40, 4, ...be(0x10000, 4)); await until(8, 0); await sleep(1000);
+    const t2 = now(); const shot = await command(1, 1, 1); await sleep(5000);
+    note('photo', { result: shot.result, replyMs: shot.ms, timeline: pushed(t2) });
   } finally {
     if (link && (await status(10)) !== 0) await command(1, 1, 0);
   }
@@ -355,10 +363,23 @@ async function rules() {
   if (preset !== undefined) await command(0x40, 4, ...be(preset, 4));
 }
 
+/** Somebody uses the camera's own shutter button: does the camera say so without being asked? */
+async function button() {
+  await command(0x40, 4, ...be(0, 4)); await until(8, 0);
+  await ask('query', [0x53, 8, 10, 13]);
+  say('請在 30 秒內：按相機快門開始錄影，錄約 5 秒，再按一次停止');
+  const t = now(); await sleep(30_000);
+  if (!link) return;
+  out.rules['shutter button on the camera'] = { timeline: pushed(t).filter((p) => p[1] !== 13 || p[2] < 2) };
+  say(`相機主動通知：${JSON.stringify(out.rules['shutter button on the camera'].timeline)}`);
+  await ask('query', [0x73, 8, 10, 13]);
+}
+
 // ---- 3. and 4. connection behaviour -------------------------------------------------
 
 async function reconnect() {
   const recording = $('recording').checked;
+  if (recording) { await command(0x40, 4, ...be(0, 4)); await until(8, 0); } // in a photo mode there would be nothing to lose
   for (let i = 1; i <= Number($('rounds').value) && link; i += 1) {
     if (recording) { await command(1, 1, 1); if ((await until(10, 1)) === null) return say('沒有開始錄影，停止測試'); await sleep(2000); }
     device.gatt.disconnect(); link = null;
@@ -411,6 +432,7 @@ $('drop').onclick = () => { device.gatt.disconnect(); };
 $('read').onclick = () => run('讀取', read);
 $('control').onclick = () => run('指令', control);
 $('rules').onclick = () => run('共用規則', rules);
+$('button').onclick = () => run('機身快門', button);
 $('reconnect').onclick = () => run('重連', reconnect);
 $('sleep').onclick = () => run('休眠', sleepTest);
 $('save').onclick = save;

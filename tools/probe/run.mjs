@@ -1,6 +1,6 @@
 // Opens the probe in Chrome, picks the camera by itself and runs the tests.
 //   node run.mjs --name 4582 --tests read,reconnect --rounds 5 --pairing always
-// tests: read, control, rules, reconnect, reconnect-recording, sleep. Needs `npm ci` in web/ and Google Chrome.
+// tests: read, control, rules, button (somebody presses the camera's shutter), reconnect, reconnect-recording, sleep. Needs `npm ci` in web/ and Google Chrome.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +14,7 @@ const { values: o } = parseArgs({ options: {
   name: { type: 'string', default: 'GoPro' }, tests: { type: 'string', default: 'read' }, rounds: { type: 'string', default: '5' },
   pairing: { type: 'string', default: 'always' }, asleep: { type: 'string', default: '120' }, out: { type: 'string', default: join(here, 'results') },
 } });
-const PRESS = { read: 'read', control: 'control', rules: 'rules', reconnect: 'reconnect', 'reconnect-recording': 'reconnect', sleep: 'sleep' };
+const PRESS = { read: 'read', control: 'control', rules: 'rules', button: 'button', reconnect: 'reconnect', 'reconnect-recording': 'reconnect', sleep: 'sleep' };
 const tests = o.tests.split(',').filter(Boolean);
 const unknown = tests.find((t) => !(t in PRESS));
 if (unknown) { console.error(`沒有這個測試：${unknown}。可用：${Object.keys(PRESS).join(', ')}`); process.exit(2); }

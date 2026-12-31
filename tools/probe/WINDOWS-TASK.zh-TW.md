@@ -20,6 +20,7 @@ Hero 10 在 macOS 上斷線後連不回來：連線一建立就斷，系統錯�
 1. `node run.mjs --name 4582 --tests read,reconnect --rounds 5`
 2. 重連都成功，才做：`node run.mjs --name 4582 --tests reconnect-recording --rounds 3`
 3. `node run.mjs --name 4582 --tests control,rules,sleep`
+   再請使用者站到相機旁，跑 `--tests button`，照畫面指示按相機快門
 4. Hero 12 重複 1～3 當對照。
 5. `node compare.mjs results/*.json > protocol-matrix.md`
 
@@ -27,7 +28,7 @@ Hero 10 在 macOS 上斷線後連不回來：連線一建立就斷，系統錯�
 
 ## 規則
 
-- 第 2、3 項會錄影、切換模式、開關 Wi‑Fi，開始前先告訴使用者。
+- 第 2、3 項會錄影、拍照、切換模式、開關 Wi‑Fi，開始前先告訴使用者。
 - 連不回來時相機可能還在錄影：請使用者按快門停止。
 - 不要格式化記憶卡、刪除影片、改相機設定或重設連線；需要重設時先問使用者。
 - 不要改 `app/`、`web/` 的程式，不要發布版本。
