@@ -1,0 +1,2368 @@
+{
+ "tool": 1,
+ "startedAt": "2026-12-31T11:06:49.255Z",
+ "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+ "camera": {
+  "modelId": 62,
+  "modelName": "HERO12 Black",
+  "firmware": "H23.01.02.32.70"
+ },
+ "gatt": [
+  {
+   "service": "fea6",
+   "characteristic": "0072",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0073",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0074",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0075",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0076",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0077",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0078",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0079",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "0090",
+   "characteristic": "0091",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "0090",
+   "characteristic": "0092",
+   "can": [
+    "notify"
+   ]
+  }
+ ],
+ "read": {
+  "api version": {
+   "result": "ok",
+   "ms": 107,
+   "version": "01 02 01 00"
+  },
+  "get date": {
+   "result": "ok",
+   "ms": 120
+  },
+  "get local date": {
+   "result": "ok",
+   "ms": 117
+  },
+  "all statuses": {
+   "result": "ok",
+   "ms": 177,
+   "values": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 255,
+    "6": 0,
+    "8": 0,
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "13": 0,
+    "14": 0,
+    "17": 1,
+    "19": 3,
+    "20": 1,
+    "22": 0,
+    "23": 0,
+    "24": 0,
+    "27": 0,
+    "29": null,
+    "30": "(private)",
+    "31": 0,
+    "32": 0,
+    "33": 0,
+    "34": 1945,
+    "35": 1887,
+    "38": 0,
+    "39": 19,
+    "41": 0,
+    "42": 0,
+    "45": 0,
+    "49": 0,
+    "54": 33028308,
+    "55": 1,
+    "56": 4,
+    "58": 0,
+    "59": 0,
+    "60": 500,
+    "61": 2,
+    "64": 0,
+    "65": 0,
+    "66": 0,
+    "67": 0,
+    "68": 0,
+    "69": 0,
+    "70": 0,
+    "74": 0,
+    "75": 0,
+    "76": 1,
+    "77": 1,
+    "78": 0,
+    "81": 1,
+    "82": 1,
+    "83": 0,
+    "85": 0,
+    "86": 0,
+    "88": 0,
+    "89": 12,
+    "90": 0,
+    "91": 0,
+    "93": 0,
+    "94": 65539,
+    "95": 131074,
+    "96": 1000,
+    "97": 0,
+    "98": 16777216,
+    "101": 0,
+    "102": 0,
+    "103": 0,
+    "105": 0,
+    "106": 0,
+    "107": 4294967295,
+    "108": 0,
+    "109": 0,
+    "110": 0,
+    "111": 0,
+    "112": 0,
+    "113": 0,
+    "114": 0,
+    "115": 0,
+    "116": 0,
+    "117": 505870811,
+    "118": 0
+   },
+   "count": 82
+  },
+  "usedStatuses": {
+   "1": {
+    "name": "battery present",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "2": {
+    "name": "battery bars",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "6": {
+    "name": "overheating",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "8": {
+    "name": "busy",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "10": {
+    "name": "encoding",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "13": {
+    "name": "video duration",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "19": {
+    "name": "pairing state",
+    "result": "ok",
+    "value": 3,
+    "inFullList": true
+   },
+   "35": {
+    "name": "remaining video time",
+    "result": "ok",
+    "value": 1887,
+    "inFullList": true
+   },
+   "45": {
+    "name": "locate",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "54": {
+    "name": "SD remaining",
+    "result": "ok",
+    "value": 33028308,
+    "inFullList": true
+   },
+   "55": {
+    "name": "preview available",
+    "result": "ok",
+    "value": 1,
+    "inFullList": true
+   },
+   "69": {
+    "name": "AP mode",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "70": {
+    "name": "battery percent",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "82": {
+    "name": "ready",
+    "result": "ok",
+    "value": 1,
+    "inFullList": true
+   },
+   "85": {
+    "name": "cold",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "89": {
+    "name": "flatmode",
+    "result": "ok",
+    "value": 12,
+    "inFullList": true
+   },
+   "96": {
+    "name": "preset group",
+    "result": "ok",
+    "value": 1000,
+    "inFullList": true
+   },
+   "97": {
+    "name": "preset",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   },
+   "114": {
+    "name": "camera control",
+    "result": "ok",
+    "value": 0,
+    "inFullList": true
+   }
+  },
+  "all settings": {
+   "result": "ok",
+   "ms": 126,
+   "values": {
+    "2": [
+     1
+    ],
+    "3": [
+     5
+    ],
+    "5": [
+     0
+    ],
+    "6": [
+     1
+    ],
+    "13": [
+     7
+    ],
+    "19": [
+     0
+    ],
+    "24": [
+     0
+    ],
+    "30": [
+     110
+    ],
+    "31": [
+     0
+    ],
+    "32": [
+     10
+    ],
+    "37": [
+     0
+    ],
+    "41": [
+     9
+    ],
+    "42": [
+     8
+    ],
+    "43": [
+     0
+    ],
+    "44": [
+     9
+    ],
+    "45": [
+     8
+    ],
+    "47": [
+     7
+    ],
+    "54": [
+     0
+    ],
+    "59": [
+     7
+    ],
+    "62": [
+     1200000
+    ],
+    "64": [
+     4
+    ],
+    "75": [
+     0
+    ],
+    "76": [
+     0
+    ],
+    "84": [
+     0
+    ],
+    "85": [
+     0
+    ],
+    "86": [
+     0
+    ],
+    "87": [
+     100
+    ],
+    "88": [
+     100
+    ],
+    "91": [
+     3
+    ],
+    "102": [
+     8
+    ],
+    "103": [
+     3
+    ],
+    "105": [
+     0
+    ],
+    "108": [
+     1
+    ],
+    "111": [
+     10
+    ],
+    "112": [
+     100
+    ],
+    "114": [
+     1
+    ],
+    "115": [
+     11
+    ],
+    "116": [
+     1
+    ],
+    "117": [
+     2
+    ],
+    "118": [
+     7
+    ],
+    "121": [
+     0
+    ],
+    "122": [
+     101
+    ],
+    "123": [
+     101
+    ],
+    "125": [
+     0
+    ],
+    "126": [
+     0
+    ],
+    "128": [
+     13
+    ],
+    "129": [
+     2
+    ],
+    "130": [
+     33
+    ],
+    "131": [
+     0
+    ],
+    "132": [
+     12
+    ],
+    "134": [
+     2
+    ],
+    "135": [
+     0
+    ],
+    "139": [
+     3
+    ],
+    "144": [
+     12
+    ],
+    "145": [
+     0
+    ],
+    "146": [
+     0
+    ],
+    "147": [
+     0
+    ],
+    "148": [
+     0
+    ],
+    "149": [
+     0
+    ],
+    "153": [
+     100
+    ],
+    "154": [
+     0
+    ],
+    "156": [
+     100
+    ],
+    "157": [
+     100
+    ],
+    "158": [
+     1
+    ],
+    "159": [
+     3
+    ],
+    "160": [
+     0
+    ],
+    "161": [
+     100
+    ],
+    "164": [
+     100
+    ],
+    "165": [
+     0
+    ],
+    "166": [
+     0
+    ],
+    "167": [
+     4
+    ],
+    "168": [
+     0
+    ],
+    "169": [
+     1
+    ],
+    "171": [
+     0
+    ],
+    "172": [
+     0
+    ],
+    "175": [
+     1
+    ],
+    "176": [
+     116
+    ],
+    "178": [
+     1
+    ],
+    "179": [
+     3
+    ],
+    "182": [
+     1
+    ],
+    "183": [
+     2
+    ],
+    "184": [
+     0
+    ],
+    "186": [
+     0
+    ],
+    "187": [
+     0
+    ],
+    "189": [
+     0
+    ],
+    "190": [
+     1
+    ],
+    "191": [
+     0
+    ],
+    "192": [
+     1
+    ],
+    "193": [
+     0
+    ]
+   }
+  },
+  "available options": {
+   "result": "ok",
+   "ms": 352,
+   "values": {
+    "2": [
+     1,
+     4,
+     9,
+     100
+    ],
+    "3": [
+     1,
+     5,
+     8,
+     10
+    ],
+    "5": [
+     0
+    ],
+    "6": [
+     0
+    ],
+    "13": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     7,
+     8,
+     9
+    ],
+    "19": [
+     0
+    ],
+    "24": [
+     0
+    ],
+    "30": [
+     0
+    ],
+    "31": [
+     0
+    ],
+    "32": [
+     0
+    ],
+    "37": [
+     0
+    ],
+    "41": [
+     9,
+     12
+    ],
+    "42": [
+     8
+    ],
+    "43": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "44": [
+     9
+    ],
+    "45": [
+     8
+    ],
+    "47": [
+     7,
+     12
+    ],
+    "54": [
+     0,
+     1
+    ],
+    "59": [
+     0,
+     1,
+     4,
+     6,
+     7
+    ],
+    "62": [
+     250000,
+     400000,
+     600000,
+     700000,
+     800000,
+     1000000,
+     1200000,
+     1600000,
+     2000000,
+     2400000,
+     2500000,
+     4000000
+    ],
+    "64": [
+     0,
+     4,
+     7,
+     12
+    ],
+    "75": [
+     0
+    ],
+    "76": [
+     0
+    ],
+    "84": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "85": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
+    ],
+    "86": [
+     0,
+     1
+    ],
+    "87": [
+     0,
+     40,
+     70,
+     100
+    ],
+    "88": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     90,
+     100
+    ],
+    "91": [
+     3,
+     4,
+     5
+    ],
+    "102": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     7,
+     8,
+     9
+    ],
+    "103": [
+     3,
+     100
+    ],
+    "105": [
+     0,
+     1,
+     2
+    ],
+    "108": [
+     0,
+     1,
+     3,
+     4
+    ],
+    "111": [
+     0
+    ],
+    "112": [
+     100,
+     255
+    ],
+    "114": [
+     0,
+     1
+    ],
+    "115": [
+     0,
+     2,
+     3,
+     4,
+     5,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "116": [
+     1,
+     2,
+     100
+    ],
+    "117": [
+     0,
+     1,
+     2
+    ],
+    "118": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "121": [
+     0,
+     4,
+     7,
+     11
+    ],
+    "122": [
+     0
+    ],
+    "123": [
+     0
+    ],
+    "125": [
+     0
+    ],
+    "126": [
+     0
+    ],
+    "128": [
+     0
+    ],
+    "129": [
+     0,
+     2,
+     5,
+     10,
+     11,
+     12,
+     14,
+     15,
+     18,
+     19,
+     20,
+     33,
+     100,
+     102,
+     104,
+     105,
+     106,
+     107,
+     111
+    ],
+    "130": [
+     0,
+     2,
+     5,
+     10,
+     11,
+     12,
+     14,
+     15,
+     18,
+     19,
+     20,
+     33,
+     100,
+     102,
+     104,
+     105,
+     106,
+     107,
+     111
+    ],
+    "131": [
+     0,
+     2,
+     5,
+     10,
+     11,
+     12,
+     14,
+     15,
+     18,
+     19,
+     20,
+     33,
+     100,
+     102,
+     104,
+     105,
+     106,
+     107,
+     111
+    ],
+    "132": [
+     0,
+     2,
+     5,
+     10,
+     11,
+     12,
+     14,
+     15,
+     18,
+     19,
+     20,
+     33,
+     100,
+     102,
+     104,
+     105,
+     106,
+     107,
+     111
+    ],
+    "134": [
+     2,
+     3
+    ],
+    "135": [
+     0
+    ],
+    "139": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "144": [
+     12,
+     15
+    ],
+    "145": [
+     0,
+     8,
+     13,
+     18,
+     22,
+     23,
+     24,
+     31
+    ],
+    "146": [
+     0
+    ],
+    "147": [
+     0
+    ],
+    "148": [
+     0,
+     1,
+     4
+    ],
+    "149": [
+     0,
+     2,
+     4
+    ],
+    "153": [
+     0
+    ],
+    "154": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "156": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     100
+    ],
+    "157": [
+     0
+    ],
+    "158": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "159": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "160": [
+     0
+    ],
+    "161": [
+     100,
+     101,
+     102,
+     200
+    ],
+    "164": [
+     0
+    ],
+    "165": [
+     0
+    ],
+    "166": [
+     0
+    ],
+    "167": [
+     2,
+     3,
+     4
+    ],
+    "168": [
+     0
+    ],
+    "169": [
+     0
+    ],
+    "171": [
+     0
+    ],
+    "172": [
+     0
+    ],
+    "175": [
+     0,
+     1
+    ],
+    "176": [
+     0
+    ],
+    "178": [
+     0,
+     1
+    ],
+    "179": [
+     0
+    ],
+    "182": [
+     0,
+     1
+    ],
+    "183": [
+     0,
+     2
+    ],
+    "184": [
+     0
+    ],
+    "186": [
+     0
+    ],
+    "187": [
+     0
+    ],
+    "189": [
+     0,
+     1,
+     2
+    ],
+    "190": [
+     0
+    ],
+    "191": [
+     0
+    ],
+    "192": [
+     0
+    ],
+    "193": [
+     0
+    ]
+   }
+  },
+  "register settings": {
+   "result": "ok",
+   "ms": 119
+  },
+  "usedSettings": {
+   "2": {
+    "name": "resolution",
+    "result": "ok",
+    "value": 1,
+    "inRegistration": true
+   },
+   "3": {
+    "name": "FPS",
+    "result": "ok",
+    "value": 5,
+    "inRegistration": true
+   },
+   "13": {
+    "name": "ISO max",
+    "result": "ok",
+    "value": 7,
+    "inRegistration": true
+   },
+   "102": {
+    "name": "ISO min",
+    "result": "ok",
+    "value": 8,
+    "inRegistration": true
+   },
+   "115": {
+    "name": "white balance",
+    "result": "ok",
+    "value": 11,
+    "inRegistration": true
+   },
+   "118": {
+    "name": "EV",
+    "result": "ok",
+    "value": 7,
+    "inRegistration": true
+   },
+   "121": {
+    "name": "lens",
+    "result": "ok",
+    "value": 0,
+    "inRegistration": true
+   },
+   "145": {
+    "name": "shutter",
+    "result": "ok",
+    "value": 0,
+    "inRegistration": true
+   },
+   "229": {
+    "name": "digital lens",
+    "result": "ok",
+    "value": 1,
+    "inRegistration": false
+   },
+   "234": {
+    "name": "frame rate",
+    "result": "ok",
+    "value": 1,
+    "inRegistration": false
+   }
+  },
+  "unregister settings": {
+   "result": "ok",
+   "ms": 111
+  },
+  "available presets": {
+   "result": "ok",
+   "ms": 363,
+   "count": 10
+  },
+  "register statuses": {
+   "result": "ok",
+   "ms": 297
+  },
+  "unregister statuses": {
+   "result": "ok",
+   "ms": 295
+  },
+  "keep alive": {
+   "result": "ok",
+   "ms": 120
+  }
+ },
+ "commands": [],
+ "presets": [
+  {
+   "group": 1000,
+   "presets": [
+    {
+     "id": 0,
+     "flatmode": 12,
+     "title": 10,
+     "userDefined": false,
+     "fixed": false
+    }
+   ]
+  },
+  {
+   "group": 1001,
+   "presets": [
+    {
+     "id": 65536,
+     "flatmode": 16,
+     "title": 3,
+     "userDefined": false,
+     "fixed": false
+    },
+    {
+     "id": 65538,
+     "flatmode": 19,
+     "title": 5,
+     "userDefined": false,
+     "fixed": false
+    },
+    {
+     "id": 65539,
+     "flatmode": 18,
+     "title": 6,
+     "userDefined": false,
+     "fixed": false
+    }
+   ]
+  },
+  {
+   "group": 1002,
+   "presets": [
+    {
+     "id": 131072,
+     "flatmode": 24,
+     "title": 7,
+     "userDefined": false,
+     "fixed": false
+    },
+    {
+     "id": 131075,
+     "flatmode": 29,
+     "title": 76,
+     "userDefined": false,
+     "fixed": false
+    },
+    {
+     "id": 131076,
+     "flatmode": 30,
+     "title": 77,
+     "userDefined": false,
+     "fixed": false
+    },
+    {
+     "id": 131077,
+     "flatmode": 31,
+     "title": 78,
+     "userDefined": false,
+     "fixed": false
+    },
+    {
+     "id": 131073,
+     "flatmode": 13,
+     "title": 8,
+     "userDefined": false,
+     "fixed": false
+    },
+    {
+     "id": 131074,
+     "flatmode": 26,
+     "title": 9,
+     "userDefined": false,
+     "fixed": false
+    }
+   ]
+  }
+ ],
+ "rules": {},
+ "connects": [
+  {
+   "why": "chosen",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2349,
+    "service": 381,
+    "subscribe command": 101,
+    "subscribe setting": 119,
+    "subscribe query": 121,
+    "subscribe manage": 119,
+    "answers": 125
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 3,
+   "ms": 3553
+  },
+  {
+   "why": "reconnect 1.1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {
+    "connect": 1
+   },
+   "error": "NetworkError: GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`.",
+   "ms": 1635
+  },
+  {
+   "why": "reconnect 1.2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2485,
+    "service": 401,
+    "subscribe command": 93,
+    "subscribe setting": 120,
+    "subscribe query": 120,
+    "subscribe manage": 120,
+    "answers": 185
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 3,
+   "ms": 3765
+  },
+  {
+   "why": "reconnect 2.1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {
+    "connect": 1
+   },
+   "error": "NetworkError: GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`.",
+   "ms": 1622
+  },
+  {
+   "why": "reconnect 2.2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2408,
+    "service": 373,
+    "subscribe command": 125,
+    "subscribe setting": 180,
+    "subscribe query": 121,
+    "subscribe manage": 121,
+    "answers": 121
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 3,
+   "ms": 3747
+  },
+  {
+   "why": "reconnect 3.1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {
+    "connect": 0
+   },
+   "error": "NetworkError: GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`.",
+   "ms": 1617
+  },
+  {
+   "why": "reconnect 3.2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2349,
+    "service": 308,
+    "subscribe command": 91,
+    "subscribe setting": 176,
+    "subscribe query": 122,
+    "subscribe manage": 118,
+    "answers": 122
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 3,
+   "ms": 3524
+  },
+  {
+   "why": "reconnect 4.1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {
+    "connect": 1
+   },
+   "error": "NetworkError: GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`.",
+   "ms": 1617
+  },
+  {
+   "why": "reconnect 4.2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2463,
+    "service": 336,
+    "subscribe command": 123,
+    "subscribe setting": 178,
+    "subscribe query": 122,
+    "subscribe manage": 119,
+    "answers": 125
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 3,
+   "ms": 3702
+  },
+  {
+   "why": "reconnect 5.1",
+   "pairing": "always",
+   "ok": false,
+   "steps": {
+    "connect": 1
+   },
+   "error": "NetworkError: GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`.",
+   "ms": 1616
+  },
+  {
+   "why": "reconnect 5.2",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 2348,
+    "service": 363,
+    "subscribe command": 77,
+    "subscribe setting": 120,
+    "subscribe query": 119,
+    "subscribe manage": 121,
+    "answers": 123
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 3,
+   "ms": 3566
+  }
+ ],
+ "reconnect": [
+  {
+   "round": 1,
+   "recording": false,
+   "pairing": "always",
+   "ok": true,
+   "ms": 7530,
+   "attempts": 2,
+   "stillRecording": 0
+  },
+  {
+   "round": 2,
+   "recording": false,
+   "pairing": "always",
+   "ok": true,
+   "ms": 7493,
+   "attempts": 2,
+   "stillRecording": 0
+  },
+  {
+   "round": 3,
+   "recording": false,
+   "pairing": "always",
+   "ok": true,
+   "ms": 7264,
+   "attempts": 2,
+   "stillRecording": 0
+  },
+  {
+   "round": 4,
+   "recording": false,
+   "pairing": "always",
+   "ok": true,
+   "ms": 7502,
+   "attempts": 2,
+   "stillRecording": 0
+  },
+  {
+   "round": 5,
+   "recording": false,
+   "pairing": "always",
+   "ok": true,
+   "ms": 7308,
+   "attempts": 2,
+   "stillRecording": 0
+  }
+ ],
+ "sleep": [],
+ "messages": [
+  {
+   "t": 15196,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 15318,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 15319,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 15437,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 15438,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 15554,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 15688,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "51"
+  },
+  {
+   "t": 15795,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "51 00 01 02 01 00"
+  },
+  {
+   "t": 15798,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "0e"
+  },
+  {
+   "t": 15917,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "0e 00 08 07 ea 0c 1f 13 07 0c 00"
+  },
+  {
+   "t": 15921,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "10"
+  },
+  {
+   "t": 16034,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "10 00 0a 07 ea 0c 1f 13 07 0c 01 e0 00"
+  },
+  {
+   "t": 16039,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13"
+  },
+  {
+   "t": 16216,
+   "dir": "in",
+   "channel": "query",
+   "packets": 18,
+   "hex": "13 00 01 01 00 02 01 00 03 01 00 04 01 ff 06 01 00 08 01 00 09 01 00 0a 01 00 0b 01 00 0d 04 00 00 00 00 0e 04 00 00 00 00 11 01 01 13 01 03 14 01 01 16 01 00 17 01 00 18 01 00 1b 01 00 1d 00 1e 09 00 00 00 00 00 00 00 00 00 1f 01 00 20 01 00 21 01 00 22 04 00 00 07 99 23 04 00 00 07 5f 26 04 00 00 00 00 27 04 00 00 00 13 29 01 00 2a 01 00 2d 01 00 31 04 00 00 00 00 36 08 00 00 00 00 01 f7 f8 d4 37 01 01 38 01 04 3a 01 00 3b 04 00 00 00 00 3c 04 00 00 01 f4 3d 01 02 40 04 00 00 00 00 41 01 00 42 01 00 43 01 00 44 01 00 45 01 00 46 01 00 4a 01 00 4b 01 00 4c 01 01 4d 01 01 4e 01 00 51 01 01 52 01 01 53 01 00 55 01 00 56 01 00 58 01 00 59 01 0c 5a 01 00 5b 01 00 5d 04 00 00 00 00 5e 04 00 01 00 03 5f 04 00 02 00 02 60 04 00 00 03 e8 61 04 00 00 00 00 62 04 01 00 00 00 65 01 00 66 01 00 67 01 00 69 01 00 6a 01 00 6b 04 ff ff ff ff 6c 01 00 6d 01 00 6e 01 00 6f 01 00 70 01 00 71 01 00 72 01 00 73 01 00 74 01 00 75 08 00 00 00 00 1e 26 f9 db 76 04 00 00 00 00"
+  },
+  {
+   "t": 16219,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 01"
+  },
+  {
+   "t": 16337,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 01 01 00"
+  },
+  {
+   "t": 16337,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 02"
+  },
+  {
+   "t": 16455,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 02 01 00"
+  },
+  {
+   "t": 16455,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 06"
+  },
+  {
+   "t": 16574,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 06 01 00"
+  },
+  {
+   "t": 16574,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 16753,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 16754,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 16874,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 16877,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0d"
+  },
+  {
+   "t": 16993,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0d 04 00 00 00 00"
+  },
+  {
+   "t": 16993,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 17114,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 17115,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 23"
+  },
+  {
+   "t": 17233,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 23 04 00 00 07 5f"
+  },
+  {
+   "t": 17234,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 2d"
+  },
+  {
+   "t": 17354,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 2d 01 00"
+  },
+  {
+   "t": 17356,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 36"
+  },
+  {
+   "t": 17473,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 36 08 00 00 00 00 01 f7 f8 d4"
+  },
+  {
+   "t": 17474,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 37"
+  },
+  {
+   "t": 17597,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 37 01 01"
+  },
+  {
+   "t": 17597,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 45"
+  },
+  {
+   "t": 17715,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 45 01 00"
+  },
+  {
+   "t": 17715,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 46"
+  },
+  {
+   "t": 17834,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 46 01 00"
+  },
+  {
+   "t": 17836,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 52"
+  },
+  {
+   "t": 18073,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 52 01 01"
+  },
+  {
+   "t": 18073,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 55"
+  },
+  {
+   "t": 18194,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 55 01 00"
+  },
+  {
+   "t": 18194,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 59"
+  },
+  {
+   "t": 18314,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 59 01 0c"
+  },
+  {
+   "t": 18316,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 60"
+  },
+  {
+   "t": 18434,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 60 04 00 00 03 e8"
+  },
+  {
+   "t": 18437,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 18554,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 18554,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 72"
+  },
+  {
+   "t": 18673,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 72 01 00"
+  },
+  {
+   "t": 18678,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12"
+  },
+  {
+   "t": 18803,
+   "dir": "in",
+   "channel": "query",
+   "packets": 15,
+   "hex": "12 00 02 01 01 03 01 05 05 01 00 06 01 01 0d 01 07 13 01 00 18 01 00 1e 04 00 00 00 6e 1f 01 00 20 04 00 00 00 0a 25 01 00 29 01 09 2a 01 08 2b 01 00 2c 01 09 2d 01 08 2f 01 07 36 01 00 3b 01 07 3e 04 00 12 4f 80 40 01 04 4b 01 00 4c 01 00 54 01 00 55 01 00 56 01 00 57 01 64 58 01 64 5b 01 03 66 01 08 67 01 03 69 01 00 6c 01 01 6f 01 0a 70 01 64 72 01 01 73 01 0b 74 01 01 75 01 02 76 01 07 79 01 00 7a 01 65 7b 01 65 7d 01 00 7e 01 00 80 01 0d 81 01 02 82 01 21 83 01 00 84 01 0c 86 01 02 87 01 00 8b 01 03 90 01 0c 91 01 00 92 01 00 93 01 00 94 01 00 95 01 00 99 01 64 9a 01 00 9c 01 64 9d 01 64 9e 01 01 9f 01 03 a0 01 00 a1 01 64 a4 01 64 a5 01 00 a6 01 00 a7 01 04 a8 04 00 00 00 00 a9 01 01 ab 01 00 ac 01 00 af 01 01 b0 01 74 b2 01 01 b3 01 03 b6 01 01 b7 01 02 b8 01 00 ba 01 00 bb 01 00 bd 01 00 be 01 01 bf 01 00 c0 01 01 c1 01 00"
+  },
+  {
+   "t": 18805,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "32"
+  },
+  {
+   "t": 19156,
+   "dir": "in",
+   "channel": "query",
+   "packets": 52,
+   "hex": "32 00 02 01 01 02 01 04 02 01 09 02 01 64 03 01 01 03 01 05 03 01 08 03 01 0a 05 00 06 00 0d 01 00 0d 01 01 0d 01 02 0d 01 03 0d 01 04 0d 01 07 0d 01 08 0d 01 09 13 00 18 00 1e 00 1f 00 20 00 25 00 29 01 09 29 01 0c 2a 01 08 2b 01 00 2b 01 02 2b 01 03 2b 01 04 2c 01 09 2d 01 08 2f 01 07 2f 01 0c 36 01 00 36 01 01 3b 01 00 3b 01 01 3b 01 04 3b 01 06 3b 01 07 3e 04 00 03 d0 90 3e 04 00 06 1a 80 3e 04 00 09 27 c0 3e 04 00 0a ae 60 3e 04 00 0c 35 00 3e 04 00 0f 42 40 3e 04 00 12 4f 80 3e 04 00 18 6a 00 3e 04 00 1e 84 80 3e 04 00 24 9f 00 3e 04 00 26 25 a0 3e 04 00 3d 09 00 40 01 00 40 01 04 40 01 07 40 01 0c 4b 00 4c 00 54 01 00 54 01 01 54 01 02 54 01 03 54 01 04 54 01 05 54 01 06 54 01 07 54 01 08 54 01 09 54 01 0a 54 01 0b 55 01 00 55 01 01 55 01 02 55 01 03 55 01 04 55 01 05 55 01 06 55 01 07 55 01 08 55 01 09 55 01 0a 55 01 0b 55 01 0c 55 01 0d 55 01 0e 56 01 00 56 01 01 57 01 00 57 01 28 57 01 46 57 01 64 58 01 0a 58 01 14 58 01 1e 58 01 28 58 01 32 58 01 3c 58 01 46 58 01 50 58 01 5a 58 01 64 5b 01 03 5b 01 04 5b 01 05 66 01 00 66 01 01 66 01 02 66 01 03 66 01 04 66 01 07 66 01 08 66 01 09 67 01 03 67 01 64 69 01 00 69 01 01 69 01 02 6c 01 00 6c 01 01 6c 01 03 6c 01 04 6f 00 70 01 64 70 01 ff 72 01 00 72 01 01 73 01 00 73 01 02 73 01 03 73 01 04 73 01 05 73 01 07 73 01 08 73 01 09 73 01 0a 73 01 0b 73 01 0c 74 01 01 74 01 02 74 01 64 75 01 00 75 01 01 75 01 02 76 01 00 76 01 01 76 01 02 76 01 03 76 01 04 76 01 05 76 01 06 76 01 07 76 01 08 79 01 00 79 01 04 79 01 07 79 01 0b 7a 00 7b 00 7d 00 7e 00 80 00 81 01 00 81 01 02 81 01 05 81 01 0a 81 01 0b 81 01 0c 81 01 0e 81 01 0f 81 01 12 81 01 13 81 01 14 81 01 21 81 01 64 81 01 66 81 01 68 81 01 69 81 01 6a 81 01 6b 81 01 6f 82 01 00 82 01 02 82 01 05 82 01 0a 82 01 0b 82 01 0c 82 01 0e 82 01 0f 82 01 12 82 01 13 82 01 14 82 01 21 82 01 64 82 01 66 82 01 68 82 01 69 82 01 6a 82 01 6b 82 01 6f 83 01 00 83 01 02 83 01 05 83 01 0a 83 01 0b 83 01 0c 83 01 0e 83 01 0f 83 01 12 83 01 13 83 01 14 83 01 21 83 01 64 83 01 66 83 01 68 83 01 69 83 01 6a 83 01 6b 83 01 6f 84 01 00 84 01 02 84 01 05 84 01 0a 84 01 0b 84 01 0c 84 01 0e 84 01 0f 84 01 12 84 01 13 84 01 14 84 01 21 84 01 64 84 01 66 84 01 68 84 01 69 84 01 6a 84 01 6b 84 01 6f 86 01 02 86 01 03 87 00 8b 01 00 8b 01 01 8b 01 02 8b 01 03 90 01 0c 90 01 0f 91 01 00 91 01 08 91 01 0d 91 01 12 91 01 16 91 01 17 91 01 18 91 01 1f 92 00 93 00 94 01 00 94 01 01 94 01 04 95 01 00 95 01 02 95 01 04 99 00 9a 01 00 9a 01 01 9a 01 02 9a 01 03 9c 01 01 9c 01 02 9c 01 03 9c 01 04 9c 01 05 9c 01 06 9c 01 07 9c 01 08 9c 01 09 9c 01 64 9d 00 9e 01 00 9e 01 01 9e 01 02 9e 01 03 9e 01 04 9e 01 05 9f 01 00 9f 01 01 9f 01 02 9f 01 03 9f 01 04 a0 00 a1 01 64 a1 01 65 a1 01 66 a1 01 c8 a4 00 a5 00 a6 00 a7 01 02 a7 01 03 a7 01 04 a8 04 00 00 00 00 a9 00 ab 00 ac 00 af 01 00 af 01 01 b0 00 b2 01 00 b2 01 01 b3 00 b6 01 00 b6 01 01 b7 01 00 b7 01 02 b8 00 ba 00 bb 00 bd 01 00 bd 01 01 bd 01 02 be 00 bf 00 c0 00 c1 00"
+  },
+  {
+   "t": 19158,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "52 02 03 0d 66 73 76 79 91 e5 ea"
+  },
+  {
+   "t": 19275,
+   "dir": "in",
+   "channel": "query",
+   "packets": 2,
+   "hex": "52 00 02 01 01 03 01 05 0d 01 07 66 01 08 73 01 0b 76 01 07 79 01 00 91 01 00"
+  },
+  {
+   "t": 19278,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 02"
+  },
+  {
+   "t": 19394,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 00 02 01 01"
+  },
+  {
+   "t": 19394,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 03"
+  },
+  {
+   "t": 19514,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 00 03 01 05"
+  },
+  {
+   "t": 19514,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 0d"
+  },
+  {
+   "t": 19634,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 00 0d 01 07"
+  },
+  {
+   "t": 19634,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 66"
+  },
+  {
+   "t": 19755,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 00 66 01 08"
+  },
+  {
+   "t": 19755,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 73"
+  },
+  {
+   "t": 19876,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 00 73 01 0b"
+  },
+  {
+   "t": 19876,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 76"
+  },
+  {
+   "t": 20056,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 00 76 01 07"
+  },
+  {
+   "t": 20056,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 79"
+  },
+  {
+   "t": 20174,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 00 79 01 00"
+  },
+  {
+   "t": 20174,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 91"
+  },
+  {
+   "t": 20293,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 00 91 01 00"
+  },
+  {
+   "t": 20293,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 e5"
+  },
+  {
+   "t": 20429,
+   "dir": "in",
+   "channel": "query",
+   "packets": 15,
+   "hex": "12 00 02 01 01 03 01 05 05 01 00 06 01 01 0d 01 07 13 01 00 18 01 00 1e 04 00 00 00 6e 1f 01 00 20 04 00 00 00 0a 25 01 00 29 01 09 2a 01 08 2b 01 00 2c 01 09 2d 01 08 2f 01 07 36 01 00 3b 01 07 3e 04 00 12 4f 80 40 01 04 4b 01 00 4c 01 00 54 01 00 55 01 00 56 01 00 57 01 64 58 01 64 5b 01 03 66 01 08 67 01 03 69 01 00 6c 01 01 6f 01 0a 70 01 64 72 01 01 73 01 0b 74 01 01 75 01 02 76 01 07 79 01 00 7a 01 65 7b 01 65 7d 01 00 7e 01 00 80 01 0d 81 01 02 82 01 21 83 01 00 84 01 0c 86 01 02 87 01 00 8b 01 03 90 01 0c 91 01 00 92 01 00 93 01 00 94 01 00 95 01 00 99 01 64 9a 01 00 9c 01 64 9d 01 64 9e 01 01 9f 01 03 a0 01 00 a1 01 64 a4 01 64 a5 01 00 a6 01 00 a7 01 04 a8 04 00 00 00 00 a9 01 01 ab 01 00 ac 01 00 af 01 01 b0 01 74 b2 01 01 b3 01 03 b6 01 01 b7 01 02 b8 01 00 ba 01 00 bb 01 00 bd 01 00 be 01 01 bf 01 00 c0 01 01 c1 01 00"
+  },
+  {
+   "t": 20429,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "12 ea"
+  },
+  {
+   "t": 20543,
+   "dir": "in",
+   "channel": "query",
+   "packets": 15,
+   "hex": "12 00 02 01 01 03 01 05 05 01 00 06 01 01 0d 01 07 13 01 00 18 01 00 1e 04 00 00 00 6e 1f 01 00 20 04 00 00 00 0a 25 01 00 29 01 09 2a 01 08 2b 01 00 2c 01 09 2d 01 08 2f 01 07 36 01 00 3b 01 07 3e 04 00 12 4f 80 40 01 04 4b 01 00 4c 01 00 54 01 00 55 01 00 56 01 00 57 01 64 58 01 64 5b 01 03 66 01 08 67 01 03 69 01 00 6c 01 01 6f 01 0a 70 01 64 72 01 01 73 01 0b 74 01 01 75 01 02 76 01 07 79 01 00 7a 01 65 7b 01 65 7d 01 00 7e 01 00 80 01 0d 81 01 02 82 01 21 83 01 00 84 01 0c 86 01 02 87 01 00 8b 01 03 90 01 0c 91 01 00 92 01 00 93 01 00 94 01 00 95 01 00 99 01 64 9a 01 00 9c 01 64 9d 01 64 9e 01 01 9f 01 03 a0 01 00 a1 01 64 a4 01 64 a5 01 00 a6 01 00 a7 01 04 a8 04 00 00 00 00 a9 01 01 ab 01 00 ac 01 00 af 01 01 b0 01 74 b2 01 01 b3 01 03 b6 01 01 b7 01 02 b8 01 00 ba 01 00 bb 01 00 bd 01 00 be 01 01 bf 01 00 c0 01 01 c1 01 00"
+  },
+  {
+   "t": 20543,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "72 02 03 0d 66 73 76 79 91 e5 ea"
+  },
+  {
+   "t": 20654,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "72 00"
+  },
+  {
+   "t": 20656,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "f5 72"
+  },
+  {
+   "t": 21019,
+   "dir": "in",
+   "channel": "query",
+   "packets": 24,
+   "hex": "f5 f2 (445 bytes)"
+  },
+  {
+   "t": 21021,
+   "dir": "out",
+   "channel": "query",
+   "packets": 2,
+   "hex": "53 01 02 06 08 0a 0d 13 23 2d 36 37 45 46 52 55 59 60 61 72"
+  },
+  {
+   "t": 21318,
+   "dir": "in",
+   "channel": "query",
+   "packets": 5,
+   "hex": "53 00 01 01 00 02 01 00 06 01 00 08 01 00 0a 01 00 0d 04 00 00 00 00 13 01 03 23 04 00 00 07 5f 2d 01 00 36 08 00 00 00 00 01 f7 f8 d4 37 01 01 45 01 00 46 01 00 52 01 01 55 01 00 59 01 0c 60 04 00 00 03 e8 61 04 00 00 00 00 72 01 00"
+  },
+  {
+   "t": 21319,
+   "dir": "out",
+   "channel": "query",
+   "packets": 2,
+   "hex": "73 01 02 06 08 0a 0d 13 23 2d 36 37 45 46 52 55 59 60 61 72"
+  },
+  {
+   "t": 21613,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "73 00"
+  },
+  {
+   "t": 21616,
+   "dir": "out",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 01 42"
+  },
+  {
+   "t": 21733,
+   "dir": "in",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 00"
+  },
+  {
+   "t": 30342,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 30527,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 30527,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 30642,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 30642,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 30764,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 30769,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 30882,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 39340,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 39461,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 39462,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 39639,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 39639,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 39759,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 39760,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 39879,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 48168,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 48290,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 48290,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 48408,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 48408,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 48528,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 48531,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 48648,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 57115,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 57240,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 57240,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 57355,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 57357,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 57476,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 57477,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 57656,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 65932,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 66054,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 66055,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 66170,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 66170,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 66350,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 03"
+  },
+  {
+   "t": 66352,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 66471,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  }
+ ],
+ "host": "win32 x64"
+}
