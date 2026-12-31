@@ -88,7 +88,7 @@ try {
   await c.press('photo'); o = await c.out(); assert.ok(o.rules.photo.doneMs >= 5900 && o.rules.photo.doneMs < 7500, JSON.stringify(o.rules.photo)); assert.equal((await c.cam()).preset, 65536);
   await c.page.evaluate(() => { document.getElementById('watch').min = 0; }); await c.page.fill('#watch', '3'); await c.page.click('#presets'); await c.page.waitForFunction(() => cam.tellPresets);
   await c.page.evaluate(async () => { cam.extra = true; cam.tellPresets(); await new Promise((r) => setTimeout(r, 1000)); cam.extra = false; cam.tellPresets(); }); await c.page.waitForFunction(() => !probe.isBusy()); o = await c.out();
-  assert.deepEqual(o.presetPushes.before, [{ group: 1000, ids: [0, 1] }]); assert.deepEqual(o.presetPushes.pushes.map((p) => p.groups), [[{ group: 1000, ids: [0, 1, 9] }], [{ group: 1000, ids: [0, 1] }]]); assert.deepEqual(o.presetPushes.after, [{ group: 1000, ids: [0, 1] }]);
+  assert.deepEqual(o.presetPushes.before, [{ group: 1000, ids: [0, 1] }]); assert.deepEqual(o.presetPushes.pushes.map((p) => p.groups), [[{ group: 1000, ids: [0, 1, 9] }], [{ group: 1000, ids: [0, 1] }]]); assert.deepEqual(o.presetPushes.after, [{ group: 1000, ids: [0, 1] }]); assert.deepEqual([o.presetPushes.answerFields, o.presetPushes.pushes[0].fields], [[1, 2, 3, 10], [1, 2, 3, 10]]);
   assert.equal(await c.page.evaluate(() => cam.tellPresets), null); assert.ok(!JSON.stringify(o).includes('Mine') && !JSON.stringify(o).includes('4d 69 6e 65')); assert.deepEqual(c.errors, []);
   o.camera.modelName = 'HERO9 Black'; const slow = JSON.stringify(o);
 

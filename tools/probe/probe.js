@@ -415,8 +415,10 @@ async function photo() {
 async function presetPushes() {
   const seconds = Number($('watch').value);
   const only = (m) => readPresets(m).map((g) => ({ group: g.group, ids: g.presets.map((p) => p.id) })); // never a name
-  const list = async (...options) => { const r = await ask('query', [0xf5, 0x72, ...options], { match: (m) => m[0] === 0xf5 && m[1] === 0xf2 }); return r.m ? only(r.m) : null; };
-  const rec = { before: await list(8, 1, 8, 2), pushes: [], after: null };
+  const fields = (m) => [...new Set(all(proto(m.slice(2)), 1).flatMap((g) => all(proto(g), 2)).flatMap((p) => proto(p).map(([no]) => no)))].sort((a, b) => a - b); // which ones a mode comes with: a push may leave some out
+  let answerFields = null;
+  const list = async (...options) => { const r = await ask('query', [0xf5, 0x72, ...options], { match: (m) => m[0] === 0xf5 && m[1] === 0xf2 }); if (r.m) answerFields = fields(r.m); return r.m ? only(r.m) : null; };
+  const rec = { before: await list(8, 1, 8, 2), answerFields: null, pushes: [], after: null }; rec.answerFields = answerFields;
   if (!rec.before) return say('相機沒有回報模式清單，停止測試');
   out.presetPushes = rec; link.pushes.length = 0;
   const t = now(); let kept = t; let seen = 0;
@@ -424,7 +426,7 @@ async function presetPushes() {
   while (link && now() - t < seconds * 1000) {
     await sleep(200);
     const told = link?.pushes.filter((p) => p.channel === 'query' && p.m[0] === 0xf5 && p.m[1] === 0xf3) ?? [];
-    for (const p of told.slice(seen)) { const x = { ms: p.t - t, groups: only(p.m) }; rec.pushes.push(x); say(`通知：${JSON.stringify(x)}`); }
+    for (const p of told.slice(seen)) { const x = { ms: p.t - t, groups: only(p.m), fields: fields(p.m) }; rec.pushes.push(x); say(`通知：${JSON.stringify(x)}`); }
     seen = Math.max(seen, told.length);
     if (link && now() - kept > 30_000) { kept = now(); await ask('setting', [0x5b, 1, 0x42]); }
   }
