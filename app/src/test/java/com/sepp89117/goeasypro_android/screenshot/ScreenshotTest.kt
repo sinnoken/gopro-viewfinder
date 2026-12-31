@@ -118,7 +118,11 @@ abstract class ScreenshotTest(private val lang: String) {
 
     @Test @Config(qualifiers = "+$PORTRAIT")
     fun choose() {
-        val cameras = listOf(camera("GoPro HERO12", "00:11:22:33:44:01"), camera("GoPro HERO10", "00:11:22:33:44:02"))
+        val cameras = listOf(
+            camera("GoPro 5303", "00:11:22:33:44:01").apply { modelName = "HERO12 Black" },
+            camera("GoPro 4582", "00:11:22:33:44:02").apply { modelName = "HERO10 Black" },
+            camera("GoPro 0001", "00:11:22:33:44:03"), // never connected yet
+        )
         show { QuickPreviewScreen(QuickState.Choose(cameras), info, actions) }
         save("choose")
     }

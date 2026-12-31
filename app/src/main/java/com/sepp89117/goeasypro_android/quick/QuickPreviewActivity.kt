@@ -77,6 +77,8 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     private var live by mutableStateOf(false)
     private var recording by mutableStateOf(false)
+    private var shutterWaits by mutableStateOf(false) // pressed, and the camera has not yet done it
+    private var shutterWatch: Job? = null
     private var bluetooth by mutableStateOf(true)
     private var hot by mutableStateOf(false)
     private var battery by mutableIntStateOf(-1)
@@ -116,7 +118,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         setContent {
             QuickPreviewScreen(
                 state = state,
-                info = PreviewInfo(live, recording, bluetooth, battery, minutesLeft, aspect, lines, cameraCount > 1, hot, recordingSeconds, readout, charging, noBattery),
+                info = PreviewInfo(live, recording, bluetooth, battery, minutesLeft, aspect, lines, cameraCount > 1, hot, recordingSeconds, readout, charging, noBattery, shutterWaits),
                 actions = PreviewActions(
                     choose = { selected = it.btMacAddress },
                     chooseAgain = { selected = null; askAgain = true; attempt++ },
@@ -340,6 +342,7 @@ class QuickPreviewActivity : AppCompatActivity() {
                         delay(300)
                     }
                     recording = false
+                    state = QuickState.Working(R.string.quick_step_stream, device.displayName) // at once: the picture takes a while
                     misses = 0
                     triesWhileRecording = 0
                     // Up to HERO11, a recording that started during the preview has blocked the camera's stream
@@ -405,7 +408,10 @@ class QuickPreviewActivity : AppCompatActivity() {
             val startedAt = SystemClock.elapsedRealtime()
             manager.startStream()
             while (device.isWifiConnected) {
-                if (device.status.isRecording != wasRecording) return RECORDING_CHANGED
+                if (device.status.isRecording != wasRecording) {
+                    recording = device.status.isRecording // at once: what follows takes a while
+                    return RECORDING_CHANGED
+                }
                 problem?.let { return it }
                 watch(device)
                 val stoodStill = SystemClock.elapsedRealtime() - manager.lastFrameAt.coerceAtLeast(startedAt)
@@ -534,6 +540,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     private fun toggleShutter() {
         val device = current ?: return
+        if (device.btConnectionStage >= GoProDevice.BT_FETCHING_DATA) watchShutter(device)
         if (device.status.isRecording) return device.shutterOff()
         // Up to HERO11, a recording started during the preview blocks the preview until the camera is restarted
         // Without Bluetooth the start can't go out: the camera says so, and the preview stays
@@ -542,6 +549,23 @@ class QuickPreviewActivity : AppCompatActivity() {
             withContext(Dispatchers.IO) { runCatching { httpGet(device.stopStream_query, 1_500) } }
             endedPreview = true
             device.shutterOn()
+        }
+    }
+
+    /** Shows at once that the button was pressed. What the camera is doing, it says itself, up to two seconds later. */
+    private fun watchShutter(device: GoProDevice) {
+        shutterWatch?.cancel()
+        val wasRecording = device.status.isRecording
+        shutterWaits = true
+        shutterWatch = lifecycleScope.launch {
+            withTimeoutOrNull(8_000) {
+                var busy = false // a photo is no recording, but the camera is busy with it for a while
+                while (device.status.isRecording == wasRecording && !(busy && !device.status.isBusy)) {
+                    if (!wasRecording) busy = busy || device.status.isBusy
+                    delay(100)
+                }
+            }
+            shutterWaits = false
         }
     }
 

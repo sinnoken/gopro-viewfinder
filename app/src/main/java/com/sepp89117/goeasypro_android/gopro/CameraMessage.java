@@ -47,6 +47,22 @@ class CameraMessage {
         return values;
     }
 
+    /** Sent by the camera of its own accord: says nothing about whether it is done with the last request. */
+    static boolean isPush(byte[] message) {
+        int id = message[0] & 0xff;
+        int action = message.length > 1 ? message[1] & 0xff : 0;
+        switch (id) {
+            case 0x92: // settings
+            case 0x93: // statuses
+            case 0xA2: // available options
+                return true;
+            case 0xF5: // presets, live stream
+                return action == 0xF3 || action == 0xF5;
+            default:
+                return false;
+        }
+    }
+
     /** What the camera is: the answer to "hardware info". */
     static class HardwareInfo {
         final int modelId;

@@ -611,7 +611,9 @@ public class GoProDevice {
             // An unexpected layout must not block the operations that are still waiting
             Log.e("handlePackage", "Response can't be read", e);
         } finally {
-            if (gattHelper != null)
+            // Only the answer to a request ends it: going on because of a push made Android refuse the next write.
+            // Requests on the network management characteristic are over once they are written, see onCharacteristicWrite.
+            if (gattHelper != null && !CameraMessage.isPush(message) && !characteristicUuid.equals(nwManRespUUID))
                 gattHelper.processNext();
         }
 

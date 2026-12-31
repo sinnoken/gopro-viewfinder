@@ -63,6 +63,16 @@ class CameraMessagesTest {
             assertTrue("${it.getString("camera")} $mode/$subMode", GoProDevice.flatModes(mode, subMode).any(listed::contains))
     }
 
+    @Test fun `answers and pushes are told apart`() {
+        for (r in recorded.getJSONArray("recording").objects()) {
+            val messages = r.getJSONArray("messages")
+            for (i in 0 until messages.length()) assertTrue(messages.getString(i), CameraMessage.isPush(bytes(messages.getString(i))))
+        }
+        for (kind in listOf("hardwareInfo", "statuses", "presets")) recorded.getJSONArray(kind).objects().forEach {
+            assertEquals(kind, false, CameraMessage.isPush(bytes(it.getString("hex"))))
+        }
+    }
+
     @Test fun `a cut off message gives what is complete`() {
         assertEquals(listOf(10), CameraMessage.values(bytes("93000a01010d04")).map { it.id })
         assertEquals(emptyList<Int>(), CameraMessage.values(bytes("1300")).map { it.id })

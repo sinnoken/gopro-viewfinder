@@ -103,6 +103,8 @@ data class PreviewInfo(
     val charging: Boolean = false,
     /** The camera has no battery in it and runs on USB alone. */
     val noBattery: Boolean = false,
+    /** The shutter button was pressed and the camera has not yet done it. */
+    val shutterWaits: Boolean = false,
 ) {
     val lowBattery get() = battery in 0..20 && !charging && !noBattery
     val cardAlmostFull get() = minutesLeft in 0..9
@@ -158,7 +160,11 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                     }
                 }
                 is QuickState.Choose -> Message(R.string.quick_choose) {
-                    state.cameras.forEach { camera -> BigButton(camera.displayName) { actions.choose(camera) } }
+                    val unknown = stringResource(R.string.str_NC)
+                    state.cameras.forEach { camera ->
+                        // The model is known once the camera was connected
+                        BigButton(camera.displayName, camera.modelName.takeIf { it != unknown }) { actions.choose(camera) }
+                    }
                     SmallButton(R.string.quick_pair, actions.pair)
                     SmallButton(R.string.quick_all_functions, actions.allFunctions)
                 }
@@ -231,7 +237,7 @@ internal fun PreviewLayout(
         }
 
         val shutter = @Composable {
-            if (info.live || info.recording) Shutter(info.recording, info.bluetooth, actions.shutter, Modifier) else Spacer(Modifier.size(64.dp))
+            if (info.live || info.recording) Shutter(info.recording, info.bluetooth, info.shutterWaits, actions.shutter) else Spacer(Modifier.size(64.dp))
         }
         val before = @Composable {
             if (controls) {
@@ -425,10 +431,10 @@ private fun CameraBattery(percent: Int, color: Color) {
 
 /** Ring with a dot, or with a square while recording, as on phone cameras. */
 @Composable
-private fun Shutter(recording: Boolean, bluetooth: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun Shutter(recording: Boolean, bluetooth: Boolean, waits: Boolean, onClick: () -> Unit) = Box(contentAlignment = Alignment.Center) {
     val label = stringResource(if (recording) R.string.quick_stop else R.string.quick_shutter)
     Canvas(
-        modifier.size(64.dp).alpha(if (bluetooth) 1f else 0.4f).clip(CircleShape).background(Scrim)
+        Modifier.size(64.dp).alpha(if (bluetooth && !waits) 1f else 0.4f).clip(CircleShape).background(Scrim)
             .clickable(role = Role.Button, onClick = onClick) // dimmed, it still says why nothing happens
             .semantics { contentDescription = label }
     ) {
@@ -440,6 +446,7 @@ private fun Shutter(recording: Boolean, bluetooth: Boolean, onClick: () -> Unit,
             drawCircle(RecordRed, radius = size.minDimension * 0.34f)
         }
     }
+    if (waits) CircularProgressIndicator(Modifier.size(64.dp), Color.White)
 }
 
 internal const val LEVEL_CENTER = 0.5f
@@ -527,12 +534,15 @@ private fun Message(text: Int, detail: String? = null, buttons: @Composable () -
 }
 
 @Composable
-private fun BigButton(label: Int, onClick: () -> Unit) = BigButton(stringResource(label), onClick)
+private fun BigButton(label: Int, onClick: () -> Unit) = BigButton(stringResource(label), onClick = onClick)
 
 @Composable
-private fun BigButton(label: String, onClick: () -> Unit) {
+private fun BigButton(label: String, detail: String? = null, onClick: () -> Unit) {
     Button(onClick = onClick, modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 64.dp)) {
-        Text(label, fontSize = 20.sp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label, fontSize = 20.sp)
+            if (detail != null) Text(detail, fontSize = 14.sp)
+        }
     }
 }
 
