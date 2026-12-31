@@ -7,8 +7,8 @@ if (!runs.length) { console.error('用法：node compare.mjs 結果.json …'); 
 const cams = new Map();
 for (const r of runs) {
   const name = `${r.camera.modelName} ${r.camera.firmware}`;
-  const c = cams.get(name) ?? { read: {}, commands: new Map(), presets: null, reconnect: [], sleep: [], connects: [] };
-  Object.assign(c.read, r.read); r.commands.forEach((x) => c.commands.set(x.name, x));
+  const c = cams.get(name) ?? { read: {}, commands: new Map(), presets: null, reconnect: [], sleep: [], connects: [], rules: {} };
+  Object.assign(c.read, r.read); Object.assign(c.rules, r.rules); r.commands.forEach((x) => c.commands.set(x.name, x));
   c.presets = r.presets ?? c.presets; c.reconnect.push(...r.reconnect); c.sleep.push(...r.sleep); c.connects.push(...r.connects);
   cams.set(name, c);
 }
@@ -26,9 +26,22 @@ const word = (r) => ({ ok: '✓', error: '✕ 拒絕', 'invalid parameter': '✕
 const effect = (x) => (x.effectMs === null ? '，沒生效' : x.active === false && x.result === 'ok' ? '，沒切過去' : '');
 
 console.log('# GoPro 協議對照表\n\n由 `tools/probe` 的量測結果產生，不要手改。行尾的 ⚠ 表示各台不同。');
-table('查詢', '項目', union((c) => Object.keys(c.read).filter((k) => k !== 'usedStatuses')).map((k) => [k]), (c, k) => c.read[k] && word(c.read[k].result));
+table('查詢', '項目', union((c) => Object.keys(c.read).filter((k) => !k.startsWith('used'))).map((k) => [k]), (c, k) => c.read[k] && word(c.read[k].result));
 table('用到的狀態', '狀態', union((c) => Object.keys(c.read.usedStatuses ?? {})).map((id) => [id, `${id} ${list.find((c) => c.read.usedStatuses?.[id]).read.usedStatuses[id].name}`]),
   (c, id) => { const s = c.read.usedStatuses?.[id]; return s && (s.value === null ? '✕ 沒有' : s.inFullList ? '✓' : '✓ 只有單獨問才有'); });
+table('用到的設定', '設定', union((c) => Object.keys(c.read.usedSettings ?? {})).map((id) => [id, `${id} ${list.find((c) => c.read.usedSettings?.[id]).read.usedSettings[id].name}`]),
+  (c, id) => { const s = c.read.usedSettings?.[id]; return s && (s.value === null ? '✕ 沒有' : s.inRegistration ? '✓' : '✓ 但不會推送'); });
+const rec = (k) => (c) => c.rules.recording && (c.rules.recording[k] === null ? '沒有' : typeof c.rules.recording[k] === 'number' ? String(c.rules.recording[k]) : word(c.rules.recording[k]));
+const RULES = {
+  '重複送「配對完成」': (c) => c.rules['repeated pairing complete'] && `${word(c.rules['repeated pairing complete'].result)}，狀態 ${c.rules['repeated pairing complete'].state}`,
+  '沒在錄影時送停止': (c) => c.rules['stop while not recording'] && word(c.rules['stop while not recording'].result),
+  '錄影中再送開拍': (c) => c.rules['start again while recording'] && word(c.rules['start again while recording'].result),
+  '開拍後幾毫秒回報錄影（10）': rec('encodingOnMs'), '開拍後幾毫秒開始計秒（13）': rec('firstSecondMs'), '錄 5 秒收到幾次計秒': rec('durationPushes'),
+  '停止後幾毫秒回報結束（10）': rec('encodingOffMs'), '停止後幾毫秒計秒歸零（13）': rec('durationZeroMs'), '還在存檔時再送停止': rec('stopAgain'),
+  '重複停止後沒有又開始錄': (c) => ({ true: '✓', false: '✕ 又在錄' })[c.rules['still off after a repeated stop']],
+  '換模式時推送設定幾次': (c) => c.rules['settings pushed on a mode change']?.toString(),
+};
+table('共用規則', '規則', list.some((c) => Object.keys(c.rules).length) ? Object.keys(RULES).map((k) => [k]) : [], (c, k) => RULES[k](c));
 table('指令', '指令', union((c) => [...c.commands.keys()].filter((k) => !k.startsWith('preset 0x'))).map((k) => [k]), (c, k) => { const x = c.commands.get(k); return x && word(x.result) + effect(x); });
 table('模式', 'id', union((c) => [...c.commands.keys()].filter((k) => k.startsWith('preset 0x'))).map((k) => [k, k.slice(7)]), (c, k) => { const x = c.commands.get(k); return x && `${word(x.result)}${effect(x)}${x.offered ? '，相機有列出' : ''}`; });
 const modes = [['idle always', '待機，每次送配對完成'], ['idle once', '待機，只送一次'], ['idle never', '待機，不送'], ['rec always', '錄影中，每次送'], ['rec once', '錄影中，只送一次'], ['rec never', '錄影中，不送']];

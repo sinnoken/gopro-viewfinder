@@ -30,21 +30,22 @@ function fake(opt) {
       const c = this.uuid.slice(4, 8), id = m[0]; let r = [id, 0];
       if (c === '0072') {
         if (id === 0x3c) r = [id, 0, 4, 0, 0, 0, 57, ...text('HERO10 Black'), ...text('board'), ...text('H21.01.01.62.00'), ...text('C3461325601234'), ...text('SecretWifi'), ...text('d43260aabbcc')];
-        if (id === 1) { if (cam.preset === 2 && opt.odd) r = [id, 1]; else cam.encoding = m[2]; }
+        if (id === 1) { if (cam.preset === 2 && opt.odd) r = [id, 1]; else if (cam.encoding !== m[2]) { cam.encoding = m[2]; clearInterval(cam.timer); cam.seconds = 0; const tell = (...ids) => { const s = { 10: [cam.encoding], 13: [0, 0, 0, cam.seconds] }; const on = ids.filter((i) => cam.watch?.includes(i)); if (on.length && gatt.connected) this.svc.query.send([0x93, 0, ...on.flatMap((i) => [i, s[i].length, ...s[i]])]); }; setTimeout(() => tell(10, 13), 20); if (m[2]) cam.timer = setInterval(() => { cam.seconds += 1; tell(13); }, 1000); } }
         if (id === 0x17) cam.ap = m[2]; if (id === 0x16) cam.locate = m[2]; if (id === 0x18 && !cam.encoding) r = [id, 1];
         if (id === 0x40) { const p = m.slice(2).reduce((n, x) => n * 256 + x, 0); if (cam.encoding || p > 0x20002) r = [id, 1]; else cam.preset = p; }
         if (id === 5) { back.send(r); setTimeout(() => gatt.disconnect(), 30); return; }
       }
       if (c === '0076') {
         if (id === 0x13 || id === 0x53) { const s = st(); const ids = m.length > 1 ? m.slice(1) : Object.keys(s).map(Number); r = [id, 0, ...ids.flatMap((i) => (s[i] ? [i, s[i].length, ...s[i]] : [i, 0]))]; }
-        if (id === 0x12) r = [id, 0, 2, 1, 9]; if (id === 0x32) r = [id, 0, 2, 1, 9, 2, 1, 4];
+        if (id === 0x53) cam.watch = m.slice(1); if (id === 0x73) cam.watch = [];
+        if (id === 0x12 || id === 0x52) { const known = { 2: 1, 145: 7 }; const ids = m.length > 1 ? m.slice(1) : [2, 145]; r = [id, 0, ...ids.flatMap((i) => (known[i] === undefined ? [i, 0] : [i, 1, known[i]]))]; } if (id === 0x32) r = [id, 0, 2, 1, 9, 2, 1, 4];
         if (id === 0xf5) { const pre = (n, t) => { const x = [8, n, 16, 12, 24, t, 82, 4, ...new TextEncoder().encode('Mine')]; return [18, x.length, ...x]; }; const g = [8, 0xe8, 7, ...pre(0, 1), ...pre(1, 0)]; r = [0xf5, 0xf2, 10, g.length, ...g]; }
       }
       if (c === '0091') { r = [3, 0x81, 8, 1]; cam.pairingScreen = false; }
       back.send(r);
     }
   }
-  const service = (id, ids) => { const cs = {}; for (const i of ids) cs[u(i)] = new Char(i, cs); return { uuid: id, getCharacteristic: async (x) => cs[x], getCharacteristics: async () => Object.values(cs) }; };
+  const service = (id, ids) => { const cs = {}; for (const i of ids) cs[u(i)] = new Char(i, cs); Object.defineProperty(cs, 'query', { value: cs[u('0077')] }); return { uuid: id, getCharacteristic: async (x) => cs[x], getCharacteristics: async () => Object.values(cs) }; };
   const main = service('0000fea6-0000-1000-8000-00805f9b34fb', ['0072', '0073', '0074', '0075', '0076', '0077']); const manage = service(u('0090'), ['0091', '0092']);
   const device = new EventTarget(); device.name = 'GoPro 1234';
   const gatt = (device.gatt = { connected: false, async connect() { cam.connects += 1; if (opt.stubborn && !cam.pairingScreen) throw new DOMException('Connection attempt failed.', 'NetworkError'); gatt.connected = true; return gatt; }, disconnect() { if (gatt.connected) { gatt.connected = false; device.dispatchEvent(new Event('gattserverdisconnected')); } }, getPrimaryService: async (x) => (x === 0xfea6 ? main : manage) });
@@ -68,6 +69,10 @@ try {
   await a.press('control'); o = await a.out(); const got = (n) => o.commands.find((c) => c.name === n);
   assert.equal(got('hilight, not recording').result, 'error'); assert.equal(got('hilight, recording').result, 'ok'); assert.equal(got('preset 0xa0000').result, 'error'); assert.equal(got('preset 0x1').active, true); assert.equal(got('preset 0x1').offered, true); assert.ok(got('shutter on').effectMs !== null);
   let cam = await a.cam(); assert.equal(cam.encoding, 0, 'left recording'); assert.equal(cam.preset, 65536, 'preset not restored'); assert.equal(cam.ap, 0);
+  await a.press('rules'); o = await a.out(); const rec = o.rules.recording;
+  assert.equal(o.read.usedSettings[145].value, 7); assert.equal(o.read.usedSettings[118].value, null); assert.equal(o.rules['stop while not recording'].result, 'ok');
+  assert.ok(rec.encodingOnMs < 500 && rec.encodingOffMs < 500 && rec.firstSecondMs >= 900 && rec.durationPushes >= 5, JSON.stringify(rec)); assert.equal(o.rules['still off after a repeated stop'], true);
+  cam = await a.cam(); assert.equal(cam.encoding, 0); assert.equal(cam.preset, 65536);
   await a.page.fill('#rounds', '2'); await a.press('reconnect'); await a.page.check('#recording'); await a.press('reconnect'); o = await a.out(); assert.deepEqual(o.reconnect.map((r) => [r.recording, r.ok, r.stillRecording]), [[false, true, 0], [false, true, 0], [true, true, 1], [true, true, 1]]); assert.equal((await a.cam()).encoding, 0);
   await a.page.fill('#asleep', '1'); await a.page.evaluate(() => { document.getElementById('asleep').min = 0; }); await a.press('sleep'); o = await a.out(); assert.equal(o.sleep[0].wokeOk, true);
   const json = JSON.stringify(o); const hexOf = (s) => [...Buffer.from(s)].map((b) => b.toString(16).padStart(2, '0')).join(' ');

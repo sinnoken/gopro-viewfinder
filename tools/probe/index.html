@@ -30,12 +30,16 @@
   <small>會切換模式、開關 Wi‑Fi、鳴叫、錄一段約 4 秒的影片。結束後切回原本的模式和 Wi‑Fi 狀態。</small><br>
   <button id="control" disabled>開始測指令</button>
 </fieldset>
-<fieldset><legend>3. 斷線重連</legend>
+<fieldset><legend>3. 共用規則</legend>
+  <small>App 和網頁都依賴的行為：何時算開始和結束錄影、重複送停止會怎樣、換模式後快門和 ISO 會不會自己更新。會錄一段約 6 秒的影片。</small><br>
+  <button id="rules" disabled>開始測規則</button>
+</fieldset>
+<fieldset><legend>4. 斷線重連</legend>
   <label>次數 <input id="rounds" type="number" min="1" max="20" value="5"></label>
   <label><input id="recording" type="checkbox"> 在錄影中斷線（連不回來時，要自己按相機快門停止）</label>
   <button id="reconnect" disabled>開始測重連</button>
 </fieldset>
-<fieldset><legend>4. 休眠後喚醒</legend>
+<fieldset><legend>5. 休眠後喚醒</legend>
   <label>休眠幾秒後再連 <input id="asleep" type="number" min="5" max="600" value="120"></label>
   <small>這段時間請看相機有沒有自己醒來。</small><br><button id="sleep" disabled>開始測休眠</button>
 </fieldset>

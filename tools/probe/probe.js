@@ -18,6 +18,8 @@ const USED_STATUS = {
 };
 /** Preset ids the web remote offers. */
 const FIXED_PRESETS = [0, 1, 2, 3, 4, 5, 0x10000, 0x10001, 0x10002, 0x10003, 0x20000, 0x20001, 0x20002, 0x30000, 0x40000, 0x50000, 0xa0000, 0xa0001, 0xa0002];
+/** Settings both programs show: shutter, ISO, EV, lens, frame rate, resolution, white balance. Some are missing in GoPro's documentation. */
+const USED_SETTING = { 145: 'shutter', 102: 'ISO min', 13: 'ISO max', 118: 'EV', 121: 'lens', 229: 'digital lens', 3: 'FPS', 234: 'frame rate', 2: 'resolution', 115: 'white balance' };
 const PRIVATE_STATUS = new Set([29, 30, 122]); // Wi-Fi names and the camera's own name
 const RESULT = ['ok', 'error', 'invalid parameter'];
 
@@ -28,7 +30,7 @@ const be = (n, size) => Array.from({ length: size }, (_, i) => Math.floor(n / 25
 const uint = (bytes) => bytes.reduce((n, b) => n * 256 + b, 0);
 const now = () => Math.round(performance.now());
 
-const out = { tool: 1, startedAt: new Date().toISOString(), browser: navigator.userAgent, camera: null, gatt: [], read: {}, commands: [], presets: null, connects: [], reconnect: [], sleep: [], messages: [] };
+const out = { tool: 1, startedAt: new Date().toISOString(), browser: navigator.userAgent, camera: null, gatt: [], read: {}, commands: [], presets: null, rules: {}, connects: [], reconnect: [], sleep: [], messages: [] };
 let device = null;
 let link = null; // { server, write: {}, waiting, push }
 let pairedOnce = false;
@@ -238,7 +240,7 @@ function onDrop() { link?.waiting?.done(null); link = null; say('藍牙已斷線
 
 function refresh() {
   state(link ? `已連線：${out.camera?.modelName ?? ''} ${out.camera?.firmware ?? ''}` : '未連線');
-  for (const id of ['read', 'control', 'reconnect', 'sleep', 'drop']) $(id).disabled = !link || busy;
+  for (const id of ['read', 'control', 'rules', 'reconnect', 'sleep', 'drop']) $(id).disabled = !link || busy;
   $('connect').disabled = busy; $('save').disabled = !out.camera;
 }
 
@@ -260,6 +262,14 @@ async function read() {
     if (x.m?.[1] === 0) for (const v of tlv(x.m.slice(2))) (got[v.id] ??= []).push(uint(v.value));
     note(name, x, { values: got });
   }
+  x = await ask('query', [0x52, ...Object.keys(USED_SETTING).map(Number)]); note('register settings', x);
+  const told = new Map(x.m?.[1] === 0 ? [...tlv(x.m.slice(2))].map((v) => [v.id, v.value]) : []);
+  r.usedSettings = {};
+  for (const [id, name] of Object.entries(USED_SETTING)) {
+    const q = await ask('query', [0x12, Number(id)]); const v = q.m?.[1] === 0 ? [...tlv(q.m.slice(2))][0]?.value : null;
+    r.usedSettings[id] = { name, result: q.result, value: v?.length ? uint(v) : null, inRegistration: Boolean(told.get(Number(id))?.length) };
+  }
+  x = await ask('query', [0x72, ...Object.keys(USED_SETTING).map(Number)]); note('unregister settings', x);
   x = await ask('query', [0xf5, 0x72], { match: (m) => m[0] === 0xf5 && m[1] === 0xf2 });
   if (x.m) { x.result = 'ok'; out.presets = readPresets(x.m); }
   note('available presets', x, { count: out.presets?.reduce((n, g) => n + g.presets.length, 0) ?? 0 });
@@ -294,6 +304,47 @@ async function control() {
   if (before.values[97] !== undefined) await command(0x40, 4, ...be(before.values[97], 4));
   await until(8, 0);
   if (before.values[69] !== undefined) await command(0x17, 1, before.values[69]);
+}
+
+/** The rules that the app and the web remote both rely on, each as something measured. */
+async function rules() {
+  if ((await status(10)) !== 0) return say('相機正在錄影，先停止再測');
+  const r = out.rules; const note = (name, value) => { r[name] = value; say(`${name}: ${JSON.stringify(value)}`); };
+  const preset = await status(97);
+  const watch = [8, 10, 13];
+  const settings = Object.keys(USED_SETTING).map(Number);
+  await command(0x40, 4, ...be(0, 4)); await until(8, 0);
+  note('repeated pairing complete', { result: (await pairingComplete()).result, state: await status(19) });
+  note('stop while not recording', { result: (await command(1, 1, 0)).result });
+  await ask('query', [0x53, ...watch]); await ask('query', [0x52, ...settings]);
+
+  // Does a change of mode push the settings of the new mode, or must they be read again?
+  link.pushes.length = 0;
+  await command(0x40, 4, ...be(0x10000, 4)); await sleep(2500); await command(0x40, 4, ...be(0, 4)); await sleep(2500);
+  note('settings pushed on a mode change', link.pushes.filter((p) => p.channel === 'query' && p.m[0] === 0x92).length);
+
+  // A recording, seen through the pushes alone: when does it count as begun and as ended?
+  link.pushes.length = 0;
+  try {
+    const t0 = now(); const on = await command(1, 1, 1); await sleep(700);
+    note('start again while recording', { result: (await command(1, 1, 1)).result });
+    await sleep(4300);
+    const t1 = now(); const off = await command(1, 1, 0);
+    const again = await command(1, 1, 0); // while HERO10 is still saving
+    await until(10, 0, 15000); await sleep(1500);
+    const seen = link.pushes.filter((p) => p.channel === 'query' && p.m[0] === 0x93).flatMap((p) => [...tlv(p.m.slice(2))].map((v) => ({ t: p.t, id: v.id, v: uint(v.value) })));
+    const first = (id, value, from) => { const p = seen.find((x) => x.id === id && x.v === value && x.t >= from); return p ? p.t - from : null; };
+    note('recording', {
+      start: on.result, startReplyMs: on.ms, encodingOnMs: first(10, 1, t0), firstSecondMs: first(13, 1, t0),
+      durationPushes: seen.filter((x) => x.id === 13 && x.t < t1).length,
+      stop: off.result, stopReplyMs: off.ms, stopAgain: again.result, encodingOffMs: first(10, 0, t1), durationZeroMs: first(13, 0, t1), busyOffMs: first(8, 0, t1),
+    });
+    note('still off after a repeated stop', (await status(10)) === 0);
+  } finally {
+    if (link && (await status(10)) !== 0) await command(1, 1, 0);
+  }
+  await ask('query', [0x73, ...watch]); await ask('query', [0x72, ...settings]);
+  if (preset !== undefined) await command(0x40, 4, ...be(preset, 4));
 }
 
 // ---- 3. and 4. connection behaviour -------------------------------------------------
@@ -351,6 +402,7 @@ $('connect').onclick = () => run('連線', choose);
 $('drop').onclick = () => { device.gatt.disconnect(); };
 $('read').onclick = () => run('讀取', read);
 $('control').onclick = () => run('指令', control);
+$('rules').onclick = () => run('共用規則', rules);
 $('reconnect').onclick = () => run('重連', reconnect);
 $('sleep').onclick = () => run('休眠', sleepTest);
 $('save').onclick = save;

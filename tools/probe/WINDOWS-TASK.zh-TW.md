@@ -19,7 +19,7 @@ Hero 10 在 macOS 上斷線後連不回來：連線一建立就斷，系統錯�
 
 1. `node run.mjs --name 4582 --tests read,reconnect --rounds 5`
 2. 重連都成功，才做：`node run.mjs --name 4582 --tests reconnect-recording --rounds 3`
-3. `node run.mjs --name 4582 --tests control,sleep`
+3. `node run.mjs --name 4582 --tests control,rules,sleep`
 4. Hero 12 重複 1～3 當對照。
 5. `node compare.mjs results/*.json > protocol-matrix.md`
 
