@@ -249,7 +249,6 @@ public class GoProDevice {
     private boolean encoding = false;
     public boolean isHot = false;
     public boolean isCold = false;
-    private boolean freshPaired = false;
     public boolean firmwareChecked = false;
     public boolean providesAvailableOptions = true;
     private final Application _application;
@@ -527,6 +526,7 @@ public class GoProDevice {
             else {
                 // Characteristic notifications have been subscribed
                 if (descriptor.getCharacteristic() == commandRespCharacteristic) {
+                    sendBtPairComplete();
                     getHardwareInfo();
                     getUTCDateTime();
                 } else if (descriptor.getCharacteristic() == queryRespCharacteristic) {
@@ -855,10 +855,6 @@ public class GoProDevice {
             getMediaList_query = mediaList_query_v1;
             getThumbNail_query = thumbNail_query_v1;
             preset = new GoPreset(_context, -2);
-        }
-
-        if (modelID > UNK_MODEL && freshPaired) {
-            sendBtPairComplete();
         }
 
         // getSettingsJson(); // Comment line out -> Only used to get Settings-JSON from new Models
@@ -1443,9 +1439,13 @@ public class GoProDevice {
         }
     }
 
+    /**
+     * Ends the camera's pairing screen. Sent after every connection, as GoPro's own SDK does: a camera
+     * that isn't pairing answers "success" and nothing changes.
+     */
     private void sendBtPairComplete() {
         byte[] msg = {0x0f, 0x03, 0x01, 0x08, 0x00, 0x12, 0x09, 'G', 'o', 'E', 'a', 's', 'y', 'P', 'r', 'o'};
-        if (gattHelper == null || !gattHelper.writeCharacteristic(nwManCmdCharacteristic, msg, success -> freshPaired = success)) {
+        if (gattHelper == null || !gattHelper.writeCharacteristic(nwManCmdCharacteristic, msg, null)) {
             Log.e("sendBtPairComplete", "not sent");
         }
     }
@@ -1992,7 +1992,6 @@ public class GoProDevice {
                             int state = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR);
 
                             if (state == BluetoothDevice.BOND_BONDED) {
-                                freshPaired = true;
                                 btPaired = true;
                                 connectBt(null);
 
