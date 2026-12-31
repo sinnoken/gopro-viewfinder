@@ -340,6 +340,14 @@ async function rules() {
       stop: off.result, stopReplyMs: off.ms, stopAgain: again.result, encodingOffMs: first(10, 0, t1), durationZeroMs: first(13, 0, t1), busyOffMs: first(8, 0, t1),
     });
     note('still off after a repeated stop', (await status(10)) === 0);
+    // A stop that comes while the camera is still starting must win
+    const soon = {};
+    for (const gap of [200, 500, 900]) {
+      await command(1, 1, 1); await sleep(gap); const s = await command(1, 1, 0); await sleep(5000);
+      soon[gap] = { result: s.result, stopped: (await status(10)) === 0 };
+      if (!soon[gap].stopped) { await command(1, 1, 0); await until(10, 0, 15000); }
+    }
+    note('stop soon after start', soon);
   } finally {
     if (link && (await status(10)) !== 0) await command(1, 1, 0);
   }

@@ -39,6 +39,7 @@ const RULES = {
   '開拍後幾毫秒回報錄影（10）': rec('encodingOnMs'), '開拍後幾毫秒開始計秒（13）': rec('firstSecondMs'), '錄 5 秒收到幾次計秒': rec('durationPushes'),
   '停止後幾毫秒回報結束（10）': rec('encodingOffMs'), '停止後幾毫秒計秒歸零（13）': rec('durationZeroMs'), '還在存檔時再送停止': rec('stopAgain'),
   '重複停止後沒有又開始錄': (c) => ({ true: '✓', false: '✕ 又在錄' })[c.rules['still off after a repeated stop']],
+  ...Object.fromEntries([200, 500, 900].map((ms) => [`開拍後 ${ms} 毫秒就停`, (c) => { const s = c.rules['stop soon after start']?.[ms]; return s && (s.stopped ? '✓ 停下' : `✕ 還在錄（回覆：${word(s.result)}）`); }])),
   '換模式時推送設定幾次': (c) => c.rules['settings pushed on a mode change']?.toString(),
 };
 table('共用規則', '規則', list.some((c) => Object.keys(c.rules).length) ? Object.keys(RULES).map((k) => [k]) : [], (c, k) => RULES[k](c));

@@ -72,6 +72,7 @@ try {
   await a.press('rules'); o = await a.out(); const rec = o.rules.recording;
   assert.equal(o.read.usedSettings[145].value, 7); assert.equal(o.read.usedSettings[118].value, null); assert.equal(o.rules['stop while not recording'].result, 'ok');
   assert.ok(rec.encodingOnMs < 500 && rec.encodingOffMs < 500 && rec.firstSecondMs >= 900 && rec.durationPushes >= 5, JSON.stringify(rec)); assert.equal(o.rules['still off after a repeated stop'], true);
+  assert.ok([200, 500, 900].every((ms) => o.rules['stop soon after start'][ms].stopped));
   cam = await a.cam(); assert.equal(cam.encoding, 0); assert.equal(cam.preset, 65536);
   await a.page.fill('#rounds', '2'); await a.press('reconnect'); await a.page.check('#recording'); await a.press('reconnect'); o = await a.out(); assert.deepEqual(o.reconnect.map((r) => [r.recording, r.ok, r.stillRecording]), [[false, true, 0], [false, true, 0], [true, true, 1], [true, true, 1]]); assert.equal((await a.cam()).encoding, 0);
   await a.page.fill('#asleep', '1'); await a.page.evaluate(() => { document.getElementById('asleep').min = 0; }); await a.press('sleep'); o = await a.out(); assert.equal(o.sleep[0].wokeOk, true);
