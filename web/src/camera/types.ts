@@ -17,6 +17,8 @@ export interface CameraSnapshot {
   readonly phase: Phase;
   readonly model: HardwareInfo | null;
   readonly status: Readonly<StatusPatch>;
+  /** Setting id to option id: shutter, ISO and so on. Empty until the camera told them. */
+  readonly settings: ReadonlyMap<number, number>;
   /** The camera's last word. While it is not connected this is the state before the link dropped. */
   readonly recording: boolean;
   /** Not connected, and it was recording (or had just been told to) when last heard from. */

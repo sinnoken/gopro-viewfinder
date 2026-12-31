@@ -140,7 +140,7 @@ describe('commands', () => {
     ]);
     await vi.advanceTimersByTimeAsync(2_000);
     expect((await all).map((r) => r.outcome)).toEqual(['ok', 'ok', 'ok', 'ok']);
-    expect(sent(camera)).toEqual(['command:40 04 00 01 00 01', 'command:3e 02 03 ea', 'command:17 01 01', 'command:16 01 01']);
+    expect(sent(camera).filter((m) => m.startsWith('command:'))).toEqual(['command:40 04 00 01 00 01', 'command:3e 02 03 ea', 'command:17 01 01', 'command:16 01 01']);
     expect(session.snapshot.status).toMatchObject({ apOn: true, locating: true, presetId: 131073 });
   });
 });

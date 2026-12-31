@@ -27,8 +27,11 @@ export const CMD = {
 } as const;
 
 export const QUERY = {
+  GET_SETTING: 0x12,
   GET_STATUS: 0x13,
+  REGISTER_SETTING: 0x52,
   REGISTER_STATUS: 0x53,
+  SETTING_PUSH: 0x92,
   STATUS_PUSH: 0x93,
 } as const;
 
@@ -102,6 +105,9 @@ function query(id: number, statusIds: readonly number[]): Request {
 /** No ids means "all statuses". */
 export const getStatuses = (ids: readonly number[] = []): Request => query(QUERY.GET_STATUS, ids);
 export const registerStatuses = (ids: readonly number[] = []): Request => query(QUERY.REGISTER_STATUS, ids);
+
+export const getSettings = (ids: readonly number[]): Request => query(QUERY.GET_SETTING, ids);
+export const registerSettings = (ids: readonly number[]): Request => query(QUERY.REGISTER_SETTING, ids);
 
 function assertUint(value: number, max: number, what: string): void {
   if (!Number.isInteger(value) || value < 0 || value > max) {

@@ -2,6 +2,7 @@ import { ConnectLine } from '../ble/connect-line';
 import { OpCancelled, OpTimeout } from '../ble/op-queue';
 import type { DeviceHandle } from '../ble/transport';
 import * as cmd from '../protocol/commands';
+import { WATCHED_SETTINGS } from '../protocol/readout';
 import {
   decodeStatuses,
   parseHardwareInfo,
@@ -46,6 +47,8 @@ export const TIMING = {
   backgroundMs: 2_000,
   keepAliveEveryMs: 3_000,
   pollEveryMs: 2_000,
+  /** For a camera that doesn't push its settings. They are for reading, so nothing waits for them. */
+  settingsEveryMs: 10_000,
   /** Delay before automatic retry n (1-based). After the last one the camera is 'disconnected'. */
   backoffMs: [1_000, 2_000, 4_000, 8_000, 15_000, 30_000],
   /** Consecutive silent keep-alive periods after which the link is treated as dead. */
@@ -163,6 +166,8 @@ export class CameraSession {
   /** The running delivery of an owed stop, if any. */
   #delivery: { link: LinkExchange; era: number } | null = null;
   readonly #line: ConnectLine;
+  #settings: ReadonlyMap<number, number> = new Map();
+  #settingsTimer: ReturnType<typeof setInterval> | null = null;
   #connecting: Promise<void> | null = null;
   #connectAbort: AbortController | null = null;
   /** The running attempt. Once superseded it ends without a report or a retry of its own. */
@@ -187,6 +192,7 @@ export class CameraSession {
       phase: this.#phase,
       model: this.#model,
       status: { ...s },
+      settings: this.#settings,
       recording,
       mayStillRecord: away && (recording || this.#startUnconfirmed),
       stopPending: this.#stopWanted,
@@ -574,6 +580,10 @@ export class CameraSession {
         );
         link = new LinkExchange(opened, this.#now, {
           onStatus: (patch) => this.#applyStatuses(patch),
+          onSettings: (values) => {
+            this.#settings = new Map([...this.#settings, ...values]);
+            this.#emit();
+          },
           onProtocolError: (reason) => this.#hooks.onEvent({ type: 'protocol-error', reason }),
           onTimeout: () => this.#checkStuckWrite(),
         });
@@ -687,6 +697,22 @@ export class CameraSession {
       if (this.#registerUnanswered) this.#retryInBackground(TIMING.registerRetryMs, () => this.#registerAgain());
     }
     if (!this.#model) this.#retryInBackground(TIMING.hardwareInfoRetryMs, () => this.#learnModel());
+    void this.#watchSettings();
+  }
+
+  /** Ask for pushes of the settings shown on the card; read them now and then from a camera that refuses. */
+  async #watchSettings(): Promise<void> {
+    const link = this.#link;
+    const reply = await this.#link
+      ?.send(cmd.registerSettings(WATCHED_SETTINGS), { label: 'settings', priority: 'background', timeoutMs: TIMING.commandMs, dedupeKey: 'settings' })
+      .catch(() => null);
+    if (this.#link !== link || this.#phase !== 'ready' || reply?.status === RESULT_OK) return;
+    this.#readSettings();
+    this.#settingsTimer = setInterval(() => this.#readSettings(), TIMING.settingsEveryMs);
+  }
+
+  #readSettings(): void {
+    void this.#link?.send(cmd.getSettings(WATCHED_SETTINGS), { label: 'settings', priority: 'background', timeoutMs: TIMING.commandMs, dedupeKey: 'settings' }).catch(() => {});
   }
 
   #keepAliveExempt(): boolean {
@@ -884,6 +910,8 @@ export class CameraSession {
     this.#epoch += 1;
     if (this.#keepAliveTimer !== null) clearInterval(this.#keepAliveTimer);
     if (this.#pollTimer !== null) clearInterval(this.#pollTimer);
+    if (this.#settingsTimer !== null) clearInterval(this.#settingsTimer);
+    this.#settingsTimer = null;
     for (const timer of this.#backgroundTimers) clearTimeout(timer);
     this.#backgroundTimers.clear();
     if (this.#startCheckTimer !== null) clearTimeout(this.#startCheckTimer);
@@ -937,6 +965,8 @@ export class CameraSession {
       this.#recordingSince = this.#now() - (next.videoDurationS ?? 0) * 1000;
     }
     this.#emit();
+    // Another mode has settings of its own, and they need not be pushed for the change of mode itself
+    if (before.presetId !== undefined && next.presetId !== before.presetId && this.#phase === 'ready') this.#readSettings();
   }
 }
 

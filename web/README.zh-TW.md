@@ -4,6 +4,8 @@
 
 用瀏覽器的藍牙（Web Bluetooth）同時遙控多台 GoPro 相機的單頁網頁工具：開拍、停止、標記、切換模式、開關 Wi-Fi、休眠、鳴叫尋機，並顯示每台相機的電量、剩餘空間、錄影時間與過熱／低溫警告。
 
+也顯示快門、ISO、EV、視角、FPS、解析度與白平衡，順序和 App 相同。
+
 只做控制。沒有預覽畫面、直播、檔案下載，也沒有後端伺服器。不會讀取相機的 Wi-Fi 密碼。
 
 > **尚未在實機上測試。** 所有自動化測試都跑在專案內建的模擬相機上，見文末「沒有在實機上測試的部分」。第一次帶去現場前，請先用自己的相機完整試過一輪。
@@ -16,6 +18,8 @@
 - 支援 Web Bluetooth 的瀏覽器：Android、Windows、macOS、ChromeOS、Linux 上的 Chrome 或 Edge
 - iPhone、iPad 的 Safari 與 Chrome，以及所有平台的 Firefox 都**不支援**；程式會顯示說明與替代方案
 - 必須以 HTTPS 或 `localhost` 開啟（瀏覽器的規定）
+
+**已知限制（macOS）：** Hero 10、13 斷線後，Mac 常要等相機叫出配對畫面才連得回去；Android 不受影響。這是 macOS 與相機的相容問題（官方 gopro/OpenGoPro 的 #597、#656），這裡不處理。
 
 ## 執行
 

@@ -2,7 +2,7 @@ import { OpCancelled, OpQueue, OpTimeout, type OpOptions } from '../ble/op-queue
 import type { CameraLink } from '../ble/transport';
 import * as cmd from '../protocol/commands';
 import { fragment, Reassembler } from '../protocol/framing';
-import { decodeStatuses, parseResponse, parseTlv, RESULT_OK, type Response, type StatusPatch } from '../protocol/responses';
+import { decodeStatuses, parseResponse, parseTlv, readUint, RESULT_OK, type Response, type StatusPatch } from '../protocol/responses';
 import type { Channel } from '../protocol/uuids';
 
 export interface SendOptions extends OpOptions {
@@ -14,6 +14,8 @@ export interface SendOptions extends OpOptions {
 
 export interface ExchangeHooks {
   onStatus(patch: StatusPatch): void;
+  /** Setting id to option id, for the settings that the message holds. */
+  onSettings(values: Map<number, number>): void;
   onProtocolError(reason: string): void;
   /** An operation timed out: a good moment to look at `writingSince`. */
   onTimeout(): void;
@@ -125,6 +127,14 @@ export class LinkExchange {
     if (channel === 'query' && response.status === RESULT_OK && isStatusMessage(response.id)) {
       this.#hooks.onStatus(decodeStatuses(parseTlv(response.body)));
     }
+    if (channel === 'query' && response.status === RESULT_OK && isSettingMessage(response.id)) {
+      const values = new Map<number, number>();
+      for (const [id, raw] of parseTlv(response.body)) {
+        const option = readUint(raw);
+        if (option !== null) values.set(id, option);
+      }
+      this.#hooks.onSettings(values);
+    }
     if (isShutter(channel, response.id)) this.#shutterUnanswered = Math.max(0, this.#shutterUnanswered - 1);
     const key = `${channel}:${response.id}`;
     const answer = this.#waiters.get(key);
@@ -166,4 +176,8 @@ function isShutter(channel: Channel, id: number): boolean {
 
 function isStatusMessage(id: number): boolean {
   return id === cmd.QUERY.GET_STATUS || id === cmd.QUERY.REGISTER_STATUS || id === cmd.QUERY.STATUS_PUSH;
+}
+
+function isSettingMessage(id: number): boolean {
+  return id === cmd.QUERY.GET_SETTING || id === cmd.QUERY.REGISTER_SETTING || id === cmd.QUERY.SETTING_PUSH;
 }

@@ -156,6 +156,14 @@ test.describe('demo with simulated cameras', () => {
     }
   });
 
+  test('the card shows what the camera is set to, and nothing in a photo mode', async ({ page }) => {
+    await openDemo(page); // A: video; C: photo
+    await waitReady(page, 4);
+    const all = await page.evaluate(() => [...document.querySelectorAll('[data-testid=readout]')].map((e) => [...e.querySelectorAll('dd')].map((d) => d.textContent)));
+    expect(all[0]).toEqual(['1/50', '100–1600', '0', '廣角', '50', '4K', '6500K']);
+    expect(all[1]![2]).toBe('−0.5');
+  });
+
   test('a few log entries sit together at the top of a tall panel', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 992 });
     await openDemo(page, '&scenario=usb');

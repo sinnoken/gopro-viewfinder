@@ -37,6 +37,9 @@ export interface MockCameraConfig {
   silentOn?: number[];
   batteryPercent?: number;
   charging?: boolean;
+  /** Setting id to option id. */
+  settings?: Readonly<Record<number, number>>;
+  refusesSettings?: boolean;
   /** Runs on USB alone. `undefined`: this model does not report it. */
   noBattery?: boolean | undefined;
   hot?: boolean;
@@ -144,6 +147,8 @@ export class MockCamera implements DeviceHandle {
       batteryPercent: config.batteryPercent ?? 80,
       charging: config.charging ?? false,
       noBattery: config.noBattery,
+      settings: config.settings ?? {},
+      refusesSettings: config.refusesSettings ?? false,
       hot: config.hot ?? false,
       cold: config.cold ?? false,
       remainingKb: config.remainingKb ?? 60_000_000,
@@ -381,6 +386,10 @@ export class MockCamera implements DeviceHandle {
 
     if (channel === 'query') {
       const ids = payload.slice(1);
+      if (id === QUERY.GET_SETTING || id === QUERY.REGISTER_SETTING) {
+        if (this.config.refusesSettings || (id === QUERY.REGISTER_SETTING && this.config.noPush)) return reply(2);
+        return reply(0, ids.flatMap((s) => (this.config.settings[s] === undefined ? [s, 0] : [s, 1, this.config.settings[s]!])));
+      }
       const wanted = ids.length ? ids : [...WATCHED_STATUSES];
       if (this.config.rejectsPresets && wanted.includes(STATUS.ACTIVE_PRESET)) return reply(2);
       if (id === QUERY.GET_STATUS) return reply(0, this.#tlv(wanted));

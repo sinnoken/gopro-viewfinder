@@ -4,6 +4,7 @@
   import { formatClock, formatStorage, splitMinutes, UNKNOWN } from '../../lib/format';
   import { NICKNAME_MAX } from '../../lib/storage';
   import { findPreset } from '../../protocol/presets';
+  import { READOUT, readout } from '../../protocol/readout';
   import type { App } from '../app.svelte';
   import { t } from '../i18n.svelte';
   import Icon from './Icon.svelte';
@@ -34,6 +35,10 @@
     if (known) return t(`preset.${known.key}`);
     return status.presetId === undefined ? null : t('cam.presetUnknown', { id: status.presetId });
   });
+
+  /** Photo and timelapse modes have settings of their own, which these are not. */
+  const videoMode = $derived(![1, 2].includes((status.presetId ?? 0) >>> 16));
+  const values = $derived(readout(videoMode ? snap.settings : new Map(), (w) => t(`option.${w}`)));
 
   const elapsed = $derived(
     snap.recording
@@ -155,6 +160,13 @@
 
     <span class={['chev', { open }]} aria-hidden="true"><Icon name="chevron" size={18} /></span>
   </button>
+
+  <!-- Every value has its place, also when the camera doesn't tell it, so the eye finds it without looking. -->
+  <dl class="readout" data-testid="readout">
+    {#each READOUT as key (key)}
+      <div><dt>{t(`readout.${key}`)}</dt><dd>{values[key] ?? UNKNOWN}</dd></div>
+    {/each}
+  </dl>
 
   <!-- Live regions stay in the page: one that appears together with its text may not be read out. -->
   <p class="visually-hidden" role="status">{announced}</p>
@@ -467,6 +479,48 @@
       width: auto;
       height: auto;
       clip-path: none;
+    }
+  }
+
+  .readout {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: var(--s-1) 0;
+    margin: 0;
+    padding: 0 var(--s-2) var(--s-2);
+    text-align: center;
+  }
+  .readout div {
+    grid-column: span 3;
+    min-width: 0;
+  }
+  .readout div:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+  .readout dt {
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    color: var(--ink-2);
+  }
+  .readout dd {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .off .readout dd {
+    color: var(--ink-2);
+    font-weight: 400;
+  }
+  @container (min-width: 34rem) {
+    .readout {
+      grid-template-columns: repeat(7, 1fr);
+    }
+    .readout div:nth-child(n) {
+      grid-column: auto;
     }
   }
 
