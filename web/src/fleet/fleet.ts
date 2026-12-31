@@ -310,6 +310,7 @@ export class Fleet {
       case 'retry-gave-way':
         return this.#write('error', 'log.retryGaveWay', {}, member);
       case 'connect-failed':
+        if (event.known) return this.#write('warn', 'log.connectAgain', {}, member, event.message);
         return this.#write('error', 'log.connectFailed', { help: `help.${event.reason}` satisfies Key }, member, event.message);
       case 'model-known':
         return this.#write('info', 'log.modelKnown', { model: event.model }, member);

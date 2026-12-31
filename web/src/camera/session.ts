@@ -643,7 +643,7 @@ export class CameraSession {
       this.#teardownLink();
       this.#lastError = during;
       this.#lastFailure = { reason: classify(error), detail: describe(error) };
-      this.#hooks.onEvent({ type: 'connect-failed', reason: this.#lastFailure.reason, message: this.#lastFailure.detail });
+      this.#hooks.onEvent({ type: 'connect-failed', reason: this.#lastFailure.reason, message: this.#lastFailure.detail, known: this.#model !== null });
       this.#silentAttempts = !reached && this.#lastFailure.reason === 'timeout' ? this.#silentAttempts + 1 : 0;
       this.#scheduleRetry();
     }

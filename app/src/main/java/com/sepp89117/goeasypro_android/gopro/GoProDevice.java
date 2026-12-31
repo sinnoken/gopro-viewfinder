@@ -747,8 +747,11 @@ public class GoProDevice {
                 }*/
                 break;
             case 242: // Handle case 0xF2 (Synchronously via initial response to RequestGetPresetStatus)
+                handlePresetList(byteArray);
+                break;
             case 243: // Handle case 0xF3 (Asynchronously when Preset change if registered in RequestGetPresetStatus)
-                handlePresetStatusNotification(byteArray);
+                // Measured on HERO9, 10 and 12: it has the ids of all presets, but not what most of them are. Ask for that.
+                requestGetPresetStatus();
                 break;
             case 244: // Handle case 0xF4 (Request get live stream status response)
             case 245: // Handle case 0xF5 (Async live stream status)
@@ -959,42 +962,20 @@ public class GoProDevice {
         }
     }
 
-    private void handlePresetStatusNotification(byte[] byteArray) {
+    private void handlePresetList(byte[] byteArray) {
         ArrayList<GoProtoPreset> newGoProtoPresets = new ArrayList<>();
         try {
-            PresetStatus.NotifyPresetStatus notifyPresetStatus = PresetStatus.NotifyPresetStatus.parseFrom(byteArray);
-            List<PresetStatus.PresetGroup> presetGroupArrayList = notifyPresetStatus.getPresetGroupArrayList();
-            PresetStatus.PresetGroup notGroupedPresetGroup = PresetStatus.PresetGroup.parseFrom(byteArray);
-
-            for (PresetStatus.PresetGroup presetGroup : presetGroupArrayList) {
-                List<PresetStatus.Preset> presetList = presetGroup.getPresetArrayList();
-                for (PresetStatus.Preset preset : presetList) {
+            for (PresetStatus.PresetGroup presetGroup : PresetStatus.NotifyPresetStatus.parseFrom(byteArray).getPresetGroupArrayList()) {
+                for (PresetStatus.Preset preset : presetGroup.getPresetArrayList()) {
                     GoProtoPreset goProtoPreset = new GoProtoPreset(_context, preset, _application);
                     if (goProtoPreset.isValid()) newGoProtoPresets.add(goProtoPreset);
                 }
-            }
-
-            List<PresetStatus.Preset> notGroupedPresets = notGroupedPresetGroup.getPresetArrayList();
-            for (PresetStatus.Preset notGroupedPreset : notGroupedPresets) {
-                GoProtoPreset goProtoPreset = new GoProtoPreset(_context, notGroupedPreset, _application);
-                if (goProtoPreset.isValid()) newGoProtoPresets.add(goProtoPreset);
             }
         } catch (InvalidProtocolBufferException e) {
             e.printStackTrace();
         }
         if (!newGoProtoPresets.isEmpty()) {
-            if (goProtoPresets.isEmpty()) {
-                goProtoPresets = newGoProtoPresets;
-            } else {
-                // replace by id
-                for (GoProtoPreset newPreset : newGoProtoPresets) {
-                    for (GoProtoPreset oldPreset : goProtoPresets) {
-                        if (newPreset.getId() == oldPreset.getId()) {
-                            oldPreset.setSettingsFromNewPreset(newPreset);
-                        }
-                    }
-                }
-            }
+            goProtoPresets = newGoProtoPresets;
             // The current preset is usually reported before this list
             selectProtoPreset(preset.getId());
         }

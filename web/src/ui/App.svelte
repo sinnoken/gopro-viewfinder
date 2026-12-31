@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Action } from '../camera/types';
   import type { CameraEntry } from '../fleet/fleet';
-  import { App } from './app.svelte';
+  import { App } from './app-state.svelte';
   import Blocked from './components/Blocked.svelte';
   import CameraStrip from './components/CameraStrip.svelte';
   import Deck from './components/Deck.svelte';

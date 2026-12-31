@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { GroupResult } from '../../fleet/fleet';
   import { actionKey } from '../../fleet/fleet';
-  import type { App } from '../app.svelte';
+  import type { App } from '../app-state.svelte';
   import type { Key } from '../dict';
   import { t } from '../i18n.svelte';
   import Icon from './Icon.svelte';

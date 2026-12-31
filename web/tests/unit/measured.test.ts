@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TIMING } from '../../src/camera/session';
 import type { CommandResult } from '../../src/camera/types';
-import { ready, sent } from './helpers';
+import { ready, rig, sent } from './helpers';
 
 /** What was measured on HERO9, 10 and 12 (tools/probe) and is not in the documentation. */
 beforeEach(() => void vi.useFakeTimers());
@@ -79,5 +79,21 @@ describe('a photo', () => {
     await settled(session.run({ kind: 'shutter', on: true }), TIMING.photoStartMs + 1_000);
     expect(events.some((e) => e.type === 'photo')).toBe(false);
     expect(session.snapshot.recording).toBe(true);
+  });
+});
+
+describe('connecting again', () => {
+  it('says whether the camera was connected before: then pairing is not the problem', async () => {
+    const { session, camera, events } = await ready();
+    camera.config.connectFailures = 1;
+    camera.dropLink();
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(events.filter((e) => e.type === 'connect-failed')).toMatchObject([{ known: true }]);
+    expect(session.snapshot.phase).toBe('ready');
+
+    const first = rig({ connectFailures: 1 });
+    void first.session.start();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(first.events).toContainEqual(expect.objectContaining({ type: 'connect-failed', known: false }));
   });
 });

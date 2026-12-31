@@ -105,7 +105,8 @@ export type SessionEvent =
   | { type: 'retry-exhausted' }
   /** Given up early, so that the attempts don't get in the way of cameras that are connected. */
   | { type: 'retry-gave-way' }
-  | { type: 'connect-failed'; reason: FailureReason; message: string }
+  /** `known`: it was connected before, so pairing is fine and the next attempt will do. */
+  | { type: 'connect-failed'; reason: FailureReason; message: string; known: boolean }
   | { type: 'model-known'; model: string }
   | { type: 'preset-status-unsupported' }
   | { type: 'push-unavailable' }

@@ -81,14 +81,19 @@ test.describe('demo with simulated cameras', () => {
     await expect(strip(page, 'D')).toHaveAttribute('data-phase', 'reconnecting');
     await expect(strip(page, 'D')).toContainText(/已斷線，(\d+ 秒後重試|重新連線中)（第 \d+ 次）/);
     await expect(strip(page, 'D').getByRole('button', { name: '立即重試' })).toBeVisible();
-    // Plain guidance for the operator; the raw browser error is secondary detail in the log.
-    await expect(strip(page, 'D').getByTestId('help')).toContainText('請確認相機已開機並靠近一點', { timeout: 8_000 });
-    await expect(strip(page, 'D').getByTestId('help')).not.toContainText('NetworkError');
+    // It was connected before: no advice about pairing while it is still being tried.
+    await expect(strip(page, 'D')).toContainText('第 2 次', { timeout: 8_000 });
+    await expect(strip(page, 'D').getByTestId('help')).toHaveCount(0);
     await expect(page.getByTestId('fleet-count')).toHaveText('3/4 台已連線');
 
     await page.getByTestId('record-all').click();
     await expect(result(page)).toContainText('3/4', { timeout: 8_000 });
     await expect(result(page)).toContainText('GoPro 0942 未連線');
+
+    // Then plain guidance; the raw browser error is secondary detail in the log.
+    await strip(page, 'D').getByRole('button', { name: '停止連線' }).click();
+    await expect(strip(page, 'D').getByTestId('help')).toContainText('請確認相機已開機並靠近一點');
+    await expect(strip(page, 'D').getByTestId('help')).not.toContainText('NetworkError');
 
     await page.getByTestId('demo-dropout').click(); // restore signal; this also retries now
     await expect(strip(page, 'D')).toHaveAttribute('data-phase', 'ready', { timeout: 10_000 });
@@ -509,7 +514,7 @@ test.describe('Web Bluetooth transport against a fake browser API (not a camera)
     });
     // Let the first three automatic retries fail (after 1, 2 and 4 s); the fourth is 8 s away.
     await expect(strip(page, 'A')).toContainText('第 4 次', { timeout: 12_000 });
-    await expect(strip(page, 'A').getByTestId('help')).toContainText('忘記');
+    await expect(strip(page, 'A').getByTestId('help')).toHaveCount(0); // it was connected before, so its pairing is fine
     await page.evaluate(() => {
       (window as unknown as { __fakeBleBlock: (v: boolean) => void }).__fakeBleBlock(false);
       document.dispatchEvent(new Event('visibilitychange'));

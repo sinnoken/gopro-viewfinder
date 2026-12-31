@@ -202,6 +202,7 @@ const zh = {
   'log.retryExhausted': '自動重試已達上限，請手動重試',
   'log.retryGaveWay': '一直連不上，已停止自動重試，免得影響其他相機。請手動重試',
   'log.connectFailed': '連線失敗。{help}',
+  'log.connectAgain': '這次沒連上',
   'log.modelKnown': '已取得機型（{model}）',
 
   'help.network': '請確認相機已開機並靠近一點。仍連不上時，在相機叫出配對畫面（偏好設定 → 無線連線 → 連接裝置）再重試；還是不行，才到系統的藍牙設定「忘記」它並重新配對。',
@@ -471,6 +472,7 @@ const en: Record<Key, string> = {
   'log.retryExhausted': 'Automatic retries used up; retry manually',
   'log.retryGaveWay': 'Cannot be reached; automatic retries stopped to spare the other cameras. Retry manually',
   'log.connectFailed': 'Connection failed. {help}',
+  'log.connectAgain': 'Not connected this time',
   'log.modelKnown': 'Model identified ({model})',
 
   'help.network': 'Check the camera is on and move closer. If it still fails, open the pairing screen on the camera (Preferences → Wireless Connections → Connect Device) and retry; only then forget it in the system Bluetooth settings and pair again.',

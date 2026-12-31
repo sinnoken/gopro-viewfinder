@@ -7,7 +7,7 @@
   import { presetName } from '../../protocol/presets';
   import type { Key } from '../dict';
   import { READOUT, readout } from '../../protocol/readout';
-  import type { App } from '../app.svelte';
+  import type { App } from '../app-state.svelte';
   import { t } from '../i18n.svelte';
   import Icon from './Icon.svelte';
 
@@ -195,7 +195,8 @@
           {/if}
         </div>
       {/if}
-      {#if snap.lastFailure && snap.phase !== 'sleeping'}
+      <!-- Pairing again would harm a camera that only needs another attempt: advice for one that was connected before waits until the attempts are used up. -->
+      {#if snap.lastFailure && (snap.phase === 'disconnected' || (snap.phase !== 'sleeping' && !snap.model))}
         <p class="help" data-testid="help">{t(`help.${snap.lastFailure.reason}`)}</p>
       {/if}
     </div>

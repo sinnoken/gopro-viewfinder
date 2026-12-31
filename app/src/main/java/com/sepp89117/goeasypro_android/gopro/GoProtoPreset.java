@@ -16,7 +16,7 @@ public class GoProtoPreset {
     private final PresetStatus.EnumFlatMode _mode;
     private final boolean _user_defined;
     private final boolean _is_modified;
-    private ArrayList<GoSetting> _setting_array;
+    private final ArrayList<GoSetting> _setting_array;
     private final boolean _isValid;
 
     private final String _preset_title;
@@ -80,10 +80,6 @@ public class GoProtoPreset {
 
     public ArrayList<GoSetting> getSettingArray() {
         return _setting_array;
-    }
-
-    public void setSettingsFromNewPreset(GoProtoPreset newPreset) {
-        this._setting_array = newPreset.getSettingArray();
     }
 
     public String getSettingsString() {
