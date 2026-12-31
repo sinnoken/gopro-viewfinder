@@ -160,6 +160,7 @@ export class App {
   }
 
   retry = (id: string): void => void this.#fleet.retry(id);
+  readPresets = (): void => this.#fleet.readPresets();
   stopRetrying = (id: string): void => this.#fleet.stopRetrying(id);
   cancelStop = (id: string): void => this.#fleet.cancelStop(id);
   remove = (id: string): void => this.#fleet.remove(id);

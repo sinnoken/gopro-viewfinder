@@ -374,11 +374,11 @@ public class GoProDevice {
                     setDisconnected();
                     com.sepp89117.goeasypro_android.NotificationHelper.refreshConnectedNotification(_application);
                 }
-            } else if (status == 19 /* Unknown Disconnect Error */) {
+            } else if (status == 19 /* ended by the camera */) {
                 // Per-camera disconnected notification.
                 String name = (displayName != null && !displayName.isEmpty()) ? displayName : btDeviceName;
                 String mac = (btMacAddress != null && !btMacAddress.isEmpty()) ? btMacAddress : bluetoothDevice.getAddress();
-                com.sepp89117.goeasypro_android.NotificationHelper.showDisconnectedNotification(_application, name == null ? _application.getString(R.string.str_camera_generic) : name, mac);
+                if (!expectedDisconnect) com.sepp89117.goeasypro_android.NotificationHelper.showDisconnectedNotification(_application, name == null ? _application.getString(R.string.str_camera_generic) : name, mac);
 
                 setDisconnected();
                 com.sepp89117.goeasypro_android.NotificationHelper.refreshConnectedNotification(_application);
@@ -781,6 +781,7 @@ public class GoProDevice {
                 errorString = "Unknown error";
         }
         Log.e("GoProDevice", btDeviceName + " responds with error code " + error + " (" + errorString + ") to command id " + commandId);
+        if (commandId == 5 /* sleep */) expectedDisconnect = shouldNotBeReconnected = false;
         // A stop is refused by a camera that isn't recording: only a start that was refused is news.
         if (commandId == 1 && lastShutterOn) showToast(String.format(res.getString(R.string.str_start_refused), displayName), Toast.LENGTH_LONG);
     }
@@ -853,6 +854,9 @@ public class GoProDevice {
         ByteBuffer byteBuffer;
 
         switch (commandId) {
+            case 5: // going to sleep
+                disconnectGoProDeviceByUser();
+                return;
             case 13:
                 // DateTime successfully set
                 showToast(_context.getResources().getString(R.string.str_set_dt_success), Toast.LENGTH_SHORT);
@@ -1494,8 +1498,10 @@ public class GoProDevice {
         byte[] msg = {0x01, 0x05};
         if (gattHelper == null || !gattHelper.writeCharacteristic(commandCharacteristic, msg, success -> {
             if (success) {
+                // The camera answers, and then drops the link by itself within a second
                 connectBtCallback = null;
-                disconnectGoProDeviceByUser();
+                expectedDisconnect = true;
+                shouldNotBeReconnected = true;
             }
         })) {
             Log.e("sleep", "not sent");

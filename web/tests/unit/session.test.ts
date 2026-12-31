@@ -14,7 +14,7 @@ describe('initialisation', () => {
     expect(s.phase).toBe('ready');
     expect(s.model).toMatchObject({ modelId: 62, modelName: 'HERO12 Black' });
     expect(s.status).toMatchObject({ batteryPercent: 86, presetId: 2, encoding: false, charging: false });
-    expect(sent(camera).slice(0, 3)).toEqual(['management:03 01 08 00 12 08 4d 75 6c 74 69 63 61 6d', 'command:3c', 'query:53 01 02 06 08 0a 0d 23 2d 36 45 46 55 61']);
+    expect(sent(camera).slice(0, 3)).toEqual(['management:03 01 08 00 12 08 4d 75 6c 74 69 63 61 6d', 'command:3c', 'query:53 01 02 06 08 0a 0d 23 2d 36 45 46 55 59 61']);
     expect(events).toContainEqual({ type: 'connected', model: 'HERO12 Black' });
   });
 

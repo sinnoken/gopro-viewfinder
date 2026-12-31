@@ -7,6 +7,7 @@
 
 /** ErrorCode in the official SDK: 0 success, 1 error, 2 invalid parameter. */
 export const RESULT_OK = 0;
+export const RESULT_INVALID = 2;
 
 export interface Response {
   readonly id: number;
@@ -32,6 +33,7 @@ export const STATUS = {
   AP_MODE: 69,
   BATTERY_PERCENT: 70,
   COLD: 85,
+  MODE: 89,
   ACTIVE_PRESET: 97,
 } as const;
 
@@ -52,6 +54,7 @@ export const WATCHED_STATUSES: readonly number[] = [
   STATUS.AP_MODE,
   STATUS.BATTERY_PERCENT,
   STATUS.COLD,
+  STATUS.MODE,
   STATUS.ACTIVE_PRESET,
 ];
 
@@ -96,6 +99,8 @@ export interface StatusPatch {
   remainingKb?: number;
   apOn?: boolean;
   locating?: boolean;
+  /** What the preset does (EnumFlatMode in the official SDK). The preset's id doesn't tell: 0x20002 takes photos on a HERO9, a video on a HERO10. */
+  mode?: number;
   presetId?: number;
 }
 
@@ -126,6 +131,7 @@ export function decodeStatuses(tlv: Map<number, Uint8Array>): StatusPatch {
   if ((v = num(STATUS.SD_REMAINING_KB)) !== null) patch.remainingKb = v;
   if ((b = bool(STATUS.AP_MODE)) !== null) patch.apOn = b;
   if ((b = bool(STATUS.LOCATE)) !== null) patch.locating = b;
+  if ((v = num(STATUS.MODE)) !== null) patch.mode = v;
   if ((v = num(STATUS.ACTIVE_PRESET)) !== null) patch.presetId = v;
   return patch;
 }

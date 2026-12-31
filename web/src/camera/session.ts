@@ -2,12 +2,14 @@ import { ConnectLine } from '../ble/connect-line';
 import { OpCancelled, OpTimeout } from '../ble/op-queue';
 import type { DeviceHandle } from '../ble/transport';
 import * as cmd from '../protocol/commands';
-import { NEW_RECORDING_MS, recordingIsNewer } from './rules';
+import { isRecording, NEW_RECORDING_MS, recordingIsNewer, takesSinglePhotos } from './rules';
+import { parsePresets, type OfferedPreset } from '../protocol/presets';
 import { WATCHED_SETTINGS } from '../protocol/readout';
 import {
   decodeStatuses,
   parseHardwareInfo,
   parseTlv,
+  RESULT_INVALID,
   RESULT_OK,
   STATUS,
   WATCHED_STATUSES,
@@ -77,6 +79,13 @@ export const TIMING = {
   startSettleMs: 2_000,
   /** Pause before a stop is repeated to a camera that may still be starting. */
   startingStopRetryMs: 700,
+  /** The camera reports a photo about 3.3 s after the command; its own self-timer may add 10 s. */
+  photoStartMs: 15_000,
+  /** Checks whether a mode was taken, and the pause between them. A HERO9 accepts modes that it doesn't have. */
+  presetChecks: 6,
+  presetCheckEveryMs: 300,
+  /** Checks after a refused stop: a HERO10 refuses one while it is still saving, which took it 1.6 s. */
+  refusedStopChecks: 8,
   /** Waits between further hardware-info attempts when the first one got no usable answer. */
   hardwareInfoRetryMs: [2_000, 5_000, 10_000],
   /** Waits between further tries to register for status pushes when the camera did not answer. */
@@ -89,6 +98,9 @@ export const TIMING = {
  * model gets keep-alives: a camera that falls asleep is worse than a wasted write.
  */
 const KEEP_ALIVE_MIN_MODEL = 50;
+
+/** For a camera that knows no presets. */
+const WITHOUT_PRESET = WATCHED_STATUSES.filter((id) => id !== STATUS.ACTIVE_PRESET && id !== STATUS.MODE);
 
 export interface SessionHooks {
   /** Shared by all cameras of the page. */
@@ -165,6 +177,9 @@ export class CameraSession {
   /** The running delivery of an owed stop, if any. */
   #delivery: { link: LinkExchange; era: number } | null = null;
   readonly #line: ConnectLine;
+  #presets: readonly OfferedPreset[] | null = null;
+  /** A photo was asked for: runs until the camera is seen taking it, and is 'taking' from then to the end. */
+  #photo: ReturnType<typeof setTimeout> | 'taking' | null = null;
   #settings: ReadonlyMap<number, number> = new Map();
   #settingsTimer: ReturnType<typeof setInterval> | null = null;
   #connecting: Promise<void> | null = null;
@@ -196,6 +211,7 @@ export class CameraSession {
       mayStillRecord: away && (recording || this.#startUnconfirmed),
       stopPending: this.#stopWanted,
       stoppable: reachable || (away && this.#mayBeRecording()),
+      presets: this.#presets,
       recordingSince: recording ? this.#recordingSince : null,
       presetStatusSupported: this.#presetStatusSupported,
       retryAttempt: this.#retryAttempt,
@@ -293,6 +309,7 @@ export class CameraSession {
     if (this.#phase !== 'ready' || !this.#link) return done('offline');
 
     const start = action.kind === 'shutter';
+    const presetBefore = this.#status.presetId;
     let sleepWritten = false;
     let earlierStart = false;
     try {
@@ -319,6 +336,8 @@ export class CameraSession {
         return done('failed', response.status);
       }
       if (action.kind === 'sleep') this.#enterSleep();
+      if (start) this.#watchPhoto();
+      if (action.kind === 'preset' && !(await this.#presetTaken(action.id, presetBefore))) return done('ignored');
       return done('ok');
     } catch (error) {
       if (action.kind === 'sleep') {
@@ -358,6 +377,11 @@ export class CameraSession {
     const owe = (): boolean => era === this.#stopEra && this.#oweStop(pressedAt);
     try {
       const { response, ambiguous } = await this.#sendStop();
+      if (response.status === RESULT_INVALID && !this.#starting() && (await this.#confirmStopped(TIMING.refusedStopChecks))) {
+        // A HERO10 has no use for a stop when it isn't recording. That is what was wanted.
+        if (era === this.#stopEra) this.#settleStop();
+        return { outcome: 'ok' };
+      }
       if (response.status !== RESULT_OK) {
         // A camera that is just starting may refuse the stop and then record.
         if (this.#starting()) owe();
@@ -440,9 +464,9 @@ export class CameraSession {
   }
 
   /** Ask the camera itself whether it is still encoding. While it may still be starting, a "no" is asked again. */
-  async #confirmStopped(): Promise<boolean> {
+  async #confirmStopped(checks: number = TIMING.stopChecks): Promise<boolean> {
     let still = 0;
-    for (let first = true; still < TIMING.stopChecks; first = false) {
+    for (let first = true; still < checks; first = false) {
       if (!first) await pause(TIMING.stopCheckEveryMs);
       const reply = await this.#exchange(cmd.getStatuses([STATUS.ENCODING]), {
         label: 'stop-check',
@@ -663,7 +687,7 @@ export class CameraSession {
     let ids = WATCHED_STATUSES;
     let reply = await ask(cmd.registerStatuses(ids), 'register');
     if (reply && reply.status !== RESULT_OK) {
-      ids = ids.filter((id) => id !== STATUS.ACTIVE_PRESET);
+      ids = WITHOUT_PRESET;
       reply = await ask(cmd.registerStatuses(ids), 'register');
       if (reply?.status === RESULT_OK) {
         this.#presetStatusSupported = false;
@@ -678,7 +702,7 @@ export class CameraSession {
       if (polled && polled.status !== RESULT_OK) {
         this.#presetStatusSupported = false;
         this.#hooks.onEvent({ type: 'preset-status-unsupported' });
-        await ask(cmd.getStatuses(WATCHED_STATUSES.filter((id) => id !== STATUS.ACTIVE_PRESET)), 'poll');
+        await ask(cmd.getStatuses(WITHOUT_PRESET), 'poll');
       }
     }
 
@@ -697,6 +721,7 @@ export class CameraSession {
     }
     if (!this.#model) this.#retryInBackground(TIMING.hardwareInfoRetryMs, () => this.#learnModel());
     void this.#watchSettings();
+    this.readPresets();
   }
 
   /** Ask for pushes of the settings shown on the card; read them now and then from a camera that refuses. */
@@ -712,6 +737,50 @@ export class CameraSession {
 
   #readSettings(): void {
     void this.#link?.send(cmd.getSettings(WATCHED_SETTINGS), { label: 'settings', priority: 'background', timeoutMs: TIMING.commandMs, dedupeKey: 'settings' }).catch(() => {});
+  }
+
+  /** Ask what the camera offers. Presets can be added and removed on the camera, so the menu asks again. */
+  readPresets(): void {
+    // Older ones may not answer at all, and other requests would have to wait for that
+    if (!this.#model || this.#keepAliveExempt()) return;
+    const link = this.#link;
+    void link
+      ?.send(cmd.getPresets(), { label: 'presets', priority: 'background', timeoutMs: TIMING.backgroundMs, dedupeKey: 'presets' })
+      .then((reply) => {
+        const presets = reply?.status === cmd.QUERY.PRESETS ? parsePresets(reply.body) : [];
+        if (this.#link !== link || presets.length === 0) return;
+        this.#presets = presets;
+        this.#emit();
+      })
+      .catch(() => {});
+  }
+
+  /** The camera's "ok" doesn't mean that it changed the mode, its status does. */
+  async #presetTaken(id: number, before: number | undefined): Promise<boolean> {
+    const same = (): boolean => this.#status.presetId === before; // else it did change, to this one or already to a later one
+    for (let check = 0; this.#presetStatusSupported && before !== id && same(); check += 1) {
+      if (check >= TIMING.presetChecks) return false;
+      if (check > 0) await pause(TIMING.presetCheckEveryMs);
+      try {
+        await this.#exchange(cmd.getStatuses([STATUS.ACTIVE_PRESET]), { label: 'preset-check', priority: 'normal', timeoutMs: TIMING.backgroundMs });
+      } catch {
+        return true; // no way to tell, and the camera did accept it
+      }
+    }
+    return true;
+  }
+
+  /** The answer to the command says nothing about the photo: watch the camera take it. Needs pushes, as it only takes a second. */
+  #watchPhoto(): void {
+    this.#endPhoto();
+    if (!this.#pushRegistered || !takesSinglePhotos(this.#status.mode)) return;
+    this.#photo = this.#status.encoding ? 'taking' : setTimeout(() => this.#endPhoto(false), TIMING.photoStartMs);
+  }
+
+  #endPhoto(seen?: boolean): void {
+    if (this.#photo !== null && this.#photo !== 'taking') clearTimeout(this.#photo);
+    if (this.#photo !== null && seen !== undefined) this.#hooks.onEvent({ type: 'photo', seen });
+    this.#photo = null;
   }
 
   #keepAliveExempt(): boolean {
@@ -753,6 +822,7 @@ export class CameraSession {
       clearInterval(this.#keepAliveTimer);
       this.#keepAliveTimer = null;
     }
+    this.readPresets();
     this.#hooks.onEvent({ type: 'model-known', model: parsed.modelName });
     this.#emit();
     return true;
@@ -774,7 +844,7 @@ export class CameraSession {
   }
 
   #watched(): readonly number[] {
-    return this.#presetStatusSupported ? WATCHED_STATUSES : WATCHED_STATUSES.filter((id) => id !== STATUS.ACTIVE_PRESET);
+    return this.#presetStatusSupported ? WATCHED_STATUSES : WITHOUT_PRESET;
   }
 
   async #keepAlive(): Promise<void> {
@@ -915,6 +985,7 @@ export class CameraSession {
     this.#backgroundTimers.clear();
     if (this.#startCheckTimer !== null) clearTimeout(this.#startCheckTimer);
     this.#keepAliveTimer = this.#pollTimer = this.#startCheckTimer = null;
+    this.#endPhoto(this.#disposed ? undefined : false);
     const link = this.#link;
     this.#link = null;
     link?.close();
@@ -963,15 +1034,15 @@ export class CameraSession {
     } else if (this.#recordingSince === null) {
       this.#recordingSince = this.#now() - (next.videoDurationS ?? 0) * 1000;
     }
+    if (this.#photo === 'taking' && patch.encoding === false) this.#endPhoto(true);
+    else if (this.#photo !== null && patch.encoding) {
+      if (this.#photo !== 'taking') clearTimeout(this.#photo);
+      this.#photo = 'taking';
+    }
     this.#emit();
     // Another mode has settings of its own, and they need not be pushed for the change of mode itself
     if (before.presetId !== undefined && next.presetId !== before.presetId && this.#phase === 'ready') this.#readSettings();
   }
-}
-
-/** Prefer the encoding flag; fall back to a non-zero duration only when the camera never reported it. */
-function isRecording(s: StatusPatch): boolean {
-  return s.encoding ?? (s.videoDurationS ?? 0) > 0;
 }
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));

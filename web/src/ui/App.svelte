@@ -10,6 +10,7 @@
   import LogPanel from './components/LogPanel.svelte';
   import Modal from './components/Modal.svelte';
   import PresetDialog from './components/PresetDialog.svelte';
+  import { commonPresets } from '../protocol/presets';
   import { i18n, t } from './i18n.svelte';
   import { pwa } from './pwa.svelte';
 
@@ -29,6 +30,19 @@
 
   const errorCount = $derived(app.log.filter((e) => e.level === 'error').length);
   const usable = $derived(app.availability === 'ok');
+
+  /** Null while no camera tells what it offers. */
+  const offered = $derived.by(() => {
+    const target = presetTarget;
+    if (target === null) return null;
+    if (target !== 'all') return app.cameras.find((c) => c.id === target.id)?.snapshot.presets ?? null;
+    return commonPresets(app.cameras.filter((c) => c.snapshot.phase === 'ready').map((c) => c.snapshot.presets));
+  });
+
+  function openPresets(target: 'all' | CameraEntry): void {
+    presetTarget = target;
+    app.readPresets();
+  }
 
   function pickPreset(action: Action): void {
     const target = presetTarget;
@@ -127,7 +141,7 @@
       {:else}
         <ul class="list">
           {#each app.cameras as entry (entry.id)}
-            <li><CameraStrip {entry} {app} onpreset={(e) => (presetTarget = e)} onsleep={(e) => (sleepTarget = e)} /></li>
+            <li><CameraStrip {entry} {app} onpreset={openPresets} onsleep={(e) => (sleepTarget = e)} /></li>
           {/each}
         </ul>
       {/if}
@@ -158,7 +172,7 @@
   {#if usable}
     <aside class="side">
       <div class="deck-wrap">
-        <Deck {app} onpreset={() => (presetTarget = 'all')} onsleep={() => (sleepTarget = 'all')} />
+        <Deck {app} onpreset={() => openPresets('all')} onsleep={() => (sleepTarget = 'all')} />
       </div>
       <div class="side-log">
         <LogPanel entries={app.log} onclear={app.clearLog} />
@@ -175,6 +189,8 @@
 <PresetDialog
   open={presetTarget !== null}
   title={presetTarget === 'all' || presetTarget === null ? t('preset.titleAll') : t('preset.titleOne', { letter: presetTarget.letter })}
+  {offered}
+  all={presetTarget === 'all'}
   onpick={pickPreset}
   onclose={() => (presetTarget = null)}
 />

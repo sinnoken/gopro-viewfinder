@@ -167,6 +167,11 @@ export class Fleet {
     for (const member of this.#members.values()) member.session.resume();
   }
 
+  /** Ask the cameras again which modes they offer. */
+  readPresets(): void {
+    for (const member of this.#members.values()) member.session.readPresets();
+  }
+
   /** End automatic reconnecting for one camera until it is retried by hand. */
   stopRetrying(id: string): void {
     this.#members.get(id)?.session.stopRetrying();
@@ -320,6 +325,8 @@ export class Fleet {
         return this.#write('error', 'log.unresponsive', {}, member);
       case 'retry-stopped':
         return this.#write('info', 'log.retryStopped', {}, member);
+      case 'photo':
+        return this.#write(event.seen ? 'info' : 'warn', event.seen ? 'log.photoTaken' : 'log.photoUnsure', {}, member);
       case 'owed-stop':
         return this.#write(event.ok ? 'info' : 'error', event.ok ? 'log.owedStopOk' : 'log.owedStopFailed', {}, member);
       case 'owed-stop-void':

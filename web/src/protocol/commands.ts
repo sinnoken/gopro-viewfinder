@@ -33,6 +33,10 @@ export const QUERY = {
   REGISTER_STATUS: 0x53,
   SETTING_PUSH: 0x92,
   STATUS_PUSH: 0x93,
+  /** Protobuf: feature and action take the places of id and result. */
+  FEATURE: 0xf5,
+  GET_PRESETS: 0x72,
+  PRESETS: 0xf2,
 } as const;
 
 /** Setting 91 (LED) written with the special value 66 is the BLE keep-alive. */
@@ -105,6 +109,9 @@ function query(id: number, statusIds: readonly number[]): Request {
 /** No ids means "all statuses". */
 export const getStatuses = (ids: readonly number[] = []): Request => query(QUERY.GET_STATUS, ids);
 export const registerStatuses = (ids: readonly number[] = []): Request => query(QUERY.REGISTER_STATUS, ids);
+
+/** The presets that this camera offers. An empty RequestGetPresetStatus: just once, no pushes. */
+export const getPresets = (): Request => ({ channel: 'query', payload: Uint8Array.of(QUERY.FEATURE, QUERY.GET_PRESETS), responseId: QUERY.FEATURE });
 
 export const getSettings = (ids: readonly number[]): Request => query(QUERY.GET_SETTING, ids);
 export const registerSettings = (ids: readonly number[]): Request => query(QUERY.REGISTER_SETTING, ids);

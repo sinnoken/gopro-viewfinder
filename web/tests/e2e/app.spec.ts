@@ -35,11 +35,10 @@ test.describe('demo with simulated cameras', () => {
     await expect(page.getByTestId('fleet-count')).toHaveText('4/4 台已連線');
     await expect(strip(page, 'A')).toContainText('車頭');
     await expect(strip(page, 'A')).toContainText('HERO12 Black');
-    await expect(strip(page, 'A').getByTestId('preset')).toHaveText('標準');
+    await expect(strip(page, 'A').getByTestId('preset')).toHaveText('錄影');
     await expect(strip(page, 'B')).toContainText('電量低 12%');
     await expect(strip(page, 'C')).toContainText('過熱');
-    // An id that is not in the preset table degrades to a label.
-    await expect(strip(page, 'D').getByTestId('preset')).toHaveText('模式 123456');
+    await expect(strip(page, 'D').getByTestId('preset')).toHaveText('滑雪'); // the name that the user gave it
   });
 
   test('record all and stop all are separate controls and report per-camera results', async ({ page }) => {
@@ -261,6 +260,9 @@ test.describe('demo with simulated cameras', () => {
 
     await a.getByRole('button', { name: '模式' }).click();
     await expect(page.getByRole('dialog')).toContainText('A 機切換模式');
+    // What a HERO12 lists, and nothing else
+    await expect(page.getByRole('dialog').getByRole('button', { name: '星軌' })).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('button', { name: '電影' })).toHaveCount(0);
     await page.getByRole('dialog').getByRole('button', { name: '夜間縮時' }).click();
     await expect(a.getByTestId('preset')).toHaveText('夜間縮時');
     await expect(strip(page, 'B').getByTestId('preset')).toHaveText('電影'); // only A changed
@@ -274,6 +276,9 @@ test.describe('demo with simulated cameras', () => {
     await openDemo(page);
     await waitReady(page, 4);
     await page.getByRole('button', { name: '模式', exact: true }).click();
+    // Only what all four have
+    await expect(page.getByRole('dialog').getByRole('button', { name: '標準' })).toBeVisible();
+    for (const name of ['星軌', '滑雪', '電影']) await expect(page.getByRole('dialog').getByRole('button', { name })).toHaveCount(0);
     await page.getByRole('dialog').getByRole('button', { name: '拍照', exact: true }).click();
     await expect(result(page)).toContainText('4/4', { timeout: 8_000 });
     await expect(result(page)).toContainText('已切換模式');

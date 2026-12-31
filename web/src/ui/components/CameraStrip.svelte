@@ -4,13 +4,17 @@
   import type { CameraEntry } from '../../fleet/fleet';
   import { formatClock, formatStorage, splitMinutes, UNKNOWN } from '../../lib/format';
   import { NICKNAME_MAX } from '../../lib/storage';
-  import { findPreset } from '../../protocol/presets';
+  import { presetName } from '../../protocol/presets';
+  import type { Key } from '../dict';
   import { READOUT, readout } from '../../protocol/readout';
   import type { App } from '../app.svelte';
   import { t } from '../i18n.svelte';
   import Icon from './Icon.svelte';
 
   let { entry, app, onpreset, onsleep }: { entry: CameraEntry; app: App; onpreset: (entry: CameraEntry) => void; onsleep: (entry: CameraEntry) => void } = $props();
+
+  /** Video, looping and slo-mo. */
+  const VIDEO_MODES = [12, 15, 27];
 
   let open = $state(false);
   let draftName = $state('');
@@ -30,13 +34,14 @@
 
   const presetLabel = $derived.by(() => {
     if (!snap.presetStatusSupported) return null;
-    const known = findPreset(status.presetId);
-    if (known) return t(`preset.${known.key}`);
-    return status.presetId === undefined ? null : t('cam.presetUnknown', { id: status.presetId });
+    if (status.presetId === undefined) return null;
+    const known = presetName(status.presetId, snap.presets);
+    if (known) return 'text' in known ? known.text : t(`preset.${known.key}` as Key) + (known.number ? ` ${known.number}` : '');
+    return t('cam.presetUnknown', { id: status.presetId });
   });
 
   /** Photo and timelapse modes have settings of their own, which these are not. */
-  const videoMode = $derived(![1, 2].includes((status.presetId ?? 0) >>> 16));
+  const videoMode = $derived(status.mode === undefined ? ![1, 2].includes((status.presetId ?? 0) >>> 16) : VIDEO_MODES.includes(status.mode));
   const values = $derived(readout(videoMode ? snap.settings : new Map(), (w) => t(`option.${w}`)));
 
   const elapsed = $derived(

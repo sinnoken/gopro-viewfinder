@@ -1,3 +1,4 @@
+import type { OfferedPreset } from '../protocol/presets';
 import type { HardwareInfo, StatusPatch } from '../protocol/responses';
 
 export type Phase =
@@ -29,6 +30,8 @@ export interface CameraSnapshot {
   readonly stoppable: boolean;
   /** Epoch ms the current recording started, derived from the camera's duration. */
   readonly recordingSince: number | null;
+  /** What the camera offers; null while it didn't tell. */
+  readonly presets: readonly OfferedPreset[] | null;
   /** False when the camera rejected the active-preset status (e.g. HERO5). */
   readonly presetStatusSupported: boolean;
   readonly retryAttempt: number;
@@ -64,6 +67,8 @@ export type Outcome =
   | 'ok'
   /** Camera answered with a non-zero status code. */
   | 'failed'
+  /** Accepted, but the camera's own status shows that nothing came of it. */
+  | 'ignored'
   /** No matching answer within the timeout. */
   | 'timeout'
   /** Camera not connected when the command was issued, or the link dropped mid-command. */
@@ -108,6 +113,8 @@ export type SessionEvent =
   | { type: 'protocol-error'; reason: string }
   | { type: 'unresponsive' }
   | { type: 'retry-stopped' }
+  /** What came of a photo: the camera was seen taking it, or not. */
+  | { type: 'photo'; seen: boolean }
   /** Outcome of sending an unconfirmed stop again. */
   | { type: 'owed-stop'; ok: boolean }
   /** An unconfirmed stop was dropped: the running recording began after the operator asked for it. */

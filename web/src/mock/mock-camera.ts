@@ -1,6 +1,7 @@
 import { abortable, DeviceGate } from '../ble/device-gate';
 import type { CameraLink, DeviceHandle, LinkListeners } from '../ble/transport';
 import { CMD, LED_KEEP_ALIVE, MANAGEMENT, QUERY, SETTING_LED } from '../protocol/commands';
+import { takesSinglePhotos } from '../camera/rules';
 import { fragment, Reassembler } from '../protocol/framing';
 import { BATTERY_BARS_CHARGING, STATUS, WATCHED_STATUSES } from '../protocol/responses';
 import type { Channel } from '../protocol/uuids';
@@ -47,6 +48,12 @@ export interface MockCameraConfig {
   remainingKb?: number;
   remainingVideoS?: number;
   presetId?: number;
+  /** What it lists: id and mode, in the groups 1000 to 1002 by the id's family, or a preset that the user named. Undefined: an empty list. */
+  presets?: readonly MockPreset[] | undefined;
+  /** Refuse a stop while not recording, as a HERO10 does. */
+  refusesIdleStop?: boolean;
+  /** Accept presets that it doesn't have without changing, as a HERO9 does. */
+  acceptsAnyPreset?: boolean;
   recordingForS?: number;
   /** Reject any status query naming the active preset, and preset loads (models a HERO5). */
   rejectsPresets?: boolean;
@@ -69,6 +76,16 @@ export interface MockCameraConfig {
   /** Drop the link this long after each successful connect, ms. */
   dropAfterMs?: number;
 }
+
+export interface MockPreset {
+  id: number;
+  mode: number;
+  title: number;
+  name?: string;
+}
+
+const varint = (value: number): number[] => (value < 0x80 ? [value] : [(value & 0x7f) | 0x80, ...varint(Math.floor(value / 0x80))]);
+const bytesField = (n: number, bytes: number[]): number[] => [n * 8 + 2, ...varint(bytes.length), ...bytes];
 
 const be = (value: number, bytes: number): number[] => {
   const out: number[] = [];
@@ -154,6 +171,9 @@ export class MockCamera implements DeviceHandle {
       remainingKb: config.remainingKb ?? 60_000_000,
       remainingVideoS: config.remainingVideoS ?? 7_200,
       presetId: config.presetId ?? 0,
+      presets: config.presets,
+      refusesIdleStop: config.refusesIdleStop ?? false,
+      acceptsAnyPreset: config.acceptsAnyPreset ?? false,
       recordingForS: config.recordingForS ?? 0,
       rejectsPresets: config.rejectsPresets ?? false,
       noPush: config.noPush ?? false,
@@ -386,6 +406,10 @@ export class MockCamera implements DeviceHandle {
 
     if (channel === 'query') {
       const ids = payload.slice(1);
+      if (id === QUERY.FEATURE) {
+        if (this.config.modelId > 50) this.#notify(channel, [QUERY.FEATURE, QUERY.PRESETS, ...this.#presetList(this.config.presets ?? [])]);
+        return;
+      }
       if (id === QUERY.GET_SETTING || id === QUERY.REGISTER_SETTING) {
         if (this.config.refusesSettings || (id === QUERY.REGISTER_SETTING && this.config.noPush)) return reply(2);
         return reply(0, ids.flatMap((s) => (this.config.settings[s] === undefined ? [s, 0] : [s, 1, this.config.settings[s]!])));
@@ -424,6 +448,7 @@ export class MockCamera implements DeviceHandle {
         if (fault === 'error') return reply(1);
         if (fault === 'invalid' || payload.length !== 3) return reply(2);
         if (this.#starting) return reply(1);
+        if (payload[2] === 0 && !this.#encoding && this.config.refusesIdleStop) return reply(2);
         if (payload[2] === 1 && !this.#encoding && this.config.startDelayMs > 0) {
           this.#starting = true;
           // Goes on without the link, unlike what #after() schedules
@@ -431,6 +456,12 @@ export class MockCamera implements DeviceHandle {
             this.#starting = false;
             this.#setEncoding(true);
           }, this.config.startDelayMs);
+          return reply(0);
+        }
+        if (payload[2] === 1 && takesSinglePhotos(this.#mode)) {
+          // Measured on HERO10 and 12: encoding comes on after 3.3 s, for a second
+          this.#after(3_300, () => this.#setEncoding(true));
+          this.#after(4_500, () => this.#setEncoding(false));
           return reply(0);
         }
         this.#setEncoding(payload[2] === 1);
@@ -452,14 +483,16 @@ export class MockCamera implements DeviceHandle {
         // ASSUMED: presets cannot change while encoding.
         if (this.config.rejectsPresets || this.#encoding) return reply(1);
         if (id === CMD.LOAD_PRESET) {
-          this.config.presetId = payload.slice(2, 6).reduce((acc, b) => acc * 256 + b, 0);
+          const wanted = payload.slice(2, 6).reduce((acc, b) => acc * 256 + b, 0);
+          if (this.config.presets && !this.config.presets.some((p) => p.id === wanted)) return reply(this.config.acceptsAnyPreset ? 0 : 1);
+          this.config.presetId = wanted;
         } else {
           const group = ((payload[2] ?? 0) << 8) | (payload[3] ?? 0);
           this.config.presetId = group === 1001 ? 0x00010000 : group === 1002 ? 0x00020001 : 0;
         }
         reply(0);
         this.#busy = true;
-        this.#push([STATUS.BUSY, STATUS.ACTIVE_PRESET]);
+        this.#push([STATUS.BUSY, STATUS.MODE, STATUS.ACTIVE_PRESET]);
         return this.#after(350, () => {
           this.#busy = false;
           this.#push([STATUS.BUSY]);
@@ -486,6 +519,22 @@ export class MockCamera implements DeviceHandle {
     this.#push([STATUS.ENCODING, STATUS.VIDEO_DURATION, STATUS.BUSY]);
   }
 
+  get #mode(): number {
+    const { presets, presetId } = this.config;
+    return presets?.find((p) => p.id === presetId)?.mode ?? [12, 16, 13][presetId >>> 16] ?? 12;
+  }
+
+  #presetList(presets: readonly MockPreset[]): number[] {
+    return [0, 1, 2].flatMap((family) => {
+      const own = presets.filter((p) => (p.name ? 0 : p.id >>> 16) === family);
+      if (own.length === 0) return [];
+      const list = own.flatMap((p) =>
+        bytesField(2, [0x08, ...varint(p.id), 0x10, ...varint(p.mode), 0x18, ...varint(p.title), 0x28, p.name ? 1 : 0, ...(p.name ? bytesField(10, utf8(p.name)) : [])]),
+      );
+      return bytesField(1, [0x08, ...varint(1000 + family), ...list]);
+    });
+  }
+
   #tlv(ids: readonly number[]): number[] {
     const c = this.config;
     const bars = c.charging ? BATTERY_BARS_CHARGING : c.batteryPercent > 66 ? 3 : c.batteryPercent > 33 ? 2 : c.batteryPercent > 10 ? 1 : 0;
@@ -505,6 +554,7 @@ export class MockCamera implements DeviceHandle {
         case STATUS.AP_MODE: value = [this.#apOn ? 1 : 0]; break;
         case STATUS.BATTERY_PERCENT: value = [c.batteryPercent]; break;
         case STATUS.COLD: value = [c.cold ? 1 : 0]; break;
+        case STATUS.MODE: value = [this.#mode]; break;
         case STATUS.ACTIVE_PRESET: value = be(c.presetId, 4); break;
       }
       if (value) out.push(id, value.length, ...value);
