@@ -1,0 +1,694 @@
+{
+ "tool": 1,
+ "startedAt": "2026-12-31T12:19:15.562Z",
+ "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+ "camera": {
+  "modelId": 62,
+  "modelName": "HERO12 Black",
+  "firmware": "H23.01.02.32.70"
+ },
+ "gatt": [
+  {
+   "service": "fea6",
+   "characteristic": "0072",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0073",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0074",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0075",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0076",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0077",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0078",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "fea6",
+   "characteristic": "0079",
+   "can": [
+    "notify"
+   ]
+  },
+  {
+   "service": "0090",
+   "characteristic": "0091",
+   "can": [
+    "write"
+   ]
+  },
+  {
+   "service": "0090",
+   "characteristic": "0092",
+   "can": [
+    "notify"
+   ]
+  }
+ ],
+ "read": {},
+ "commands": [],
+ "presets": null,
+ "rules": {
+  "photo": {
+   "result": "ok",
+   "replyMs": 80,
+   "doneMs": 4458,
+   "encodingAfter": 0,
+   "timeline": [
+    [
+     138,
+     8,
+     1
+    ],
+    [
+     3378,
+     10,
+     1
+    ],
+    [
+     4458,
+     8,
+     0
+    ],
+    [
+     4458,
+     10,
+     0
+    ]
+   ]
+  }
+ },
+ "connects": [
+  {
+   "why": "chosen",
+   "pairing": "always",
+   "ok": true,
+   "steps": {
+    "connect": 3541,
+    "service": 382,
+    "subscribe command": 107,
+    "subscribe setting": 119,
+    "subscribe query": 121,
+    "subscribe manage": 119,
+    "answers": 124
+   },
+   "hardwareInfoTries": 1,
+   "pairingComplete": "ok",
+   "pairingState": 0,
+   "ms": 4749
+  }
+ ],
+ "reconnect": [],
+ "sleep": [],
+ "presetPushes": {
+  "before": [
+   {
+    "group": 1000,
+    "ids": [
+     0
+    ]
+   },
+   {
+    "group": 1001,
+    "ids": [
+     65536,
+     65538,
+     65539
+    ]
+   },
+   {
+    "group": 1002,
+    "ids": [
+     131072,
+     131075,
+     131076,
+     131077,
+     131073,
+     131074
+    ]
+   }
+  ],
+  "answerFields": [
+   1,
+   2,
+   3,
+   5,
+   6,
+   7,
+   8
+  ],
+  "pushes": [
+   {
+    "ms": 24058,
+    "groups": [
+     {
+      "group": 1000,
+      "ids": [
+       6,
+       0
+      ]
+     },
+     {
+      "group": 1001,
+      "ids": [
+       65536,
+       65538,
+       65539
+      ]
+     },
+     {
+      "group": 1002,
+      "ids": [
+       131072,
+       131075,
+       131076,
+       131077,
+       131073,
+       131074
+      ]
+     }
+    ],
+    "fields": [
+     1,
+     2,
+     3,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "ms": 40536,
+    "groups": [
+     {
+      "group": 1000,
+      "ids": [
+       0
+      ]
+     },
+     {
+      "group": 1001,
+      "ids": [
+       65536,
+       65538,
+       65539
+      ]
+     },
+     {
+      "group": 1002,
+      "ids": [
+       131072,
+       131075,
+       131076,
+       131077,
+       131073,
+       131074
+      ]
+     }
+    ],
+    "fields": [
+     1,
+     2,
+     3,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  ],
+  "after": [
+   {
+    "group": 1000,
+    "ids": [
+     0
+    ]
+   },
+   {
+    "group": 1001,
+    "ids": [
+     65536,
+     65538,
+     65539
+    ]
+   },
+   {
+    "group": 1002,
+    "ids": [
+     131072,
+     131075,
+     131076,
+     131077,
+     131073,
+     131074
+    ]
+   }
+  ]
+ },
+ "messages": [
+  {
+   "t": 8333,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3c"
+  },
+  {
+   "t": 8455,
+   "dir": "in",
+   "channel": "command",
+   "packets": 5,
+   "hex": "3c 00 04 00 00 00 3e 0c 48 45 52 4f 31 32 20 42 6c 61 63 6b 04 30 78 30 35 0f 48 32 33 2e 30 31 2e 30 32 2e 33 32 2e 37 30 0e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 0c 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 01 00 02 00 00 01 00"
+  },
+  {
+   "t": 8456,
+   "dir": "out",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 01 08 00 12 05 50 72 6f 62 65"
+  },
+  {
+   "t": 8572,
+   "dir": "in",
+   "channel": "manage",
+   "packets": 1,
+   "hex": "03 81 08 01"
+  },
+  {
+   "t": 8573,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 13"
+  },
+  {
+   "t": 8692,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 13 01 00"
+  },
+  {
+   "t": 8863,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 8994,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 8995,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 9112,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 9113,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "53 08 0a 0d"
+  },
+  {
+   "t": 9233,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "53 00 08 01 00 0a 01 00 0d 04 00 00 00 00"
+  },
+  {
+   "t": 9234,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 02 03 e9"
+  },
+  {
+   "t": 9652,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "3e 00"
+  },
+  {
+   "t": 9652,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 9712,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00 0d 04 00 00 00 00"
+  },
+  {
+   "t": 9772,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 9772,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 60"
+  },
+  {
+   "t": 9892,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 60 04 00 00 03 e9"
+  },
+  {
+   "t": 10894,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 01 01"
+  },
+  {
+   "t": 10973,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "01 00"
+  },
+  {
+   "t": 11032,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 01"
+  },
+  {
+   "t": 14272,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 0a 01 01"
+  },
+  {
+   "t": 15352,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "93 00 08 01 00 0a 01 00"
+  },
+  {
+   "t": 15942,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 0a"
+  },
+  {
+   "t": 16012,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 0a 01 00"
+  },
+  {
+   "t": 16019,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "73 08 0a 0d"
+  },
+  {
+   "t": 16193,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "73 00"
+  },
+  {
+   "t": 16193,
+   "dir": "out",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 04 00 00 00 00"
+  },
+  {
+   "t": 16552,
+   "dir": "in",
+   "channel": "command",
+   "packets": 1,
+   "hex": "40 00"
+  },
+  {
+   "t": 16552,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 16674,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 01 00 03"
+  },
+  {
+   "t": 16825,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 61"
+  },
+  {
+   "t": 16912,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 61 04 00 00 00 00"
+  },
+  {
+   "t": 16913,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 08"
+  },
+  {
+   "t": 17093,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "13 00 08 01 00"
+  },
+  {
+   "t": 17233,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "f5 72 08 01 08 02"
+  },
+  {
+   "t": 17576,
+   "dir": "in",
+   "channel": "query",
+   "packets": 24,
+   "hex": "f5 f2 (445 bytes)"
+  },
+  {
+   "t": 41635,
+   "dir": "in",
+   "channel": "query",
+   "packets": 8,
+   "hex": "f5 f3 (135 bytes)"
+  },
+  {
+   "t": 47754,
+   "dir": "out",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 01 42"
+  },
+  {
+   "t": 47991,
+   "dir": "in",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 00"
+  },
+  {
+   "t": 58113,
+   "dir": "in",
+   "channel": "query",
+   "packets": 7,
+   "hex": "f5 f3 (131 bytes)"
+  },
+  {
+   "t": 77875,
+   "dir": "out",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 01 42"
+  },
+  {
+   "t": 77992,
+   "dir": "in",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 00"
+  },
+  {
+   "t": 107918,
+   "dir": "out",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 01 42"
+  },
+  {
+   "t": 108053,
+   "dir": "in",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 00"
+  },
+  {
+   "t": 137938,
+   "dir": "out",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 01 42"
+  },
+  {
+   "t": 138053,
+   "dir": "in",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 00"
+  },
+  {
+   "t": 168008,
+   "dir": "out",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 01 42"
+  },
+  {
+   "t": 168113,
+   "dir": "in",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 00"
+  },
+  {
+   "t": 198049,
+   "dir": "out",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 01 42"
+  },
+  {
+   "t": 198173,
+   "dir": "in",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 00"
+  },
+  {
+   "t": 228148,
+   "dir": "out",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 01 42"
+  },
+  {
+   "t": 228353,
+   "dir": "in",
+   "channel": "setting",
+   "packets": 1,
+   "hex": "5b 00"
+  },
+  {
+   "t": 257606,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "f5 72 10 01 10 02"
+  },
+  {
+   "t": 257753,
+   "dir": "in",
+   "channel": "query",
+   "packets": 1,
+   "hex": "f5 f2 (2 bytes)"
+  },
+  {
+   "t": 257753,
+   "dir": "out",
+   "channel": "query",
+   "packets": 1,
+   "hex": "f5 72"
+  },
+  {
+   "t": 258058,
+   "dir": "in",
+   "channel": "query",
+   "packets": 24,
+   "hex": "f5 f2 (445 bytes)"
+  }
+ ],
+ "host": "win32 x64"
+}
