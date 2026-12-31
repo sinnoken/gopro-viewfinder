@@ -1,6 +1,7 @@
 // Opens the probe in Chrome, picks the camera by itself and runs the tests.
 //   node run.mjs --name 4582 --tests read,reconnect --rounds 5 --pairing always
-// tests: read, control, rules, button (somebody presses the camera's shutter), reconnect, reconnect-recording, sleep. Needs `npm ci` in web/ and Google Chrome.
+// tests: read, control, rules, photo, button (somebody presses the camera's shutter), reconnect, reconnect-recording, sleep, presets (somebody adds and deletes a mode on the camera).
+// A test named twice runs twice. Needs `npm ci` in web/ and Google Chrome.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,9 +13,9 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const { chromium } = createRequire(join(here, '../../web/package.json'))('@playwright/test');
 const { values: o } = parseArgs({ options: {
   name: { type: 'string', default: 'GoPro' }, tests: { type: 'string', default: 'read' }, rounds: { type: 'string', default: '5' },
-  pairing: { type: 'string', default: 'always' }, asleep: { type: 'string', default: '120' }, out: { type: 'string', default: join(here, 'results') },
+  pairing: { type: 'string', default: 'always' }, asleep: { type: 'string', default: '120' }, watch: { type: 'string', default: '120' }, out: { type: 'string', default: join(here, 'results') },
 } });
-const PRESS = { read: 'read', control: 'control', rules: 'rules', button: 'button', reconnect: 'reconnect', 'reconnect-recording': 'reconnect', sleep: 'sleep' };
+const PRESS = { read: 'read', control: 'control', rules: 'rules', photo: 'photo', button: 'button', reconnect: 'reconnect', 'reconnect-recording': 'reconnect', sleep: 'sleep', presets: 'presets' };
 const tests = o.tests.split(',').filter(Boolean);
 const unknown = tests.find((t) => !(t in PRESS));
 if (unknown) { console.error(`沒有這個測試：${unknown}。可用：${Object.keys(PRESS).join(', ')}`); process.exit(2); }
@@ -54,7 +55,7 @@ try {
   code = 0;
   for (const t of tests) {
     if (!await page.isEnabled(`#${PRESS[t]}`)) { console.log(`\n${t}：相機已斷線，略過`); code = 1; continue; }
-    await page.fill('#rounds', o.rounds); await page.fill('#asleep', o.asleep); await page.setChecked('#recording', t === 'reconnect-recording');
+    await page.fill('#rounds', o.rounds); await page.fill('#asleep', o.asleep); await page.fill('#watch', o.watch); await page.setChecked('#recording', t === 'reconnect-recording');
     await page.click(`#${PRESS[t]}`); await idle(30 * 60_000);
   }
   clearInterval(timer); await log();

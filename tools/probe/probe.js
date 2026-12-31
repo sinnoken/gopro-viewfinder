@@ -30,7 +30,7 @@ const be = (n, size) => Array.from({ length: size }, (_, i) => Math.floor(n / 25
 const uint = (bytes) => bytes.reduce((n, b) => n * 256 + b, 0);
 const now = () => Math.round(performance.now());
 
-const out = { tool: 1, startedAt: new Date().toISOString(), browser: navigator.userAgent, camera: null, gatt: [], read: {}, commands: [], presets: null, rules: {}, connects: [], reconnect: [], sleep: [], messages: [] };
+const out = { tool: 1, startedAt: new Date().toISOString(), browser: navigator.userAgent, camera: null, gatt: [], read: {}, commands: [], presets: null, rules: {}, connects: [], reconnect: [], sleep: [], presetPushes: null, messages: [] };
 let device = null;
 let link = null; // { server, write: {}, waiting, push }
 let pairedOnce = false;
@@ -262,7 +262,7 @@ function onDrop() { link?.waiting?.done(null); link = null; say('藍牙已斷線
 
 function refresh() {
   state(link ? `已連線：${out.camera?.modelName ?? ''} ${out.camera?.firmware ?? ''}` : '未連線');
-  for (const id of ['read', 'control', 'rules', 'button', 'reconnect', 'sleep', 'drop']) $(id).disabled = !link || busy;
+  for (const id of ['read', 'control', 'rules', 'photo', 'button', 'reconnect', 'sleep', 'presets', 'drop']) $(id).disabled = !link || busy;
   $('connect').disabled = busy; $('save').disabled = !out.camera;
 }
 
@@ -376,11 +376,7 @@ async function rules() {
       if (!stopped) { await command(1, 1, 0); await until(10, 0, 15000); }
     }
     note('stop soon after start', soon);
-    // A photo: does "encoding" show at all, and for how long?
-    if (!await toPhoto()) return say('切不到拍照模式，不測拍照'); // or this would be a video
-    await sleep(1000);
-    const t2 = now(); const shot = await command(1, 1, 1); await sleep(5000);
-    note('photo', { result: shot.result, replyMs: shot.ms, timeline: pushed(t2) });
+    const photo = await takePhoto(); if (photo) note('photo', photo);
   } finally {
     if (link) {
       if ((await status(10)) !== 0) { await command(1, 1, 0); await until(10, 0, 15000); }
@@ -388,6 +384,53 @@ async function rules() {
       if (preset != null) await load(preset);
     }
   }
+}
+
+/** One photo, with 8, 10 and 13 registered: does "encoding" show at all, and when is the camera done? Null: no photo mode. */
+async function takePhoto(timeout = 15000) {
+  if (!await toPhoto()) { say('切不到拍照模式，不測拍照'); return null; } // or this would be a video
+  await sleep(1000);
+  const t = now(); const shot = await command(1, 1, 1);
+  const done = () => { const e = pushed(t).filter(([, id]) => id === 10); const on = e.findIndex(([, , v]) => v === 1); return on < 0 ? null : e.slice(on).find(([, , v]) => v === 0)?.[0] ?? null; };
+  while (link && done() === null && now() - t < timeout) await sleep(100);
+  if (!link) return null;
+  await sleep(500); // what comes along with the end
+  return { result: shot.result, replyMs: shot.ms, doneMs: done(), encodingAfter: await status(10), timeline: pushed(t) };
+}
+
+/** Only the photo, for a camera whose other rules are known. */
+async function photo() {
+  if ((await status(10)) !== 0) return say('相機正在錄影，先停止再測');
+  const preset = await status(97); const watch = [8, 10, 13];
+  await ask('query', [0x53, ...watch]);
+  try {
+    const shot = await takePhoto();
+    if (shot) { out.rules.photo = shot; say(`photo: ${JSON.stringify(shot)}`); }
+  } finally {
+    if (link) { await ask('query', [0x73, ...watch]); if (preset != null) await load(preset); }
+  }
+}
+
+/** Somebody adds and deletes a mode on the camera: does it tell the whole list, or only what changed? */
+async function presetPushes() {
+  const seconds = Number($('watch').value);
+  const only = (m) => readPresets(m).map((g) => ({ group: g.group, ids: g.presets.map((p) => p.id) })); // never a name
+  const list = async (...options) => { const r = await ask('query', [0xf5, 0x72, ...options], { match: (m) => m[0] === 0xf5 && m[1] === 0xf2 }); return r.m ? only(r.m) : null; };
+  const rec = { before: await list(8, 1, 8, 2), pushes: [], after: null };
+  if (!rec.before) return say('相機沒有回報模式清單，停止測試');
+  out.presetPushes = rec; link.pushes.length = 0;
+  const t = now(); let kept = t; let seen = 0;
+  say(`請在 ${seconds} 秒內：在相機上新增一個模式，再刪除它`);
+  while (link && now() - t < seconds * 1000) {
+    await sleep(200);
+    const told = link?.pushes.filter((p) => p.channel === 'query' && p.m[0] === 0xf5 && p.m[1] === 0xf3) ?? [];
+    for (const p of told.slice(seen)) { const x = { ms: p.t - t, groups: only(p.m) }; rec.pushes.push(x); say(`通知：${JSON.stringify(x)}`); }
+    seen = Math.max(seen, told.length);
+    if (link && now() - kept > 30_000) { kept = now(); await ask('setting', [0x5b, 1, 0x42]); }
+  }
+  if (!link) return;
+  rec.after = await list(0x10, 1, 0x10, 2); // and no more pushes
+  say(`收到 ${rec.pushes.length} 次通知`);
 }
 
 /** Somebody uses the camera's own shutter button: does the camera say so without being asked? */
@@ -429,7 +472,13 @@ async function sleepTest() {
   if (link) { device.gatt.disconnect(); link = null; }
   say(`已休眠，${seconds} 秒後再連`);
   await sleep(seconds * 1000);
-  const c = await connect('wake'); rec.wokeOk = c.ok; rec.wakeMs = c.ms; out.sleep.push(rec);
+  const from = now(); rec.tries = [];
+  for (let n = 1; n <= 3 && !rec.wokeOk; n += 1) {
+    if (n > 1) await sleep(2000 * (n - 1));
+    const c = await connect(`wake ${n}`); rec.wokeOk = c.ok; rec.tries.push({ ok: c.ok, ms: c.ms, error: c.error });
+  }
+  rec.wakeMs = now() - from; out.sleep.push(rec);
+  say(`${rec.wokeOk ? '醒來並連上' : '叫不醒'}，試了 ${rec.tries.length} 次`);
 }
 
 // ---- page ------------------------------------------------------------------------------
@@ -460,6 +509,8 @@ $('drop').onclick = () => { device.gatt.disconnect(); };
 $('read').onclick = () => run('讀取', read);
 $('control').onclick = () => run('指令', control);
 $('rules').onclick = () => run('共用規則', rules);
+$('photo').onclick = () => run('拍照', photo);
+$('presets').onclick = () => run('模式清單通知', presetPushes);
 $('button').onclick = () => run('機身快門', button);
 $('reconnect').onclick = () => run('重連', reconnect);
 $('sleep').onclick = () => run('休眠', sleepTest);

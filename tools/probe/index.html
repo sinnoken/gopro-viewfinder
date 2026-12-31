@@ -32,7 +32,7 @@
 </fieldset>
 <fieldset><legend>3. 共用規則</legend>
   <small>App 和網頁都依賴的行為：何時算開始和結束錄影、重複送停止會怎樣、換模式後快門和 ISO 會不會自己更新。會錄 10 段短片、拍 1 張照片。</small><br>
-  <button id="rules" disabled>開始測規則</button><button id="button" disabled>測機身快門（要有人按相機）</button>
+  <button id="rules" disabled>開始測規則</button><button id="photo" disabled>只測拍照</button><button id="button" disabled>測機身快門（要有人按相機）</button>
 </fieldset>
 <fieldset><legend>4. 斷線重連</legend>
   <label>次數 <input id="rounds" type="number" min="1" max="20" value="5"></label>
@@ -42,6 +42,10 @@
 <fieldset><legend>5. 休眠後喚醒</legend>
   <label>休眠幾秒後再連 <input id="asleep" type="number" min="5" max="600" value="120"></label>
   <small>這段時間請看相機有沒有自己醒來。</small><br><button id="sleep" disabled>開始測休眠</button>
+</fieldset>
+<fieldset><legend>6. 模式清單的通知</legend>
+  <label>等幾秒 <input id="watch" type="number" min="10" max="600" value="120"></label>
+  <small>要有人在相機上新增一個模式，再刪除它。只記編號，不記名稱。</small><br><button id="presets" disabled>開始等通知</button>
 </fieldset>
 <p><button id="save" disabled>下載結果</button> <small>結果不含序號、Wi‑Fi 名稱、MAC 位址和自訂名稱。</small></p>
 <pre id="log" aria-live="polite"></pre>

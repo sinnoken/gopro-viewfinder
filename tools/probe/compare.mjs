@@ -8,9 +8,9 @@ if (!runs.length) { console.error('用法：node compare.mjs 結果.json …'); 
 const cams = new Map();
 for (const r of runs) {
   const name = `${r.camera.modelName} ${r.camera.firmware}`;
-  const c = cams.get(name) ?? { read: {}, commands: new Map(), presets: null, reconnect: [], sleep: [], connects: [], rules: {}, messages: [] };
+  const c = cams.get(name) ?? { read: {}, commands: new Map(), presets: null, reconnect: [], sleep: [], connects: [], rules: {}, presetPushes: null, messages: [] };
   Object.assign(c.read, r.read); Object.assign(c.rules, r.rules); r.commands.forEach((x) => c.commands.set(x.name, x));
-  c.presets = r.presets ?? c.presets; c.reconnect.push(...r.reconnect); c.sleep.push(...r.sleep); c.connects.push(...r.connects); c.messages.push(...r.messages);
+  c.presets = r.presets ?? c.presets; c.presetPushes = r.presetPushes ?? c.presetPushes; c.reconnect.push(...r.reconnect); c.sleep.push(...r.sleep); c.connects.push(...r.connects); c.messages.push(...r.messages);
   cams.set(name, c);
 }
 const names = [...cams.keys()], list = [...cams.values()];
@@ -69,7 +69,13 @@ const RULES = {
   '可以預覽（55）：待機／錄影中': (c) => { const p = c.rules['preview available']; return p && [p.idle, p.recording].map((v) => v ?? '沒有').join('／'); },
   '開拍後先回報過「沒在錄」': (c) => { const t = c.rules.recording?.timeline; return t && (t.some(([, id, v], i) => id === 10 && v === 0 && t.slice(i).some(([, d, w]) => d === 10 && w === 1)) ? '會' : '不會'); },
   '拍照時看得到狀態 10': (c) => { const p = c.rules.photo; if (!p) return null; const on = p.timeline.find(([, id, v]) => id === 10 && v === 1), off = on && p.timeline.find(([ms, id, v]) => id === 10 && v === 0 && ms >= on[0]); return on ? `✓ 閃 ${off ? off[0] - on[0] : '?'} 毫秒` : '✕ 看不到'; },
+  '拍照後幾毫秒回報結束（10）': (c) => { const p = c.rules.photo; return p && 'doneMs' in p ? (p.doneMs === null ? '沒有等到' : String(p.doneMs)) : null; },
   '在機身按快門會主動通知': (c) => { const b = c.rules['shutter button on the camera']; return b && ([1, 0].every((v) => b.timeline.some(([, id, x]) => id === 10 && x === v)) ? '✓' : '✕ 沒有'); },
+  '新增、刪除模式時的通知': (c) => {
+    const p = c.presetPushes; if (!p) return null; if (!p.pushes.length) return '沒有通知';
+    const whole = p.pushes.filter((x) => p.before.every((g) => x.groups.some((h) => h.group === g.group))).length;
+    return `${p.pushes.length} 次，${whole === p.pushes.length ? '都是整份' : whole ? `${whole} 次是整份` : '都只有一部分'}`;
+  },
   '換模式時推送設定幾次': (c) => c.rules['settings pushed on a mode change']?.toString(),
 };
 table('共用規則', '規則', list.some((c) => Object.keys(c.rules).length) ? Object.keys(RULES).map((k) => [k]) : [], (c, k) => RULES[k](c));
@@ -82,4 +88,4 @@ table('斷線後重連', '做法', list.some((c) => c.reconnect.length) ? modes 
   const ok = r.filter((x) => x.ok).map((x) => x.ms).sort((a, b) => a - b);
   return `${ok.length}/${r.length}${ok.length ? `，中位 ${(ok[ok.length >> 1] / 1000).toFixed(1)} 秒` : ''}`;
 });
-table('休眠後喚醒', '項目', list.some((c) => c.sleep.length) ? [['wake', '再連線']] : [], (c) => c.sleep.map((s) => `${s.wokeOk ? '✓' : '✕'} ${s.seconds} 秒後，${(s.wakeMs / 1000).toFixed(1)} 秒`).join('；') || null);
+table('休眠後喚醒', '項目', list.some((c) => c.sleep.length) ? [['wake', '再連線']] : [], (c) => c.sleep.map((s) => `${s.wokeOk ? '✓' : '✕'} ${s.seconds} 秒後，${s.tries?.length > 1 ? (s.wokeOk ? `第 ${s.tries.length} 次才連上，共 ` : `試 ${s.tries.length} 次，共 `) : ''}${(s.wakeMs / 1000).toFixed(1)} 秒`).join('；') || null);
