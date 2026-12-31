@@ -230,7 +230,10 @@ public class StorageBrowserActivity extends AppCompatActivity {
                             runOnUiThread(() -> imagePlayer.setImageResource(R.drawable.ic_baseline_no_photography_24));
                         } else {
                             try {
-                                Bitmap bmp = BitmapFactory.decodeStream(response.body().byteStream());
+                                // The 27 MP of a HERO12 at full size are more than Android draws (100 MB)
+                                BitmapFactory.Options halfSize = new BitmapFactory.Options();
+                                halfSize.inSampleSize = 2;
+                                Bitmap bmp = BitmapFactory.decodeStream(response.body().byteStream(), null, halfSize);
                                 if (bmp != null) {
                                     currentBitmap = bmp;
                                     runOnUiThread(() -> imagePlayer.setImageBitmap(currentBitmap));
@@ -674,7 +677,11 @@ public class StorageBrowserActivity extends AppCompatActivity {
             String directoryUrl = file.url.substring(0, file.url.length() - file.fileName.length());
             for (String name : groupMembers(file)) dlInfos.add(new DlInfo(directoryUrl + name, name, file.mimeType, size));
         }
-        if (dlInfos.isEmpty()) dlInfos.add(new DlInfo(firstUrl, file.fileName, file.mimeType, size));
+        if (dlInfos.isEmpty()) {
+            // Under its own name, or the list would show the original as downloaded
+            String name = firstUrl.equals(file.lrvUrl) ? file.fileName.replaceFirst("(\\.[^.]*)?$", "_LRV$1") : file.fileName;
+            dlInfos.add(new DlInfo(firstUrl, name, file.mimeType, size));
+        }
 
         return dlInfos;
     }
@@ -701,7 +708,9 @@ public class StorageBrowserActivity extends AppCompatActivity {
 
         final GoMediaFile goMediaFile = goMediaFiles.get(pos);
         final String firstPath = goMediaFile.url.substring(33); // directory/name
-        final String deleteUrl = "http://10.5.5.9/gp/gpControl/command/storage/delete?p=";
+        final String deleteUrl = focusedDevice.modelID >= GoProDevice.HERO9_BLACK
+                ? "http://10.5.5.9:8080/gopro/media/delete/file?path="
+                : "http://10.5.5.9/gp/gpControl/command/storage/delete?p=";
 
         ArrayList<String> fileDelCmds = new ArrayList<>();
 

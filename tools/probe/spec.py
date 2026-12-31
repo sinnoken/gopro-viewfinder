@@ -25,5 +25,11 @@ def read(module, name: str, ids) -> dict:
     return {int(ids[n]): {"name": n, **rule(kind)} for n, kind in found}
 
 
+# GoPro's documentation gives these two as 64-bit numbers; the package treats every setting as one byte.
+# https://gopro.github.io/OpenGoPro/ble/features/settings.html
+WIDE = {30: 8, 32: 8}
+
 spec = {"source": "open_gopro 0.22.0", "statuses": read(ble_statuses, "StatusId", StatusId), "settings": read(ble_settings, "SettingId", SettingId)}
+for i, size in WIDE.items():
+    spec["settings"][i]["size"] = size
 Path(__file__).with_name("spec.json").write_text(json.dumps(spec, separators=(",", ":")).replace('},"', '},\n"') + "\n")

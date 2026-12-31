@@ -257,6 +257,7 @@ public class GoProDevice {
     private final Application _application;
     public volatile ArrayList<GoSetting> goSettings = new ArrayList<>();
     private ArrayList<Pair<Integer, Integer>> availableSettingsOptions = null;
+    private final Map<Integer, Integer> settingLengths = new java.util.concurrent.ConcurrentHashMap<>();
     ArrayList<GoProtoPreset> goProtoPresets = new ArrayList<>();
     private boolean autoOffDisableAsked = false;
     // Parts of a message that the camera doesn't answer, because more parts follow
@@ -1021,7 +1022,8 @@ public class GoProDevice {
                         else break;
 
                         if (nextLen > 0) {
-                            int optionId = byteArray[index + 2];
+                            if (byteArray.length < index + 2 + nextLen) break;
+                            int optionId = GoProProtocol.settingValue(byteArray, index + 2, nextLen);
 
                             newOptions.add(new Pair<>(settingId, optionId));
                         }
@@ -1052,9 +1054,8 @@ public class GoProDevice {
                     }
 
                     if (nextLen > 0) {
-                        byteBuffer = ByteBuffer.allocate(nextLen);
-                        byteBuffer.put(byteArray, index + 2, nextLen);
-                        handleSettingData(settingID, byteBuffer, newSettings);
+                        settingLengths.put(settingID, nextLen);
+                        handleSettingData(settingID, GoProProtocol.settingValue(byteArray, index + 2, nextLen), newSettings);
                     }
 
                     index += nextLen + 2;
@@ -1247,8 +1248,8 @@ public class GoProDevice {
         }
     }
 
-    private void handleSettingData(int settingID, ByteBuffer buffer, ArrayList<GoSetting> target) {
-        GoSetting goSetting = new GoSetting(_application, settingID, buffer.get(0), availableSettingsOptions);
+    private void handleSettingData(int settingID, int value, ArrayList<GoSetting> target) {
+        GoSetting goSetting = new GoSetting(_application, settingID, value, availableSettingsOptions);
 
         if (goSetting.isValid()) {
             target.add(goSetting);
@@ -1540,7 +1541,8 @@ public class GoProDevice {
         if (btConnectionStage < BT_FETCHING_DATA)
             return;
 
-        byte[] msg = {0x03, (byte) settingId, 0x01, (byte) optionId};
+        Integer length = settingLengths.get(settingId); // as the camera itself reports it
+        byte[] msg = GoProProtocol.setSettingMessage(settingId, optionId, length == null ? 1 : length);
         if (gattHelper == null || !gattHelper.writeCharacteristic(settingsCharacteristic, msg, null)) {
             Log.e("setSetting", "not sent");
         }
@@ -1594,9 +1596,20 @@ public class GoProDevice {
         return new byte[]{0x09, 0x0d, 0x07, yyH, yyL, (byte) month, (byte) day, (byte) hour, (byte) minute, (byte) second};
     }
 
+    private static String presetOfMode(int mode, int subMode) {
+        if (mode == 0) return subMode == 0 ? "standard" : "timeLapse";
+        if (mode == 1) return subMode == 1 ? "photo" : "nightPhoto";
+        return subMode == 0 ? "burstPhoto" : subMode == 1 ? "timeLapse" : "nightLapse";
+    }
+
     public void setSubMode(int mode, int subMode) {
         if (btConnectionStage < BT_FETCHING_DATA)
             return;
+
+        if (modelID >= HERO9_BLACK) { // these have presets instead of modes
+            setPreset(presetOfMode(mode, subMode));
+            return;
+        }
 
         byte[] msg = {0x05, 0x03, 0x01, (byte) mode, 0x01, (byte) subMode};
         if (gattHelper == null || !gattHelper.writeCharacteristic(commandCharacteristic, msg, success -> {
@@ -1630,9 +1643,15 @@ public class GoProDevice {
     private void sendShutter(boolean on) {
         lastShutterOn = on;
         byte[] msg = {0x03, 0x01, 0x01, (byte) (on ? 1 : 0)};
-        if (btConnectionStage >= BT_FETCHING_DATA && gattHelper != null && gattHelper.writeCharacteristic(commandCharacteristic, msg, null))
+        if (btConnectionStage >= BT_FETCHING_DATA && gattHelper != null && gattHelper.writeCharacteristic(commandCharacteristic, msg, success -> {
+            if (!success) shutterNotSent(on);
+        }))
             return;
 
+        shutterNotSent(on);
+    }
+
+    private void shutterNotSent(boolean on) {
         Log.e("shutter", "not sent");
         showToast(String.format(res.getString(on ? R.string.str_start_not_sent : R.string.str_stop_failed), displayName), Toast.LENGTH_LONG);
     }

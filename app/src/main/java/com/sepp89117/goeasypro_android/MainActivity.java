@@ -356,7 +356,7 @@ public class MainActivity extends AppCompatActivity {
                         break;
                     case R.id.dev_info:
                         SimpleDateFormat sdf = ((SimpleDateFormat) DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.LONG, Locale.getDefault()));
-                        String localTimeAsString = sdf.format(goProDevice.deviceTime.getTime());
+                        String localTimeAsString = goProDevice.deviceTime == null ? "-" : sdf.format(goProDevice.deviceTime.getTime());
 
                         String sb = "Device name: " + goProDevice.btDeviceName + "\n" + "Display name: " + goProDevice.displayName + "\n" + "Model name: " + goProDevice.modelName + "\n" + "Model ID: " + goProDevice.modelID + "\n" + "\n" + "Board type: " + goProDevice.boardType + "\n" + "Firmware version: " + goProDevice.fwVersion + "\n" + "Serial number: " + goProDevice.serialNumber + "\n" + "\n" + "Device time: " + localTimeAsString + "\n" + "\n" + "WiFi AP SSID: " + goProDevice.wifiSSID + "\n" + "WiFi AP password: " + goProDevice.wifiPSK + "\n" + "WiFi MAC address: " + goProDevice.wifiBSSID + "\n" + "\n" + "BT MAC address: " + goProDevice.btMacAddress;
 
