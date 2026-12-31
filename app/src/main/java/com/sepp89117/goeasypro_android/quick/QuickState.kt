@@ -15,8 +15,8 @@ sealed interface QuickState {
     data class Choose(val cameras: List<GoProDevice>) : QuickState
     data class Working(@param:StringRes val step: Int, val camera: String) : QuickState
     data class Preview(val device: GoProDevice, val view: StyledPlayerView) : QuickState
-    /** Recording goes on, but this camera sends no picture meanwhile. */
-    data class RecordingBlind(val camera: String) : QuickState
+    /** The same screen without a picture for now: it is being started, or the camera gives none while it records. */
+    data class NoPicture(val camera: String) : QuickState
     data class Failed(@param:StringRes val message: Int, val detail: String? = null) : QuickState
 }
 

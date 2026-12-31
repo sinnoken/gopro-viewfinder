@@ -335,26 +335,25 @@ class QuickPreviewActivity : AppCompatActivity() {
                         delay(500)
                         continue
                     }
-                    state = QuickState.RecordingBlind(device.displayName)
+                    state = QuickState.NoPicture(device.displayName)
                     while (device.status.isRecording) {
                         if (!device.isWifiConnected) return
                         watch(device)
                         delay(300)
                     }
-                    recording = false
-                    state = QuickState.Working(R.string.quick_step_stream, device.displayName) // at once: the picture takes a while
+                    recording = false // at once: the picture takes a while
                     misses = 0
                     triesWhileRecording = 0
                     // Up to HERO11, a recording that started during the preview has blocked the camera's stream
                     stuck = !endedPreview && device.modelID < GoProDevice.HERO12_BLACK
                     endedPreview = false
-                    withTimeoutOrNull(10_000) { while (!device.status.previewAvailable) delay(200) }
+                    withTimeoutOrNull(10_000) { while (!device.status.previewAvailable) { watch(device); delay(200) } }
                     delay(1_000)
                     continue
                 }
 
                 triesWhileRecording = 0
-                withTimeoutOrNull(10_000) { while (!device.status.previewAvailable) delay(200) }
+                withTimeoutOrNull(10_000) { while (!device.status.previewAvailable) { watch(device); delay(200) } }
                 endedPreview = false
                 // Accepted, but nothing came: the camera's stream may be blocked, see above
                 stuck = problem == NO_PICTURE && !stuck
@@ -374,8 +373,8 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     /** Runs one stream and returns why it ended. */
     private suspend fun showStream(device: GoProDevice, stuck: Boolean): String {
-        // While recording, the shutter button must stay
-        if (!device.status.isRecording) state = QuickState.Working(R.string.quick_step_stream, device.displayName)
+        watch(device) // the values of this camera, not of the one before
+        state = QuickState.NoPicture(device.displayName)
         stopCameraStream(device)
 
         var problem: String? = null
@@ -565,6 +564,7 @@ class QuickPreviewActivity : AppCompatActivity() {
                     delay(100)
                 }
             }
+            recording = device.status.isRecording // so that a recording can be stopped at once, whatever the picture is doing
             shutterWaits = false
         }
     }

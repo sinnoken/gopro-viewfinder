@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -15,10 +16,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.sepp89117.goeasypro_android.R
 import com.sepp89117.goeasypro_android.gopro.GoProDevice
@@ -114,6 +119,19 @@ abstract class ScreenshotTest(private val lang: String) {
     fun hot() {
         show { PreviewLayout("HERO12 Black", info.copy(recording = true, recordingSeconds = 252, minutesLeft = 7, battery = 14, hot = true), actions) { Scene() } }
         save("hot")
+    }
+
+    @Test @Config(qualifiers = "+$PORTRAIT")
+    fun nothingMovesWithoutPicture() {
+        val app = RuntimeEnvironment.getApplication()
+        fun node(label: Int) = compose.onNodeWithContentDescription(app.getString(label))
+        val now = mutableStateOf(info.copy(live = false, recording = true))
+        show { QuickPreviewScreen(QuickState.NoPicture("HERO10 Black"), now.value, actions) }
+        val stop = node(R.string.quick_stop).assertIsEnabled().getBoundsInRoot()
+        now.value = info.copy(live = false)
+        compose.waitForIdle()
+        assertEquals("same place", stop, node(R.string.quick_shutter).assertIsNotEnabled().getBoundsInRoot())
+        node(R.string.quick_switch_camera).assertIsEnabled()
     }
 
     @Test @Config(qualifiers = "+$PORTRAIT")

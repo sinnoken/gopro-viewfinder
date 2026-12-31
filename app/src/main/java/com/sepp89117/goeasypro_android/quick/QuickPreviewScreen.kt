@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
@@ -176,11 +175,15 @@ fun QuickPreviewScreen(state: QuickState, info: PreviewInfo, actions: PreviewAct
                         }
                     }
                 }
-                is QuickState.Preview -> PreviewLayout(state.device.displayName, info, actions, level) {
-                    key(state.view) { AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize()) }
-                }
-                is QuickState.RecordingBlind -> {
-                    PreviewLayout(state.camera, info.copy(live = false, recording = true), actions) { Message(R.string.quick_recording_blind) {} }
+                // One branch, so that nothing but the picture changes when it comes and goes
+                is QuickState.Preview, is QuickState.NoPicture -> {
+                    val camera = if (state is QuickState.Preview) state.device.displayName else (state as QuickState.NoPicture).camera
+                    PreviewLayout(camera, info, actions, level) {
+                        if (state is QuickState.Preview) key(state.view) { AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize()) }
+                        if (!info.live) {
+                            if (info.recording) Message(R.string.quick_recording_blind) {} else Progress(null, R.string.quick_step_stream)
+                        }
+                    }
                 }
                 is QuickState.Failed -> Message(state.message, state.detail) {
                     BigButton(R.string.quick_retry, actions.retry)
@@ -237,7 +240,7 @@ internal fun PreviewLayout(
         }
 
         val shutter = @Composable {
-            if (info.live || info.recording) Shutter(info.recording, info.bluetooth, info.shutterWaits, actions.shutter) else Spacer(Modifier.size(64.dp))
+            Shutter(info, actions.shutter)
         }
         val before = @Composable {
             if (controls) {
@@ -431,22 +434,23 @@ private fun CameraBattery(percent: Int, color: Color) {
 
 /** Ring with a dot, or with a square while recording, as on phone cameras. */
 @Composable
-private fun Shutter(recording: Boolean, bluetooth: Boolean, waits: Boolean, onClick: () -> Unit) = Box(contentAlignment = Alignment.Center) {
-    val label = stringResource(if (recording) R.string.quick_stop else R.string.quick_shutter)
+private fun Shutter(info: PreviewInfo, onClick: () -> Unit) = Box(contentAlignment = Alignment.Center) {
+    val usable = info.live || info.recording
+    val label = stringResource(if (info.recording) R.string.quick_stop else R.string.quick_shutter)
     Canvas(
-        Modifier.size(64.dp).alpha(if (bluetooth && !waits) 1f else 0.4f).clip(CircleShape).background(Scrim)
-            .clickable(role = Role.Button, onClick = onClick) // dimmed, it still says why nothing happens
+        Modifier.size(64.dp).alpha(if (usable && info.bluetooth && !info.shutterWaits) 1f else 0.4f).clip(CircleShape).background(Scrim)
+            .clickable(enabled = usable, role = Role.Button, onClick = onClick) // dimmed for want of Bluetooth, it still says so
             .semantics { contentDescription = label }
     ) {
         drawCircle(Color.White, radius = size.minDimension / 2 - 3.dp.toPx(), style = Stroke(3.dp.toPx()))
-        if (recording) {
+        if (info.recording) {
             val side = size.minDimension * 0.36f
             drawRoundRect(RecordRed, Offset((size.width - side) / 2, (size.height - side) / 2), Size(side, side), CornerRadius(4.dp.toPx()))
         } else {
             drawCircle(RecordRed, radius = size.minDimension * 0.34f)
         }
     }
-    if (waits) CircularProgressIndicator(Modifier.size(64.dp), Color.White)
+    if (info.shutterWaits) CircularProgressIndicator(Modifier.size(64.dp), Color.White)
 }
 
 internal const val LEVEL_CENTER = 0.5f
