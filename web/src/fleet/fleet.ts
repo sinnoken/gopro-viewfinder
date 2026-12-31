@@ -1,3 +1,4 @@
+import { ConnectLine } from '../ble/connect-line';
 import { ChooserCancelled, type DeviceHandle, type Transport } from '../ble/transport';
 import { CameraSession } from '../camera/session';
 import type { Action, CameraSnapshot, CommandResult, SessionEvent } from '../camera/types';
@@ -62,6 +63,7 @@ export class Fleet {
   readonly #now: () => number;
   readonly #logLimit: number;
   readonly #members = new Map<string, Member>();
+  readonly #line = new ConnectLine();
   /** By browser id, known at once, and by serial number, which outlives a removed permission. */
   readonly #nicknames: Map<string, string>;
   /** Renamed while the serial number was still unknown. */
@@ -244,6 +246,8 @@ export class Fleet {
     const letter = this.#freeLetter();
     const session = new CameraSession(device, {
       now: this.#now,
+      line: this.#line,
+      othersConnected: () => [...this.#members.values()].some((m) => m.device !== device && m.snapshot.phase === 'ready'),
       onChange: (snapshot) => {
         const member = this.#members.get(device.id);
         if (!member) return;
@@ -298,6 +302,8 @@ export class Fleet {
         return this.#write('warn', 'log.retryScheduled', { attempt: event.attempt, seconds: Math.round(event.delayMs / 1000) }, member);
       case 'retry-exhausted':
         return this.#write('error', 'log.retryExhausted', {}, member);
+      case 'retry-gave-way':
+        return this.#write('error', 'log.retryGaveWay', {}, member);
       case 'connect-failed':
         return this.#write('error', 'log.connectFailed', { help: `help.${event.reason}` satisfies Key }, member, event.message);
       case 'model-known':

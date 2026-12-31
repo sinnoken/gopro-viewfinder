@@ -1,3 +1,4 @@
+import { ConnectLine } from '../ble/connect-line';
 import { OpCancelled, OpTimeout } from '../ble/op-queue';
 import type { DeviceHandle } from '../ble/transport';
 import * as cmd from '../protocol/commands';
@@ -33,6 +34,11 @@ export const TIMING = {
   connectFirstMs: 60_000,
   /** Deadline for an automatic retry: the camera is already paired. */
   connectRetryMs: 25_000,
+  /** Part of these deadlines in which the camera itself must be reached. Nobody else can connect meanwhile. */
+  reachFirstMs: 20_000,
+  reachRetryMs: 15_000,
+  /** Attempts in a row that may run out of time while other cameras are connected. */
+  silentAttempts: 2,
   /** Per-request deadline while initialising a new link. */
   initMs: 4_000,
   commandMs: 4_000,
@@ -83,6 +89,10 @@ export const TIMING = {
 const KEEP_ALIVE_MIN_MODEL = 50;
 
 export interface SessionHooks {
+  /** Shared by all cameras of the page. */
+  line?: ConnectLine;
+  /** Whether any other camera is connected now. */
+  othersConnected?(): boolean;
   onChange(snapshot: CameraSnapshot): void;
   onEvent(event: SessionEvent): void;
   now?: () => number;
@@ -134,6 +144,8 @@ export class CameraSession {
   #lastFailure: ConnectFailure | null = null;
   /** The operator ended the automatic retries: only a manual retry may connect again. */
   #retryHeld = false;
+  /** Attempts in a row in which the camera could not be reached in time. */
+  #silentAttempts = 0;
   /** A sleep command handed to the radio, until something shows the camera is staying awake. */
   #sleepSent: { at: number; written: boolean } | null = null;
   /** A start was handed to the radio and no status has reported on encoding since. */
@@ -150,6 +162,7 @@ export class CameraSession {
   #stopEra = 0;
   /** The running delivery of an owed stop, if any. */
   #delivery: { link: LinkExchange; era: number } | null = null;
+  readonly #line: ConnectLine;
   #connecting: Promise<void> | null = null;
   #connectAbort: AbortController | null = null;
   /** The running attempt. Once superseded it ends without a report or a retry of its own. */
@@ -160,6 +173,7 @@ export class CameraSession {
     this.#device = device;
     this.#hooks = hooks;
     this.#now = hooks.now ?? Date.now;
+    this.#line = hooks.line ?? new ConnectLine();
   }
 
   get snapshot(): CameraSnapshot {
@@ -198,7 +212,7 @@ export class CameraSession {
     if (this.#connecting && this.#phase === 'connecting') return this.#connecting;
     this.#clearRetry();
     this.#retryHeld = false;
-    this.#retryAttempt = 0;
+    this.#retryAttempt = this.#silentAttempts = 0;
     const running = this.#connecting;
     if (!running) return this.#connect('connecting', TIMING.connectFirstMs);
     this.#attempt.superseded = true;
@@ -528,14 +542,27 @@ export class CameraSession {
     const abort = new AbortController();
     this.#connectAbort = abort;
     const attempt = (this.#attempt = { superseded: false });
-    // The deadline covers connecting and subscribing. On expiry the transport
-    // cancels the attempt and settles before any other attempt may start.
-    const deadline = setTimeout(() => abort.abort(new OpTimeout('connect')), deadlineMs);
+    // The deadlines cover connecting and subscribing, not the wait for other cameras. On expiry
+    // the transport cancels the attempt and settles before any other attempt may start.
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    let reach: ReturnType<typeof setTimeout> | undefined;
+    let leaveLine = (): void => {};
+    let reached = false;
     let link: LinkExchange | null = null;
     try {
       try {
+        const byHand = this.#phase === 'connecting';
+        leaveLine = await this.#line.enter(abort.signal, byHand || this.#stopWanted);
+        const late = (): void => abort.abort(new OpTimeout('connect'));
+        deadline = setTimeout(late, deadlineMs);
+        reach = setTimeout(late, byHand ? TIMING.reachFirstMs : TIMING.reachRetryMs);
         const opened = await this.#device.connect(
           {
+            onConnected: () => {
+              reached = true;
+              clearTimeout(reach);
+              leaveLine();
+            },
             onPacket: (channel, packet) => {
               if (epoch === this.#epoch) this.#link?.feed(channel, packet);
             },
@@ -552,6 +579,8 @@ export class CameraSession {
         });
       } finally {
         clearTimeout(deadline);
+        clearTimeout(reach);
+        leaveLine();
         if (this.#connectAbort === abort) this.#connectAbort = null;
       }
       if (this.#disposed || attempt.superseded) {
@@ -565,7 +594,7 @@ export class CameraSession {
       await this.#initialise();
       if (this.#disposed) return;
       if (this.#link !== link) throw new Error('link lost during initialisation');
-      this.#retryAttempt = 0;
+      this.#retryAttempt = this.#silentAttempts = 0;
       this.#retryAt = null;
       this.#lastError = null;
       this.#lastFailure = null;
@@ -582,6 +611,7 @@ export class CameraSession {
       this.#lastError = during;
       this.#lastFailure = { reason: classify(error), detail: describe(error) };
       this.#hooks.onEvent({ type: 'connect-failed', reason: this.#lastFailure.reason, message: this.#lastFailure.detail });
+      this.#silentAttempts = !reached && this.#lastFailure.reason === 'timeout' ? this.#silentAttempts + 1 : 0;
       this.#scheduleRetry();
     }
   }
@@ -823,11 +853,14 @@ export class CameraSession {
   }
 
   #scheduleRetry(): void {
-    const delay = TIMING.backoffMs[this.#retryAttempt] ?? (this.#stopWanted && this.#knownRecording() ? TIMING.owedStopRetryMs : undefined);
-    if (delay === undefined) {
+    // Only a camera that has to be stopped is worth trying for ever, and worth the time of the others.
+    const mustStop = this.#stopWanted && this.#knownRecording();
+    const inTheWay = this.#silentAttempts >= TIMING.silentAttempts && (this.#hooks.othersConnected?.() ?? false);
+    const delay = mustStop && inTheWay ? TIMING.owedStopRetryMs : (TIMING.backoffMs[this.#retryAttempt] ?? (mustStop ? TIMING.owedStopRetryMs : undefined));
+    if (delay === undefined || (inTheWay && !mustStop)) {
       this.#retryAt = null;
       this.#setPhase('disconnected');
-      this.#hooks.onEvent({ type: 'retry-exhausted' });
+      this.#hooks.onEvent({ type: delay === undefined ? 'retry-exhausted' : 'retry-gave-way' });
       return;
     }
     this.#retryAttempt = Math.min(this.#retryAttempt + 1, TIMING.backoffMs.length);

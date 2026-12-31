@@ -183,6 +183,7 @@ export class MockCamera implements DeviceHandle {
       const connecting = this.#gattConnect();
       try {
         await abortable(connecting, signal);
+        listeners.onConnected?.();
         if (this.config.subscribeMs > 0) {
           await abortable(new Promise((r) => setTimeout(r, this.config.subscribeMs)), signal);
         }

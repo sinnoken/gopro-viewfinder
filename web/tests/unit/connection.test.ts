@@ -32,14 +32,14 @@ describe('1. pairing takes time', () => {
   it('still gives up on a connection that never completes, and automatic retries give up sooner', async () => {
     const { session, events } = rig({ connectMs: 10 * 60_000 });
     void session.start();
-    await vi.advanceTimersByTimeAsync(TIMING.connectFirstMs - 1_000);
+    await vi.advanceTimersByTimeAsync(TIMING.reachFirstMs - 1_000);
     expect(session.snapshot.phase).toBe('connecting');
     await vi.advanceTimersByTimeAsync(1_100);
     expect(session.snapshot.phase).toBe('reconnecting');
     expect(events.filter((e) => e.type === 'connect-failed')).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(1_000 + TIMING.connectRetryMs + 200);
+    await vi.advanceTimersByTimeAsync(1_000 + TIMING.reachRetryMs + 200);
     expect(events.filter((e) => e.type === 'connect-failed')).toHaveLength(2);
-    expect(TIMING.connectRetryMs).toBeLessThan(TIMING.connectFirstMs);
+    expect(TIMING.reachRetryMs).toBeLessThan(TIMING.reachFirstMs);
     session.dispose();
   });
 });

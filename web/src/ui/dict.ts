@@ -102,7 +102,7 @@ const zh = {
   'cam.modelUnknown': '機型未知',
   'cam.presetUnknown': '模式 {id}',
   'cam.presetUnsupported': '此機型不回報模式',
-  'cam.mayRecord': '這台可能仍在錄影。',
+  'cam.mayRecord': '這台可能仍在錄影，要馬上停請按相機的快門。',
   'cam.recordUnknown': '不確定這台是否在錄影。',
   'cam.stopPending': '重新連上後，若仍在錄影會自動停止。',
   'cam.stopCancel': '取消補送停止',
@@ -178,6 +178,7 @@ const zh = {
   'log.linkLost': '藍牙連線中斷',
   'log.retryScheduled': '{seconds} 秒後進行第 {attempt} 次重試',
   'log.retryExhausted': '自動重試已達上限，請手動重試',
+  'log.retryGaveWay': '一直連不上，已停止自動重試，免得影響其他相機。請手動重試',
   'log.connectFailed': '連線失敗。{help}',
   'log.modelKnown': '已取得機型（{model}）',
 
@@ -345,7 +346,7 @@ const en: Record<Key, string> = {
   'cam.modelUnknown': 'Unknown model',
   'cam.presetUnknown': 'Mode {id}',
   'cam.presetUnsupported': 'Mode not reported by this model',
-  'cam.mayRecord': 'This camera may still be recording. ',
+  'cam.mayRecord': 'This camera may still be recording; press its shutter button to stop it now. ',
   'cam.recordUnknown': 'Not known whether this camera is recording. ',
   'cam.stopPending': 'If it is, it will be stopped once it reconnects.',
   'cam.stopCancel': 'Cancel the stop',
@@ -421,6 +422,7 @@ const en: Record<Key, string> = {
   'log.linkLost': 'Bluetooth link lost',
   'log.retryScheduled': 'Retry {attempt} in {seconds} s',
   'log.retryExhausted': 'Automatic retries used up; retry manually',
+  'log.retryGaveWay': 'Cannot be reached; automatic retries stopped to spare the other cameras. Retry manually',
   'log.connectFailed': 'Connection failed. {help}',
   'log.modelKnown': 'Model identified ({model})',
 

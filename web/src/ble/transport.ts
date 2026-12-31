@@ -14,6 +14,8 @@ export interface CameraLink {
 }
 
 export interface LinkListeners {
+  /** Connected to the camera; its services and subscriptions, and maybe a pairing prompt, are still to come. */
+  onConnected?(): void;
   /** One notification, exactly as received, from the channel's notify characteristic. */
   onPacket(channel: Channel, packet: Uint8Array): void;
   /** The link dropped without close() being called. */

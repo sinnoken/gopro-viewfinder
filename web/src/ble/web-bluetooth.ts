@@ -133,6 +133,7 @@ export class WebBluetoothDevice implements DeviceHandle {
           }
           throw error;
         }
+        listeners.onConnected?.();
 
         const service = await abortable(server.getPrimaryService(SERVICE_CONTROL_QUERY), signal);
         const writers = new Map<Channel, BluetoothRemoteGATTCharacteristic>();

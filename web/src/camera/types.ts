@@ -96,6 +96,8 @@ export type SessionEvent =
   | { type: 'link-lost' }
   | { type: 'retry-scheduled'; attempt: number; delayMs: number }
   | { type: 'retry-exhausted' }
+  /** Given up early, so that the attempts don't get in the way of cameras that are connected. */
+  | { type: 'retry-gave-way' }
   | { type: 'connect-failed'; reason: FailureReason; message: string }
   | { type: 'model-known'; model: string }
   | { type: 'preset-status-unsupported' }
