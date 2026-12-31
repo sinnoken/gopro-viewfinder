@@ -82,17 +82,17 @@ public class PreviewActivity extends AppCompatActivity {
 
         textView_mode_preset.setText(_mode_preset);
 
-        if (streamingDevice.isRecording && rec_icon.getVisibility() == View.INVISIBLE) {
+        if (streamingDevice.status.isRecording && rec_icon.getVisibility() == View.INVISIBLE) {
             rec_icon.setVisibility(View.VISIBLE);
             rec_icon.startAnimation(fadeAnimation);
-        } else if (!streamingDevice.isRecording && rec_icon.getVisibility() == View.VISIBLE) {
+        } else if (!streamingDevice.status.isRecording && rec_icon.getVisibility() == View.VISIBLE) {
             rec_icon.clearAnimation();
             rec_icon.setVisibility(View.INVISIBLE);
         }
     }
 
     public void onShutterClick(View v) {
-        if (streamingDevice.isRecording) streamingDevice.shutterOff();
+        if (streamingDevice.status.isRecording) streamingDevice.shutterOff();
         else streamingDevice.shutterOn();
     }
 

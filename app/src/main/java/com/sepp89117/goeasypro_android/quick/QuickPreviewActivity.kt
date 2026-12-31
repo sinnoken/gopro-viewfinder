@@ -319,22 +319,22 @@ class QuickPreviewActivity : AppCompatActivity() {
                 val problem = try {
                     showStream(device, stuck)
                 } catch (e: QuickFailure) {
-                    if (!device.isRecording) throw e
+                    if (!device.status.isRecording) throw e
                     e.detail.orEmpty()
                 }
                 if (!device.isWifiConnected) return
 
-                if (device.isRecording) {
+                if (device.status.isRecording) {
                     // The camera ends the preview when recording starts. Some give it again when asked. Others say that
                     // they can't; asking these would even keep the picture from coming back after the recording.
-                    if (device.previewAvailable && ++triesWhileRecording <= 3) {
+                    if (device.status.previewAvailable && ++triesWhileRecording <= 3) {
                         stuck = false
                         Log.i(TAG, "Preview ended while recording: $problem. Asking again")
                         delay(500)
                         continue
                     }
                     state = QuickState.RecordingBlind(device.displayName)
-                    while (device.isRecording) {
+                    while (device.status.isRecording) {
                         if (!device.isWifiConnected) return
                         watch(device)
                         delay(300)
@@ -345,13 +345,13 @@ class QuickPreviewActivity : AppCompatActivity() {
                     // Up to HERO11, a recording that started during the preview has blocked the camera's stream
                     stuck = !endedPreview && device.modelID < GoProDevice.HERO12_BLACK
                     endedPreview = false
-                    withTimeoutOrNull(10_000) { while (!device.previewAvailable) delay(200) }
+                    withTimeoutOrNull(10_000) { while (!device.status.previewAvailable) delay(200) }
                     delay(1_000)
                     continue
                 }
 
                 triesWhileRecording = 0
-                withTimeoutOrNull(10_000) { while (!device.previewAvailable) delay(200) }
+                withTimeoutOrNull(10_000) { while (!device.status.previewAvailable) delay(200) }
                 endedPreview = false
                 // Accepted, but nothing came: the camera's stream may be blocked, see above
                 stuck = problem == NO_PICTURE && !stuck
@@ -372,7 +372,7 @@ class QuickPreviewActivity : AppCompatActivity() {
     /** Runs one stream and returns why it ended. */
     private suspend fun showStream(device: GoProDevice, stuck: Boolean): String {
         // While recording, the shutter button must stay
-        if (!device.isRecording) state = QuickState.Working(R.string.quick_step_stream, device.displayName)
+        if (!device.status.isRecording) state = QuickState.Working(R.string.quick_step_stream, device.displayName)
         stopCameraStream(device)
 
         var problem: String? = null
@@ -385,7 +385,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
             override fun onFirstFrame() {
                 live = true
-                Log.i(TAG, "First picture, recording: ${device.isRecording}")
+                Log.i(TAG, "First picture, recording: ${device.status.isRecording}")
                 prefs.edit().putString("last_camera", device.btMacAddress).apply()
             }
 
@@ -401,15 +401,15 @@ class QuickPreviewActivity : AppCompatActivity() {
         try {
             state = QuickState.Preview(device, view)
             device.setSettingsListener(this) {} // being listened to, the device asks for its settings more often
-            val wasRecording = device.isRecording
+            val wasRecording = device.status.isRecording
             val startedAt = SystemClock.elapsedRealtime()
             manager.startStream()
             while (device.isWifiConnected) {
-                if (device.isRecording != wasRecording) return RECORDING_CHANGED
+                if (device.status.isRecording != wasRecording) return RECORDING_CHANGED
                 problem?.let { return it }
                 watch(device)
                 val stoodStill = SystemClock.elapsedRealtime() - manager.lastFrameAt.coerceAtLeast(startedAt)
-                val patience = if (live) 2_500 else if (device.isRecording) 5_000 else 8_000
+                val patience = if (live) 2_500 else if (device.status.isRecording) 5_000 else 8_000
                 if (stoodStill > patience) return if (live) "timeout" else NO_PICTURE
                 delay(300)
             }
@@ -426,15 +426,15 @@ class QuickPreviewActivity : AppCompatActivity() {
      * and a camera in an awkward place may well lose Bluetooth first.
      */
     private fun watch(device: GoProDevice) {
-        recording = device.isRecording
-        recordingSeconds = device.recordingSeconds
+        recording = device.status.isRecording
+        recordingSeconds = device.status.recordingSeconds
         readout = Readout.of(device, words)
-        battery = if (device.batteryKnown) device.remainingBatteryPercent else -1
-        charging = device.isCharging
-        noBattery = device.hasNoBattery()
-        minutesLeft = device.remainingVideoSeconds.let { if (it < 0) -1 else it / 60 }
+        battery = if (device.status.batteryKnown) device.status.remainingBatteryPercent else -1
+        charging = device.status.isCharging
+        noBattery = device.status.hasNoBattery()
+        minutesLeft = device.status.remainingVideoSeconds.let { if (it < 0) -1 else it / 60 }
         bluetooth = device.btConnectionStage == GoProDevice.BT_CONNECTED
-        if (bluetooth) hot = device.isHot // without Bluetooth the last word stands
+        if (bluetooth) hot = device.status.isHot // without Bluetooth the last word stands
         val now = SystemClock.elapsedRealtime()
         if (device.btConnectionStage == GoProDevice.BT_NOT_CONNECTED && now - lastReconnect > 5_000) {
             lastReconnect = now
@@ -534,7 +534,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     private fun toggleShutter() {
         val device = current ?: return
-        if (device.isRecording) return device.shutterOff()
+        if (device.status.isRecording) return device.shutterOff()
         // Up to HERO11, a recording started during the preview blocks the preview until the camera is restarted
         // Without Bluetooth the start can't go out: the camera says so, and the preview stays
         if (!live || device.btConnectionStage < GoProDevice.BT_FETCHING_DATA || device.modelID >= GoProDevice.HERO12_BLACK) return device.shutterOn()

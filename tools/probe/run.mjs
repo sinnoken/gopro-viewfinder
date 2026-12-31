@@ -61,7 +61,7 @@ try {
   const out = await page.evaluate(() => probe.out);
   out.host = `${process.platform} ${process.arch}`;
   mkdirSync(o.out, { recursive: true });
-  const file = join(o.out, `${out.camera.modelName.replace(/\W+/g, '')}-${out.camera.firmware}-${process.platform}-${out.startedAt.slice(0, 16).replace(/\D/g, '')}.json`);
+  const file = join(o.out, `${out.camera.modelName.replace(/\W+/g, '')}-${out.camera.firmware}-${process.platform}-${out.startedAt.slice(0, 19).replace(/\D/g, '')}.json`);
   writeFileSync(file, JSON.stringify(out, null, 1));
   console.log(`\n結果：${file}`);
   if (out.reconnect.length) console.log(`重連：${out.reconnect.filter((r) => r.ok).length} / ${out.reconnect.length} 成功`);

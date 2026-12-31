@@ -740,7 +740,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean checkPreviewRequirements(GoProDevice goProDevice) {
-        if (goProDevice.isBusy) {
+        if (goProDevice.status.isBusy) {
             runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_cam_busy), Toast.LENGTH_SHORT).show());
             goProDevice.queryAllStatusValues();
             return false;
@@ -886,7 +886,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        if (goProDevice.isBusy) {
+        if (goProDevice.status.isBusy) {
             runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_cam_busy), Toast.LENGTH_SHORT).show());
             goProDevice.queryAllStatusValues();
             return;

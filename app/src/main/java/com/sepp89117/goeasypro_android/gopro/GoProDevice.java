@@ -208,16 +208,9 @@ public class GoProDevice {
     public GoProtoPreset protoPreset = null;
     public GoMode mode;
 
-    public int remainingBatteryPercent = 0;
-    /** The camera has told its battery level; 0 then means that it runs on USB without a battery. */
-    public boolean batteryKnown = false;
-    /** Null until the camera tells whether it has a battery in it. */
-    private volatile Boolean batteryPresent = null;
+    /** Battery, recording, temperature and so on, as the camera reports them. */
+    public final CameraStatus status = new CameraStatus();
     public String remainingMemory;
-    /** Recording time left on the card with the current settings, -1 while unknown. */
-    public int remainingVideoSeconds = -1;
-    /** Length of the running recording, 0 while there is none. */
-    public volatile int recordingSeconds = 0;
     private boolean autoValueUpdatesRegistered = false;
     public int btRssi = 0;
     private Date lastKeepAlive = new Date();
@@ -243,15 +236,6 @@ public class GoProDevice {
     private final ResponseAssembler responseAssembler = new ResponseAssembler();
     private boolean communicationInitiated = false;
     public boolean camBtAvailable = false;
-    public boolean isBusy = false;
-    public boolean isRecording = false;
-    public boolean isCharging = false;
-    /** False while the camera says that it gives no preview, e.g. a HERO10 during a recording. A HERO12 does give one. */
-    public volatile boolean previewAvailable = true;
-    private volatile boolean encodingKnown = false;
-    private volatile boolean encoding = false;
-    public boolean isHot = false;
-    public boolean isCold = false;
     public boolean firmwareChecked = false;
     public boolean providesAvailableOptions = true;
     private final Application _application;
@@ -865,10 +849,8 @@ public class GoProDevice {
     private void parseBtResponsePack(byte[] byteArray) {
         int commandId = byteArray[0] & 0xFF;
         //int error = byteArray[1];
-        int nextStart = 2;
 
         ByteBuffer byteBuffer;
-        int nextLen;
 
         switch (commandId) {
             case 13:
@@ -908,96 +890,24 @@ public class GoProDevice {
                 return;
             case 60:
                 // Hardware info -> Model ID, model name, board type, firmware version, serial number, AP SSID, AP MAC Address
-                nextLen = byteArray[nextStart];
-
-                // Model ID
-                byteBuffer = ByteBuffer.allocate(nextLen);
-                byteBuffer.put(byteArray, nextStart + 1, nextLen);
-                byteBuffer.flip();
-                modelID = byteBuffer.getInt();
+                CameraMessage.HardwareInfo info = new CameraMessage.HardwareInfo(byteArray);
+                modelID = info.modelId;
                 handleModelId();
-
-                nextStart = nextStart + 1 + nextLen;
-                nextLen = byteArray[nextStart];
-
-                // model name
-                byteBuffer = ByteBuffer.allocate(nextLen);
-                byteBuffer.put(byteArray, nextStart + 1, nextLen);
-                modelName = new String(byteBuffer.array(), StandardCharsets.UTF_8).trim();
+                modelName = info.modelName;
                 sharedPreferences.edit().putString("model_name_" + btDeviceName, modelName).apply();
-
-                nextStart = nextStart + 1 + nextLen;
-                nextLen = byteArray[nextStart];
-
-                // board type
-                byteBuffer = ByteBuffer.allocate(nextLen);
-                byteBuffer.put(byteArray, nextStart + 1, nextLen);
-                boardType = new String(byteBuffer.array(), StandardCharsets.UTF_8).trim();
-
-                nextStart = nextStart + 1 + nextLen;
-                nextLen = byteArray[nextStart];
-
-                // firmware
-                byteBuffer = ByteBuffer.allocate(nextLen);
-                byteBuffer.put(byteArray, nextStart + 1, nextLen);
-                fwVersion = new String(byteBuffer.array(), StandardCharsets.UTF_8).trim();
-
-                nextStart = nextStart + 1 + nextLen;
-                nextLen = byteArray[nextStart];
-
-                // serial number
-                byteBuffer = ByteBuffer.allocate(nextLen);
-                byteBuffer.put(byteArray, nextStart + 1, nextLen);
-                serialNumber = new String(byteBuffer.array(), StandardCharsets.UTF_8).trim();
-
-                nextStart = nextStart + 1 + nextLen;
-                nextLen = byteArray[nextStart];
-
-                // AP SSID
-                byteBuffer = ByteBuffer.allocate(nextLen);
-                byteBuffer.put(byteArray, nextStart + 1, nextLen);
-                wifiSSID = new String(byteBuffer.array(), StandardCharsets.UTF_8).trim();
+                boardType = info.boardType;
+                fwVersion = info.firmware;
+                serialNumber = info.serialNumber;
+                wifiSSID = info.ssid;
                 saveNewDisplayName(wifiSSID);
-
-                nextStart = nextStart + 1 + nextLen;
-                nextLen = byteArray[nextStart];
-
-                // AP MAC Address
-                byteBuffer = ByteBuffer.allocate(nextLen);
-                byteBuffer.put(byteArray, nextStart + 1, nextLen);
-                StringBuilder sb = new StringBuilder(new String(byteBuffer.array(), StandardCharsets.UTF_8).trim());
-                sb.insert(2, ':');
-                sb.insert(5, ':');
-                sb.insert(8, ':');
-                sb.insert(11, ':');
-                sb.insert(14, ':');
-                wifiBSSID = sb.toString().toUpperCase();
+                wifiBSSID = info.mac.replaceAll("(..)(?=.)", "$1:").toUpperCase();
                 return;
             case 83:
                 // response for registerForAllStatusValueUpdates()
                 autoValueUpdatesRegistered = true;
             case 147: // 0x93: status values pushed by the camera
             case 19:
-                // All status values
-                for (int index = nextStart; index < byteArray.length; ) {
-                    int statusID = byteArray[index] & 0xff;
-
-                    if (byteArray.length > index + 1)
-                        nextLen = byteArray[index + 1] & 0xff;
-                    else
-                        break;
-
-                    if (byteArray.length < index + 2 + nextLen)
-                        break;
-
-                    if (nextLen > 0) {
-                        byteBuffer = ByteBuffer.allocate(nextLen);
-                        byteBuffer.put(byteArray, index + 2, nextLen);
-                        handleStatusData(statusID, byteBuffer);
-                    }
-
-                    index += nextLen + 2;
-                }
+                for (CameraMessage.Value value : CameraMessage.values(byteArray)) handleStatusData(value);
                 return;
             case 162:
             case 50:
@@ -1009,20 +919,7 @@ public class GoProDevice {
                     // Available option IDs for all settings
                     ArrayList<Pair<Integer, Integer>> newOptions = new ArrayList<>();
 
-                    for (int index = nextStart; index < byteArray.length; ) {
-                        int settingId = byteArray[index] & 0xff;
-                        if (byteArray.length > index + 1) nextLen = byteArray[index + 1];
-                        else break;
-
-                        if (nextLen > 0) {
-                            if (byteArray.length < index + 2 + nextLen) break;
-                            int optionId = GoProProtocol.settingValue(byteArray, index + 2, nextLen);
-
-                            newOptions.add(new Pair<>(settingId, optionId));
-                        }
-
-                        index += nextLen + 2;
-                    }
+                    for (CameraMessage.Value value : CameraMessage.values(byteArray)) newOptions.add(new Pair<>(value.id, (int) value.number()));
                     availableSettingsOptions = newOptions;
                 }
 
@@ -1034,24 +931,9 @@ public class GoProDevice {
                 // The screens read goSettings from other threads: replace it only when the new list is complete
                 ArrayList<GoSetting> newSettings = new ArrayList<>();
 
-                for (int index = nextStart; index < byteArray.length; ) {
-                    int settingID = byteArray[index] & 0xff;
-                    if (byteArray.length > index + 1) {
-                        nextLen = byteArray[index + 1];
-                        if (byteArray.length < index + 2 + nextLen) {
-                            //nextLen = byteArray.length - index - 2;
-                            break;
-                        }
-                    } else {
-                        break;
-                    }
-
-                    if (nextLen > 0) {
-                        settingLengths.put(settingID, nextLen);
-                        handleSettingData(settingID, GoProProtocol.settingValue(byteArray, index + 2, nextLen), newSettings);
-                    }
-
-                    index += nextLen + 2;
+                for (CameraMessage.Value value : CameraMessage.values(byteArray)) {
+                    settingLengths.put(value.id, value.bytes.length);
+                    handleSettingData(value.id, (int) value.number(), newSettings);
                 }
 
                 newSettings.sort(Comparator.comparing(GoSetting::getGroupName));
@@ -1147,97 +1029,43 @@ public class GoProDevice {
         return string.toString();
     }
 
-    private void setRecording(int seconds) {
-        recordingSeconds = seconds;
-
-        boolean wasRecording = isRecording;
-        isRecording = seconds != 0;
-
-        if (isRecording && !wasRecording) {
-            ShutterLog.logShutter(_context, displayName, "started");
+    private void handleStatusData(CameraMessage.Value value) {
+        boolean wasRecording = status.isRecording;
+        status.apply(value);
+        if (status.isRecording != wasRecording) {
+            ShutterLog.logShutter(_context, displayName, status.isRecording ? "started" : "stopped");
             // Without a word about encoding, missing progress is the only sign of the end
-            if (!encodingKnown) initShutterWatchdog();
-        } else if (!isRecording && wasRecording) {
-            ShutterLog.logShutter(_context, displayName, "stopped");
+            if (status.isRecording && !status.tellsEncoding()) initShutterWatchdog();
         }
-    }
 
-    /** Runs on USB alone. A camera that doesn't tell and still answers at 0% has no battery either. */
-    public boolean hasNoBattery() {
-        return batteryPresent != null ? !batteryPresent : batteryKnown && remainingBatteryPercent == 0;
-    }
-
-    private void handleStatusData(int statusID, ByteBuffer buffer) {
-        switch (statusID) {
-            case 1:
-                batteryPresent = buffer.get(0) != 0;
-                break;
-            case 2:
-                isCharging = buffer.get(0) == 4;
-                break;
-            case 6:
-                isHot = buffer.get(0) != 0;
-                break;
-            case 85:
-                isCold = buffer.get(0) != 0;
-                break;
-            case 8: // Is the camera busy?
-                isBusy = buffer.get(0) != 0;
-                break;
-            case 55: // Is the preview available with what the camera is doing now?
-                previewAvailable = buffer.get(0) != 0;
-                Log.i("GoProDevice", "Preview available: " + previewAvailable + ", recording: " + isRecording);
-                break;
-            case 10: // Is the camera encoding? Also true for the moment of a photo
-                encoding = buffer.get(0) != 0;
-                encodingKnown = true;
-                if (!encoding) setRecording(0);
-                break;
+        switch (value.id) {
             case 13: // Video progress counter
                 lastVideoProgressReceived = new Date();
-                buffer.flip();
-                int videoProgress = buffer.getInt();
-                setRecording(encodingKnown && !encoding ? 0 : videoProgress);
-                break;
-            case 35: // Remaining video time in seconds as integer
-                buffer.flip();
-                if (buffer.remaining() >= 4) remainingVideoSeconds = buffer.getInt();
                 break;
             case 43:
             case 89:
-                int modeId = buffer.get(0);
-                mode = new GoMode(_context, modeId);
+                mode = new GoMode(_context, value.bytes[0]);
                 break;
-            case 54: // Remaining space on the sdcard in Kilobytes as integer
-                buffer.flip();
-                long memBytes = buffer.getLong();
-                if (memBytes != 0) remainingMemory = getReadableFileSize(memBytes * 1024);
-                else remainingMemory = res.getString(R.string.str_NA);
+            case 54: // Remaining space on the sdcard in Kilobytes
+                remainingMemory = value.isTrue() ? getReadableFileSize(value.number() * 1024) : res.getString(R.string.str_NA);
                 break;
-            case 69: // AP state as boolean
-                wifiApState = (int) buffer.get(0);
+            case 55: // Is the preview available with what the camera is doing now?
+                Log.i("GoProDevice", "Preview available: " + status.previewAvailable + ", recording: " + status.isRecording);
                 break;
-            case 70: // Internal battery percentage as percent
-                remainingBatteryPercent = buffer.get(0);
-                batteryKnown = true;
+            case 69: // AP state
+                wifiApState = (int) value.number();
                 break;
-            case 97: // Current Preset ID as integer
-                buffer.flip();
-                int presetID = buffer.getInt();
+            case 97: // Current Preset ID
+                int presetID = (int) value.number();
                 preset = new GoPreset(_context, presetID);
                 selectProtoPreset(presetID);
                 break;
-            case 114: // Camera control status ID as integer
+            case 114:
                 // 0: Camera Idle: No one is attempting to change camera settings
                 // 1: Camera Control: Camera is in a menu or changing settings. To intervene, app must request control
                 // 2: Camera External Control: An outside entity (app) has control and is in a menu or modifying settings
-                int ccStatus = buffer.get(0);
-                if (ccStatus == 0) {
-                    getCurrentPreset();
-                }
+                if (!value.isTrue()) getCurrentPreset();
                 break;
-            /*default:
-                Log.e("handleStatusData", String.format("unhandled statusID 0x%02X received", statusID));*/
         }
     }
 
@@ -1381,16 +1209,7 @@ public class GoProDevice {
         provisioningState = NetworkManagement.EnumProvisioning.PROVISIONING_UNKNOWN;
 
         wifiApState = -1;
-        isHot = false;
-        isCold = false;
-        previewAvailable = true;
-        encodingKnown = false;
-        batteryPresent = null; // a battery can be put in or taken out while we are away
-        // While the preview runs on over WiFi, the last word stands until Bluetooth is back
-        if (!isWifiConnected()) {
-            isRecording = false;
-            recordingSeconds = 0;
-        }
+        status.disconnected(isWifiConnected());
 
         notifyDataChanged();
 
@@ -1589,17 +1408,24 @@ public class GoProDevice {
         return new byte[]{0x09, 0x0d, 0x07, yyH, yyL, (byte) month, (byte) day, (byte) hour, (byte) minute, (byte) second};
     }
 
+    /**
+     * What an entry of the old mode menu is called on HERO9 and later, best match first. Measured: none of them lists a
+     * preset for time lapse photos, and only HERO9 one for night lapse photos. There, it is a format of the time lapse.
+     */
+    static int[] flatModes(int mode, int subMode) {
+        if (mode == 0) return subMode == 0 ? new int[]{12} : new int[]{13};
+        if (mode == 1) return subMode == 1 ? new int[]{17, 16} : new int[]{18};
+        return subMode == 0 ? new int[]{19} : subMode == 1 ? new int[]{20, 13} : new int[]{21, 26};
+    }
+
     /** HERO9 and later have presets instead of modes: loads the first one of that kind that the camera lists. */
     private void loadPresetOfMode(int mode, int subMode) {
-        List<PresetStatus.EnumFlatMode> wanted;
-        if (mode == 0) wanted = subMode == 0 ? Arrays.asList(PresetStatus.EnumFlatMode.FLAT_MODE_VIDEO) : Arrays.asList(PresetStatus.EnumFlatMode.FLAT_MODE_TIME_LAPSE_VIDEO);
-        else if (mode == 1) wanted = subMode == 1 ? Arrays.asList(PresetStatus.EnumFlatMode.FLAT_MODE_PHOTO, PresetStatus.EnumFlatMode.FLAT_MODE_PHOTO_SINGLE) : Arrays.asList(PresetStatus.EnumFlatMode.FLAT_MODE_PHOTO_NIGHT);
-        else wanted = Arrays.asList(subMode == 0 ? PresetStatus.EnumFlatMode.FLAT_MODE_PHOTO_BURST : subMode == 1 ? PresetStatus.EnumFlatMode.FLAT_MODE_TIME_LAPSE_PHOTO : PresetStatus.EnumFlatMode.FLAT_MODE_NIGHT_LAPSE_PHOTO);
-
-        for (GoProtoPreset listed : goProtoPresets) {
-            if (wanted.contains(listed.getMode())) {
-                setPresetById(listed.getId());
-                return;
+        for (int wanted : flatModes(mode, subMode)) {
+            for (GoProtoPreset listed : goProtoPresets) {
+                if (wanted == listed.getMode()) {
+                    setPresetById(listed.getId());
+                    return;
+                }
             }
         }
         showToast(String.format(res.getString(R.string.str_mode_not_offered), displayName), Toast.LENGTH_SHORT);
@@ -2244,7 +2070,7 @@ public class GoProDevice {
                 long now = new Date().getTime();
 
                 if (now - lastVideoProgressReceived.getTime() > 1500) {
-                    isRecording = false;
+                    status.recordingEnded();
                     shutterWatchdogTimer.cancel();
                     shutterWatchdogTimer.purge();
                 }
@@ -2274,7 +2100,7 @@ public class GoProDevice {
 
                 // Send "keep alive" every 60 or 3 seconds
                 if (now - lastKeepAlive.getTime() > keepAliveInterval) {
-                    if (!isRecording && (!((MyApplication) _application).isAppPaused() || ((MyApplication) _application).shouldKeptAliveWhenPaused()))
+                    if (!status.isRecording && (!((MyApplication) _application).isAppPaused() || ((MyApplication) _application).shouldKeptAliveWhenPaused()))
                         keepAlive();
                     lastKeepAlive = new Date();
                 }
@@ -2321,7 +2147,7 @@ public class GoProDevice {
                 }
 
                 // Read "Battery level"
-                if ((!autoValueUpdatesRegistered || remainingBatteryPercent == 0) && now - lastBatteryRead.getTime() > 10000) {
+                if ((!autoValueUpdatesRegistered || status.remainingBatteryPercent == 0) && now - lastBatteryRead.getTime() > 10000) {
                     getBatteryLevel();
                     lastBatteryRead = new Date();
                 }

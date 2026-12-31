@@ -123,7 +123,7 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
             mViewHolder.sd_symbol.setColorFilter(Color.RED); // AP not available
         }
 
-        if (goProDevice.isRecording) {
+        if (goProDevice.status.isRecording) {
             mViewHolder.shutter_symbol.startAnimation(fadeAnimation);
             mViewHolder.shutter_symbol.setVisibility(View.VISIBLE);
         } else {
@@ -160,19 +160,19 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
             modeTitle = context.getString(R.string.str_livestream_unavailable);
         }
 
-        if (goProDevice.isCold) {
+        if (goProDevice.status.isCold) {
             mViewHolder.cold_view.setVisibility(View.VISIBLE);
         } else {
             mViewHolder.cold_view.setVisibility(View.INVISIBLE);
         }
 
-        if (goProDevice.isHot) {
+        if (goProDevice.status.isHot) {
             mViewHolder.hot_view.setVisibility(View.VISIBLE);
         } else {
             mViewHolder.hot_view.setVisibility(View.INVISIBLE);
         }
 
-        if (goProDevice.isCharging) {
+        if (goProDevice.status.isCharging) {
             mViewHolder.batt_symbol.setImageResource(R.drawable.battery_charging_symbol);
         } else {
             mViewHolder.batt_symbol.setImageResource(R.drawable.battery_std_symbol);
@@ -188,8 +188,8 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
 
             mViewHolder.rssi.setText(String.valueOf(goProDevice.btRssi));
             Locale locale = context.getResources().getConfiguration().getLocales().get(0);
-            if (goProDevice.hasNoBattery()) mViewHolder.battery.setText(R.string.quick_no_battery);
-            else mViewHolder.battery.setText(String.format(locale, "%d%%", goProDevice.remainingBatteryPercent));
+            if (goProDevice.status.hasNoBattery()) mViewHolder.battery.setText(R.string.quick_no_battery);
+            else mViewHolder.battery.setText(String.format(locale, "%d%%", goProDevice.status.remainingBatteryPercent));
             try {
                 mViewHolder.preset.setText(goProDevice.getCurrentSettingsString());
             } catch (Exception ignore) {
@@ -229,11 +229,11 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
 
             mViewHolder.memory.setText(goProDevice.remainingMemory);
 
-            if (goProDevice.hasNoBattery()) {
+            if (goProDevice.status.hasNoBattery()) {
                 mViewHolder.batt_symbol.setColorFilter(Color.GRAY);
-            } else if (goProDevice.remainingBatteryPercent > 30) {
+            } else if (goProDevice.status.remainingBatteryPercent > 30) {
                 mViewHolder.batt_symbol.setColorFilter(Color.GREEN);
-            } else if (goProDevice.remainingBatteryPercent > 5) {
+            } else if (goProDevice.status.remainingBatteryPercent > 5) {
                 mViewHolder.batt_symbol.setColorFilter(ORANGE);
             } else {
                 mViewHolder.batt_symbol.setColorFilter(Color.RED);

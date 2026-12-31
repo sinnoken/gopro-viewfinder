@@ -6,13 +6,6 @@ import java.util.List;
 public class GoProProtocol {
     private static final int MAX_PACKET = 20;
 
-    /** The value of a setting: big-endian and unsigned. Most have one byte, the time lapse intervals (30, 32) have eight. */
-    static int settingValue(byte[] message, int from, int length) {
-        long value = 0;
-        for (int i = from; i < from + length; i++) value = value << 8 | (message[i] & 0xff);
-        return (int) value;
-    }
-
     static byte[] setSettingMessage(int settingId, int value, int length) {
         byte[] msg = new byte[3 + length];
         msg[0] = (byte) (2 + length);

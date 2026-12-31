@@ -17,9 +17,9 @@ class GoProProtocolTest {
     }
 
     @Test
-    fun `setting values are unsigned and may have eight bytes`() {
-        assertEquals(137, GoProProtocol.settingValue(byteArrayOf(0, 137.toByte()), 1, 1))
-        assertEquals(3601, GoProProtocol.settingValue(byteArrayOf(0, 0, 0, 0, 0, 0, 0x0e, 0x11), 0, 8))
+    fun `setting values are unsigned and may have several bytes`() {
+        assertEquals(137L, CameraMessage.Value(176, byteArrayOf(137.toByte())).number())
+        assertEquals(3601L, CameraMessage.Value(32, byteArrayOf(0, 0, 0x0e, 0x11)).number())
         assertArrayEquals(byteArrayOf(3, 2, 1, 9), GoProProtocol.setSettingMessage(2, 9, 1))
         assertArrayEquals(byteArrayOf(10, 32, 8, 0, 0, 0, 0, 0, 0, 0x0e, 0x11), GoProProtocol.setSettingMessage(32, 3601, 8))
     }

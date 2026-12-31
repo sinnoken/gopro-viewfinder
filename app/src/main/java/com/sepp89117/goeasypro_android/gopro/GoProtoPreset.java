@@ -66,8 +66,8 @@ public class GoProtoPreset {
         return _id;
     }
 
-    PresetStatus.EnumFlatMode getMode() {
-        return _mode;
+    int getMode() {
+        return _mode.getNumber();
     }
 
     public String getPresetTitle() {
