@@ -59,10 +59,10 @@ import androidx.preference.PreferenceManager;
 import com.sepp89117.goeasypro_android.adapters.GoListAdapter;
 import com.sepp89117.goeasypro_android.gopro.GoMediaFile;
 import com.sepp89117.goeasypro_android.gopro.GoProDevice;
+import com.sepp89117.goeasypro_android.quick.QuickPreviewActivity;
 import com.sepp89117.goeasypro_android.gopro.GoProtoPreset;
 import com.sepp89117.goeasypro_android.gopro.GoSetting;
 import com.sepp89117.goeasypro_android.gopro.NetworkManagement;
-import com.sepp89117.goeasypro_android.stream.GoProStreamManager;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -105,7 +105,6 @@ public class MainActivity extends AppCompatActivity {
     private boolean inFront = false;
     private boolean appStarted = false;
 
-    private GoProStreamManager streamManager;
 
     private static final int BT_PERMISSIONS_CODE = 87;
     private static final int NOTIFICATION_PERMISSIONS_CODE = 88;
@@ -231,10 +230,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
 
-        if (streamManager != null) {
-            streamManager.stopStream();
-        }
-
         for (GoProDevice goProDevice : goProDevices) { // they'd call this dead screen
             goProDevice.setDataListener(this, null);
             goProDevice.setNetworkListener(this, null);
@@ -267,10 +262,6 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout.LayoutParams goListViewParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 3f);
             goListViewParams.setMargins(margin, 0, margin, 0);
             goListView.setLayoutParams(goListViewParams);
-
-            if (streamManager != null) {
-                streamManager.hidePlayerView();
-            }
         } else if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT) {
             linearLayout.setOrientation(LinearLayout.VERTICAL);
 
@@ -279,10 +270,6 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout.LayoutParams goListViewParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT, 3f);
             goListViewParams.setMargins(margin, margin, margin, 0);
             goListView.setLayoutParams(goListViewParams);
-
-            if (streamManager != null && streamManager.anyStreamActive()) {
-                streamManager.showPlayerView();
-            }
         }
     }
 
@@ -403,11 +390,8 @@ public class MainActivity extends AppCompatActivity {
                         // Browse storage
                         browseStorage(goProDevice);
                         break;
-                    case R.id.preview_here:
-                        startPreviewHere(goProDevice);
-                        break;
                     case R.id.preview:
-                        startPreviewActivity(goProDevice);
+                        openPreview(goProDevice);
                         break;
                     case R.id.disconnect:
                         //Disconnect
@@ -739,142 +723,8 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private boolean checkPreviewRequirements(GoProDevice goProDevice) {
-        if (goProDevice.status.isBusy) {
-            runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_cam_busy), Toast.LENGTH_SHORT).show());
-            goProDevice.queryAllStatusValues();
-            return false;
-        }
-
-        WifiManager wifi2 = (WifiManager) getSystemService(Context.WIFI_SERVICE);
-        if (wifi2 != null && !wifi2.isWifiEnabled()) {
-            if (!wifi2.setWifiEnabled(true)) {
-                runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_enable_wifi), Toast.LENGTH_SHORT).show());
-                return false;
-            }
-        }
-
-        if (!isLocationReady())
-            return false;
-
-        if (!hasWifiPermissions()) {
-            requestWifiPermissions();
-            return false;
-        }
-
-        if (Objects.equals(goProDevice.startStream_query, "")) {
-            Log.e("goProDevices", "ModelID unknown!");
-            runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_cam_unk), Toast.LENGTH_SHORT).show());
-            return false;
-        }
-
-        return true;
-    }
-
-    private void startPreviewHere(GoProDevice goProDevice) {
-        if (!checkPreviewRequirements(goProDevice)) return;
-
-        if (streamManager != null) {
-            if (streamManager.streamActive(goProDevice)) {
-                //runOnUiThread(() -> Toast.makeText(getApplicationContext(), "Stream already active", Toast.LENGTH_SHORT).show());
-                streamManager.stopStream();
-                return;
-            } else {
-                streamManager.stopStream();
-            }
-        }
-        streamManager = new GoProStreamManager(MainActivity.this, findViewById(R.id.player_view), goProDevice);
-
-        runOnUiThread(() -> Toast.makeText(getApplicationContext(), getString(R.string.str_connecting_to_wifi), Toast.LENGTH_SHORT).show());
-
-        goProDevice.connectWifi(() -> {
-            // onWifiConnected
-            if (goProDevice.isWifiConnected()) {
-                Request request = new Request.Builder().url(goProDevice.stopStream_query).build();
-
-                httpClient.newCall(request).enqueue(new Callback() {
-                    @Override
-                    public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                        Log.e("HTTP GET error", e.toString());
-                        runOnUiThread(() -> Toast.makeText(getApplicationContext(), getString(R.string.str_stream_http_get_error), Toast.LENGTH_SHORT).show());
-                    }
-
-                    @Override
-                    public void onResponse(@NonNull Call call, @NonNull Response response) {
-                        if (response.isSuccessful()) {
-                            // preview stream available
-                            runOnUiThread(() -> {
-                                streamManager.startStream();
-                            });
-                        } else if (response.code() == 404) {
-                            runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_firmware_uptodate), Toast.LENGTH_SHORT).show());
-                        } else {
-                            runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_stream_unavailable), Toast.LENGTH_SHORT).show());
-                            Log.e("HTTP GET", "Not successful. Status code: " + response.code());
-                            runOnUiThread(() -> Toast.makeText(getApplicationContext(), getString(R.string.str_stream_http_get_failed, response.code()), Toast.LENGTH_SHORT).show());
-                        }
-                        response.close();
-                    }
-                });
-            } else {
-                runOnUiThread(() -> Toast.makeText(getApplicationContext(), getString(R.string.str_camera_wifi_not_connected), Toast.LENGTH_SHORT).show());
-            }
-        });
-    }
-
-    private void startPreviewActivity(GoProDevice goProDevice) {
-        if (!checkPreviewRequirements(goProDevice)) return;
-
-        final boolean[] streamCanceled = {false};
-
-        final AlertDialog alert = new AlertDialog.Builder(MainActivity.this)
-                .setTitle(getString(R.string.str_connecting_to, goProDevice.wifiSSID))
-                .setMessage(getString(R.string.str_wait_wifi_con))
-                .setCancelable(false)
-                .setNegativeButton(getString(R.string.str_Cancel), (dialog, which) -> streamCanceled[0] = true)
-                .create();
-
-        alert.show();
-
-        goProDevice.connectWifi(() -> {
-            // onWifiConnected
-            if (goProDevice.isWifiConnected() && !streamCanceled[0]) {
-                Request request = new Request.Builder().url(goProDevice.stopStream_query).build();
-
-                httpClient.newCall(request).enqueue(new Callback() {
-                    @Override
-                    public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                        Log.e("HTTP GET error", e.toString());
-                        alert.dismiss();
-                    }
-
-                    @Override
-                    public void onResponse(@NonNull Call call, @NonNull Response response) {
-                        if (response.isSuccessful()) {
-                            // preview stream available
-                            if (!streamCanceled[0]) {
-                                runOnUiThread(() -> {
-                                    if (streamManager != null) {
-                                        streamManager.stopStream();
-                                    }
-                                    Intent previewActivityIntent = new Intent(MainActivity.this, PreviewActivity.class);
-                                    startActivity(previewActivityIntent);
-                                });
-                            }
-                        } else if (response.code() == 404) {
-                            runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_firmware_uptodate), Toast.LENGTH_SHORT).show());
-                        } else {
-                            runOnUiThread(() -> Toast.makeText(getApplicationContext(), getResources().getString(R.string.str_stream_unavailable), Toast.LENGTH_SHORT).show());
-                            Log.e("HTTP GET", "Not successful. Status code: " + response.code());
-                        }
-                        alert.dismiss();
-                        response.close();
-                    }
-                });
-            } else {
-                alert.dismiss();
-            }
-        });
+    private void openPreview(GoProDevice goProDevice) {
+        startActivity(QuickPreviewActivity.intentFor(this, goProDevice));
     }
 
     private void browseStorage(GoProDevice goProDevice) {

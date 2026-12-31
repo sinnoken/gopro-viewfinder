@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -107,6 +108,7 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) selected = intent.getStringExtra(CAMERA)
         lines = GuideLines.entries.firstOrNull { it.name == prefs.getString("lines", null) } ?: GuideLines.GRID_AND_CENTER
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -134,6 +136,15 @@ class QuickPreviewActivity : AppCompatActivity() {
                 ),
             )
         }
+    }
+
+    /** From the other screens, with the camera to show. Also comes without one, e.g. from the notification. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val camera = intent.getStringExtra(CAMERA) ?: return
+        askAgain = false
+        selected = camera
+        attempt++
     }
 
     override fun onStart() {
@@ -359,7 +370,7 @@ class QuickPreviewActivity : AppCompatActivity() {
                 stuck = problem == NO_PICTURE && !stuck
                 if (problem == RECORDING_CHANGED || SystemClock.elapsedRealtime() - startedAt > 60_000) misses = 0
                 if (++misses >= 3) throw QuickFailure(R.string.quick_error_no_picture, problem)
-                delay(1_000) // let FFmpeg release the UDP port
+                delay(1_000) // let the player release the UDP port
             }
         } finally {
             withContext(NonCancellable) {
@@ -380,7 +391,7 @@ class QuickPreviewActivity : AppCompatActivity() {
         var problem: String? = null
         live = false
         val view = StyledPlayerView(this).apply { useController = false; keepScreenOn = true }
-        val manager = GoProStreamManager(this, view, device, true, object : GoProStreamManager.Listener {
+        val manager = GoProStreamManager(this, view, device, object : GoProStreamManager.Listener {
             override fun onVideoSize(width: Int, height: Int) {
                 aspect = width.toFloat() / height
             }
@@ -598,17 +609,25 @@ class QuickPreviewActivity : AppCompatActivity() {
 
     // endregion
 
-    private companion object {
-        const val TAG = "QuickPreview"
+    companion object {
+        private const val TAG = "QuickPreview"
+        private const val CAMERA = "camera"
+
+        /** Back to this screen, which lies below the others, with the picture of this camera. */
+        @JvmStatic
+        fun intentFor(context: Context, camera: GoProDevice): Intent =
+            Intent(context, QuickPreviewActivity::class.java)
+                .putExtra(CAMERA, camera.btMacAddress)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
         /** The camera ends the preview when recording starts and when it stops. */
-        const val RECORDING_CHANGED = "recording changed"
-        const val NO_PICTURE = "no picture"
+        private const val RECORDING_CHANGED = "recording changed"
+        private const val NO_PICTURE = "no picture"
 
         /** The stream commands of the time before Open GoPro, which newer cameras still know. */
-        const val OLD_STREAM = "http://10.5.5.9/gp/gpControl/execute?p1=gpStream&c1="
+        private const val OLD_STREAM = "http://10.5.5.9/gp/gpControl/execute?p1=gpStream&c1="
 
         /** Held while an instance of this screen works with a camera, until its clean-up is done. */
-        val cameraInUse = Mutex()
+        private val cameraInUse = Mutex()
     }
 }

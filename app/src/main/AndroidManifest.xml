@@ -119,14 +119,6 @@
                 android:value="" />
         </activity>
         <activity
-            android:name=".PreviewActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:exported="false">
-            <meta-data
-                android:name="android.app.lib_name"
-                android:value="" />
-        </activity>
-        <activity
             android:name=".PairActivity"
             android:configChanges="orientation|screenSize"
             android:exported="false">

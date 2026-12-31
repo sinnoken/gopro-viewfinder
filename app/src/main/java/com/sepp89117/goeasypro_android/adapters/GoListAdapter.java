@@ -181,10 +181,7 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
         mViewHolder.model.setText(goProDevice.modelName);
 
         if (goProDevice.btConnectionStage == BT_CONNECTED) {
-            if (goProDevice.isPreviewStreaming)
-                mViewHolder.name.setTextColor(Color.GREEN);
-            else
-                mViewHolder.name.setTextColor(LIGHT_BLUE);
+            mViewHolder.name.setTextColor(LIGHT_BLUE);
 
             mViewHolder.rssi.setText(String.valueOf(goProDevice.btRssi));
             Locale locale = context.getResources().getConfiguration().getLocales().get(0);

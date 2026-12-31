@@ -248,7 +248,6 @@ public class GoProDevice {
     private final Set<byte[]> partsWithoutAnswer = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
     public Calendar deviceTime;
     public boolean shouldNotBeReconnected = false;
-    public boolean isPreviewStreaming = false;
 
     // Used to suppress "unexpected disconnect" notifications for user/app initiated disconnects.
     private boolean expectedDisconnect = false;

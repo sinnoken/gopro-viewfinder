@@ -95,7 +95,6 @@
     <string name="str_Wifi_permission_required">WLAN-Berechtigung ist erforderlich, um GoPros zu verbinden!</string>
     <string name="str_BT_permission_required">Bluetooth-Berechtigung ist erforderlich, um GoPros zu verbinden!</string>
     <string name="str_powered_on">Etwas ist schiefgelaufen. Ist %1$s eingeschaltet?</string>
-    <string name="str_stream_unavailable">Der Vorschaustream ist derzeit nicht verfügbar!</string>
     <string name="str_firmware_uptodate">Funktioniert nicht! Ist eine SD-Karte eingelegt und die GoPro-Firmware auf dem neuesten Stand?</string>
     <string name="str_dl_completed">Download abgeschlossen!</string>
     <string name="str_need_permissions">Zuerst Berechtigungen erforderlich!</string>
@@ -177,7 +176,6 @@
     <string name="str_disconnect">Trennen</string>
     <string name="str_delete_device">Entfernen</string>
     <string name="str_media">Medien</string>
-    <string name="str_start_live_preview">Live-Vorschau</string>
     <string name="str_preview">Vorschau</string>
     <string name="str_browse_storage">Speicher</string>
     <string name="str_device_settings">Einstellungen</string>
@@ -205,8 +203,6 @@
 
     <string name="str_gopro_placeholder">GoPro 0000</string>
     <string name="str_sync">Synchronisieren</string>
-    <string name="str_mode_preset_multiline">Modus
-Preset</string>
     <string name="str_rtmp_url">RTMP-URL</string>
     <string name="str_filename">DATEINAME</string>
     <string name="str_date">DATUM</string>
@@ -228,9 +224,6 @@ Preset</string>
     <string name="str_sync_wait_message">Bitte warten, bis alle Kameras synchronisiert wurden!</string>
     <string name="str_min_8_chars_required">Mindestens 8 Zeichen erforderlich!</string>
     <string name="str_ap_password_title">AP-Passwort</string>
-    <string name="str_connecting_to_wifi">Verbinde mit WLAN…</string>
-    <string name="str_stream_http_get_error">Stream-HTTP-GET-Fehler</string>
-    <string name="str_stream_http_get_failed">Stream-HTTP-GET fehlgeschlagen (%1$d)</string>
     <string name="str_camera_wifi_not_connected">Kamera-WLAN nicht verbunden.</string>
     <string name="str_app_update_available_title">App-Update verfuegbar</string>
     <string name="str_app_update_available_message">Ein neues Update fuer diese App ist verfuegbar.

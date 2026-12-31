@@ -33,8 +33,6 @@
     <string name="quick_recording_blind">● Recording. The camera gives no picture right now.</string>
     <string name="quick_hot">Camera overheating</string>
     <string name="quick_camera_battery">Camera battery: %1$d percent</string>
-    <string name="quick_direct_title">Direct preview</string>
-    <string name="quick_direct_desc">Android receives the picture itself, without FFmpeg. Shorter delay. Switch it off if the picture stays black.</string>
     <string name="quick_label_battery">BATT</string>
     <string name="quick_no_battery">No batt.</string>
     <string name="quick_label_shutter">SHUTTER</string>

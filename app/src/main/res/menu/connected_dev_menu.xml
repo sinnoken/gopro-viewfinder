@@ -3,8 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:context=".activities.MainActivity" >
     <item
-        android:id="@+id/preview_here"
-        android:icon="@drawable/preview_here_symbol"
+        android:id="@+id/preview"
+        android:icon="@drawable/preview_symbol"
         android:title="@string/str_preview" />
     <item
         android:id="@+id/control"
@@ -163,10 +163,6 @@
         android:icon="@drawable/collections_symbol"
         android:title="@string/str_media">
         <menu>
-            <item
-                android:id="@+id/preview"
-                android:icon="@drawable/preview_symbol"
-                android:title="@string/str_start_live_preview" />
             <item
                 android:id="@+id/browse"
                 android:icon="@drawable/sd_card_symbol"

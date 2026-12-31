@@ -54,23 +54,6 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <com.google.android.exoplayer2.ui.StyledPlayerView
-            android:id="@+id/player_view"
-            android:layout_width="match_parent"
-            android:layout_height="200dp"
-            android:layout_gravity="center"
-            android:layout_margin="10dp"
-            android:background="@color/bg_gray"
-            android:backgroundTint="@color/bg_gray"
-            android:keepScreenOn="true"
-            android:visibility="gone"
-            app:resize_mode="fit"
-            app:show_buffering="when_playing"
-            app:show_shuffle_button="true"
-            app:use_controller="false"
-            tools:layout_editor_absoluteX="5dp"
-            tools:layout_editor_absoluteY="5dp" />
-
         <LinearLayout
             android:id="@+id/views_container"
             android:layout_width="match_parent"

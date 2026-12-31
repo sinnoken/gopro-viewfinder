@@ -107,7 +107,6 @@
     <string name="str_Wifi_permission_required">Wifi permission is required to connect GoPros!</string>
     <string name="str_BT_permission_required">Bluetooth permission is required to connect GoPros!</string>
     <string name="str_powered_on">Something went wrong. Is %1$s powered on?</string>
-    <string name="str_stream_unavailable">The preview stream is currently unavailable!</string>
     <string name="str_firmware_uptodate">Doesn\'t work! Is a SD-Card inserted and the GoPro firmware up to date?</string>
     <string name="str_dl_completed">Download completed!</string>
     <string name="str_need_permissions">Need permissions first!</string>
@@ -189,7 +188,6 @@
     <string name="str_disconnect">Disconnect</string>
     <string name="str_delete_device">Delete device</string>
     <string name="str_media">Media</string>
-    <string name="str_start_live_preview">Start live preview</string>
     <string name="str_preview">Preview</string>
     <string name="str_browse_storage">Browse storage</string>
     <string name="str_device_settings">Device settings</string>
@@ -217,8 +215,6 @@
 
     <string name="str_gopro_placeholder">GoPro 0000</string>
     <string name="str_sync">Sync</string>
-    <string name="str_mode_preset_multiline">Mode
-Preset</string>
     <string name="str_rtmp_url">RTMP-URL</string>
     <string name="str_filename">FILENAME</string>
     <string name="str_date">DATE</string>
@@ -240,9 +236,6 @@ Preset</string>
     <string name="str_sync_wait_message">Please wait until all cameras have been synchronized!</string>
     <string name="str_min_8_chars_required">At least 8 characters are required!</string>
     <string name="str_ap_password_title">AP password</string>
-    <string name="str_connecting_to_wifi">Connecting to WiFi...</string>
-    <string name="str_stream_http_get_error">Stream HTTP GET error</string>
-    <string name="str_stream_http_get_failed">Stream HTTP GET failed %1$d</string>
     <string name="str_camera_wifi_not_connected">Camera WiFi not connected.</string>
     <string name="str_app_update_available_title">App update available</string>
     <string name="str_app_update_available_message">A new update for this app is available.

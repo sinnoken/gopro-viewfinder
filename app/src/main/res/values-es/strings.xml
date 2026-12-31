@@ -96,7 +96,6 @@
     <string name="str_Wifi_permission_required">¡Se requiere permiso para WiFi para conectar con las GoPros!</string>
     <string name="str_BT_permission_required">¡Se requiere permiso para Bluetooth para conectar con las GoPros!</string>
     <string name="str_powered_on">¡Algo salió mal! ¿Está encendido %1$s?</string>
-    <string name="str_stream_unavailable">¡La transmisión en tiempo real no está disponible en este momento!</string>
     <string name="str_firmware_uptodate">¡No funciona! ¿Tienes una tarjeta SD insertada y el firmware de GoPro está actualizado?</string>
     <string name="str_dl_completed">¡Descarga completada!</string>
     <string name="str_need_permissions">¡Se requieren permisos primero!</string>
@@ -178,7 +177,6 @@
     <string name="str_disconnect">Desconectar</string>
     <string name="str_delete_device">Eliminar dispositivo</string>
     <string name="str_media">Medios</string>
-    <string name="str_start_live_preview">Vista en vivo</string>
     <string name="str_preview">Vista</string>
     <string name="str_browse_storage">Explorar almacenamiento</string>
     <string name="str_device_settings">Configuración del dispositivo</string>
@@ -206,8 +204,6 @@
 
     <string name="str_gopro_placeholder">GoPro 0000</string>
     <string name="str_sync">Sincronizar</string>
-    <string name="str_mode_preset_multiline">Modo
-Preajuste</string>
     <string name="str_rtmp_url">RTMP-URL</string>
     <string name="str_filename">NOMBRE DE ARCHIVO</string>
     <string name="str_date">FECHA</string>
@@ -229,9 +225,6 @@ Preajuste</string>
     <string name="str_sync_wait_message">Espera hasta que todas las camaras se hayan sincronizado.</string>
     <string name="str_min_8_chars_required">¡Se requieren al menos 8 caracteres!</string>
     <string name="str_ap_password_title">Contrasena del AP</string>
-    <string name="str_connecting_to_wifi">Conectando a Wi‑Fi...</string>
-    <string name="str_stream_http_get_error">Error de HTTP GET del stream</string>
-    <string name="str_stream_http_get_failed">HTTP GET del stream fallo (%1$d)</string>
     <string name="str_camera_wifi_not_connected">Wi‑Fi de la camara no conectado.</string>
     <string name="str_app_update_available_title">Actualizacion disponible</string>
     <string name="str_app_update_available_message">Hay una nueva actualizacion para esta app.

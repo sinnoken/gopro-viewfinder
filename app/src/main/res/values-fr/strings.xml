@@ -96,7 +96,6 @@
     <string name="str_Wifi_permission_required">L\'autorisation Wi-Fi est nécessaire pour connecter les GoPros !</string>
     <string name="str_BT_permission_required">L\'autorisation Bluetooth est nécessaire pour connecter les GoPros !</string>
     <string name="str_powered_on">Quelque chose s\'est mal passé. %1$s est-il allumé ?</string>
-    <string name="str_stream_unavailable">Le flux de prévisualisation n\'est actuellement pas disponible !</string>
     <string name="str_firmware_uptodate">Ça ne fonctionne pas ! Une carte SD est-elle insérée et le firmware GoPro est-il à jour ?</string>
     <string name="str_dl_completed">Téléchargement terminé !</string>
     <string name="str_need_permissions">Les autorisations sont nécessaires en premier !</string>
@@ -178,7 +177,6 @@
     <string name="str_disconnect">Déconnecter</string>
     <string name="str_delete_device">Supprimer la caméra</string>
     <string name="str_media">Médias</string>
-    <string name="str_start_live_preview">Aperçu en direct</string>
     <string name="str_preview">Aperçu</string>
     <string name="str_browse_storage">Explorer le stockage</string>
     <string name="str_device_settings">Paramètres de la caméra</string>
@@ -206,8 +204,6 @@
 
     <string name="str_gopro_placeholder">GoPro 0000</string>
     <string name="str_sync">Synchroniser</string>
-    <string name="str_mode_preset_multiline">Mode
-Prereg.</string>
     <string name="str_rtmp_url">RTMP-URL</string>
     <string name="str_filename">NOM DU FICHIER</string>
     <string name="str_date">DATE</string>
@@ -229,9 +225,6 @@ Prereg.</string>
     <string name="str_sync_wait_message">Veuillez patienter jusqu’a ce que toutes les cameras soient synchronisees !</string>
     <string name="str_min_8_chars_required">Au moins 8 caracteres sont requis !</string>
     <string name="str_ap_password_title">Mot de passe AP</string>
-    <string name="str_connecting_to_wifi">Connexion au Wi‑Fi…</string>
-    <string name="str_stream_http_get_error">Erreur HTTP GET du flux</string>
-    <string name="str_stream_http_get_failed">HTTP GET du flux a echoue (%1$d)</string>
     <string name="str_camera_wifi_not_connected">Wi‑Fi de la camera non connecte.</string>
     <string name="str_app_update_available_title">Mise a jour disponible</string>
     <string name="str_app_update_available_message">Une nouvelle mise a jour de cette app est disponible.

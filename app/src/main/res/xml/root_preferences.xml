@@ -23,12 +23,6 @@
             app:entryValues="@array/ui_scale_values"
             app:summary="@string/str_ui_scale_desc" />
 
-        <SwitchPreference
-            android:defaultValue="true"
-            android:key="direct_udp"
-            android:title="@string/quick_direct_title"
-            app:summary="@string/quick_direct_desc" />
-
         <SwitchPreferenceCompat
             android:key="pref_notifications_enabled"
             android:title="@string/pref_notifications_enabled_title"
