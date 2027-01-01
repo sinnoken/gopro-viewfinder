@@ -8,6 +8,13 @@
 
 只做控制。沒有預覽畫面、直播、檔案下載，也沒有後端伺服器。不會讀取相機的 Wi-Fi 密碼。
 
+<p align="center">
+  <img src="../docs/screenshots/web_zh_laptop.png" width="74%" alt="電腦上同時控制四台相機，錄影中">
+  <img src="../docs/screenshots/web_zh_phone.png" width="24%" alt="手機上的相機清單">
+</p>
+
+<sub>示範模式的畫面，相機是模擬的。</sub>
+
 > **測試版。** Hero 9、10、12 在 Windows 電腦上實測過：連線、斷線後重連、開拍、停止、拍照、切換模式、休眠後喚醒，以及三台一起控制。Android 手機和其他型號還沒完整測過。第一次帶去現場前，請先用自己的相機完整試過一輪。
 
 本專案與 GoPro, Inc. 無關。協定常數依據 GoPro 公開的 Open GoPro 規格與官方 SDK 原始碼核對。

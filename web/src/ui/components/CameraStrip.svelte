@@ -108,7 +108,7 @@
     <span class="visually-hidden">{t('cam.expand', { letter: entry.letter })}</span>
 
     <span class="who">
-      <span class="name">{name}</span>
+      <span class="title"><span class="name">{name}</span>{#if entry.nickname}<span class="device" title={t('cam.deviceName', { value: snap.deviceName })}>{snap.deviceName}</span>{/if}</span>
       <span class="sub">
         {snap.model?.modelName || t('cam.modelUnknown')}{#if presetLabel}<span class="sep" aria-hidden="true">/</span><span data-testid="preset">{presetLabel}</span>{/if}
       </span>
@@ -141,12 +141,8 @@
       </span>
       <span class={['meter', { low: cardAlmostFull }]}>
         <Icon name="card" size={15} />
-        {#if cardAlmostFull && remaining}
-          <span data-testid="card-low">{t('cam.remaining', { value: remaining })}</span>
-        {:else}
-          <span class="visually-hidden">{t('cam.storage', { value: formatStorage(status.remainingKb) })}</span>
-          <span class="num" aria-hidden="true">{formatStorage(status.remainingKb)}</span>
-        {/if}
+        <span class="visually-hidden">{t('cam.storage', { value: formatStorage(status.remainingKb) })}</span>
+        <span class="num" aria-hidden="true">{formatStorage(status.remainingKb)}</span>
       </span>
       <!-- One fixed place for each condition, so cards keep their height and can be compared at a glance. -->
       <span class="cond temp">
@@ -170,6 +166,7 @@
     {#each READOUT as key (key)}
       <div><dt>{t(`readout.${key}`)}</dt><dd>{values[key] ?? UNKNOWN}</dd></div>
     {/each}
+    <div class={{ low: cardAlmostFull }} data-testid="time-left"><dt>{t('readout.left')}</dt><dd>{remaining ?? UNKNOWN}</dd></div>
   </dl>
 
   <!-- Live regions stay in the page: one that appears together with its text may not be read out. -->
@@ -226,43 +223,42 @@
   {#if open}
     <div class="detail" id={detailId}>
       {#if !online}<p class="stale">{t('cam.lastSeen')}</p>{/if}
-      <div class="pair">
-        <button class="rec-btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'shutter', on: true })}>
-          <span class="glyph ring" aria-hidden="true"></span>{t('cam.record')}
-        </button>
-        <button class="stop-btn" type="button" disabled={!snap.stoppable} onclick={() => run({ kind: 'shutter', on: false })}>
-          <span class="glyph square" aria-hidden="true"></span>{t('cam.stop')}
-        </button>
-      </div>
-      <div class="tools">
-        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'hilight' })}><Icon name="flag" />{t('cam.hilight')}</button>
-        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => onpreset(entry)}><Icon name="modes" />{t('cam.preset')}</button>
-        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'locate', on: true })}><Icon name="bell" />{t('cam.locateOn')}</button>
-        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'locate', on: false })}><Icon name="bellOff" />{t('cam.locateOff')}</button>
-        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'wifi', on: true })}><Icon name="wifi" />{t('cam.wifiOnBtn')}</button>
-        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'wifi', on: false })}><Icon name="wifiOff" />{t('cam.wifiOffBtn')}</button>
-        <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => (snap.recording ? onsleep(entry) : run({ kind: 'sleep' }))}><Icon name="moon" />{t('cam.sleep')}</button>
-        {#if app.demo}
-          <button class="btn demo" type="button" onclick={toggleDropout} data-testid="demo-dropout">
-            {dropped ? t('demo.restore') : t('demo.drop')}
+      <div class="controls">
+        <div class="pair">
+          <button class="rec-btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'shutter', on: true })}>
+            <span class="glyph ring" aria-hidden="true"></span>{t('cam.record')}
           </button>
-        {/if}
+          <button class="stop-btn" type="button" disabled={!snap.stoppable} onclick={() => run({ kind: 'shutter', on: false })}>
+            <span class="glyph square" aria-hidden="true"></span>{t('cam.stop')}
+          </button>
+        </div>
+        <!-- As in the deck for all cameras. What beeping and Wi-Fi offer follows from what the camera reports. -->
+        <div class="tools">
+          <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'hilight' })}><Icon name="flag" /><span>{t('cam.hilight')}</span></button>
+          <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => onpreset(entry)}><Icon name="modes" /><span>{t('cam.preset')}</span></button>
+          <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'locate', on: !status.locating })}><Icon name={status.locating ? 'bellOff' : 'bell'} /><span>{t(status.locating ? 'cam.locateOff' : 'cam.locateOn')}</span></button>
+          <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => run({ kind: 'wifi', on: !status.apOn })}><Icon name={status.apOn ? 'wifiOff' : 'wifi'} /><span>{t(status.apOn ? 'cam.wifiOffBtn' : 'cam.wifiOnBtn')}</span></button>
+          <button class="btn" type="button" disabled={!online || !!busyKey} onclick={() => (snap.recording ? onsleep(entry) : run({ kind: 'sleep' }))}><Icon name="moon" /><span>{t('cam.sleep')}</span></button>
+        </div>
       </div>
 
-      <dl class="facts">
-        {#if remaining}<div><dt class="visually-hidden">{t('cam.remaining', { value: '' })}</dt><dd>{t('cam.remaining', { value: remaining })}</dd></div>{/if}
-        {#if !snap.presetStatusSupported}<div><dd>{t('cam.presetUnsupported')}</dd></div>{/if}
-        <div><dd>{t('cam.deviceName', { value: snap.deviceName })}</dd></div>
-        {#if snap.model?.firmware}<div><dd>{t('cam.firmware', { value: snap.model.firmware })}</dd></div>{/if}
-      </dl>
-
-      <form class="rename" onsubmit={saveName}>
-        <label for="nick-{entry.id}">{t('cam.rename')}</label>
-        <input id="nick-{entry.id}" type="text" bind:value={draftName} maxlength={NICKNAME_MAX} placeholder={t('cam.renamePlaceholder')} autocomplete="off" />
-        <button class="btn" type="submit">{t('cam.renameSave')}</button>
-      </form>
-
-      <button class="btn plain remove" type="button" onclick={() => app.remove(entry.id)}><Icon name="trash" size={18} />{t('cam.remove')}</button>
+      <div class="about">
+        <form class="rename" onsubmit={saveName}>
+          <label for="nick-{entry.id}">{t('cam.rename')}</label>
+          <input id="nick-{entry.id}" type="text" bind:value={draftName} maxlength={NICKNAME_MAX} placeholder={t('cam.renamePlaceholder')} autocomplete="off" />
+          <button class="btn" type="submit">{t('cam.renameSave')}</button>
+        </form>
+        <div class="last">
+          <p class="facts">
+            {#if snap.model?.firmware}<span>{t('cam.firmware', { value: snap.model.firmware })}</span>{/if}
+            {#if !snap.presetStatusSupported}<span>{t('cam.presetUnsupported')}</span>{/if}
+          </p>
+          {#if app.demo}
+            <button class="btn plain" type="button" onclick={toggleDropout} data-testid="demo-dropout">{dropped ? t('demo.restore') : t('demo.drop')}</button>
+          {/if}
+          <button class="btn plain" type="button" onclick={() => app.remove(entry.id)}><Icon name="trash" size={18} />{t('cam.remove')}</button>
+        </div>
+      </div>
     </div>
   {/if}
 </article>
@@ -331,6 +327,22 @@
     grid-area: who;
     min-width: 0;
     display: grid;
+  }
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  /* The camera's own name gives way first. */
+  .device {
+    flex: 0 1000 auto;
+    min-width: 0;
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .name {
     font-size: 1.125rem;
@@ -487,20 +499,19 @@
     }
   }
 
+  /* Four and four, or all in a row: every value starts right below another one. */
   .readout {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: var(--s-1) 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-1) var(--s-2);
     margin: 0;
     padding: 0 var(--s-2) var(--s-2);
-    text-align: center;
   }
   .readout div {
-    grid-column: span 3;
     min-width: 0;
   }
-  .readout div:nth-child(n + 5) {
-    grid-column: span 4;
+  .readout .low dd {
+    color: var(--rec-ink);
   }
   .readout dt {
     font-size: 0.6875rem;
@@ -520,12 +531,18 @@
     color: var(--ink-2);
     font-weight: 400;
   }
-  @container (min-width: 34rem) {
+  @container (max-width: 20rem) {
     .readout {
-      grid-template-columns: repeat(7, 1fr);
+      column-gap: var(--s-1);
     }
-    .readout div:nth-child(n) {
-      grid-column: auto;
+    .readout dd {
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+  }
+  @container (min-width: 40rem) {
+    .readout {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
     }
   }
 
@@ -608,7 +625,7 @@
   .detail {
     display: grid;
     gap: var(--s-3);
-    padding: var(--s-3);
+    padding: var(--s-3) var(--s-2);
     border-top: 1.5px solid var(--ink);
     background: var(--plate-2);
   }
@@ -621,13 +638,22 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--s-3);
   }
+  .controls {
+    display: grid;
+    gap: var(--s-3);
+  }
   .tools {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--s-2);
   }
-  .btn.demo {
-    border-style: dotted;
+  .tools .btn {
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--s-1) 2px;
+    min-height: 3.25rem;
+    font-size: 0.8125rem;
+    text-align: center;
   }
 
   .rec-btn,
@@ -681,25 +707,19 @@
     border-radius: 2px;
   }
 
-  .facts {
-    margin: 0;
+  .about {
     display: grid;
-    gap: 2px;
-    font-size: 0.8125rem;
-    color: var(--ink-2);
-  }
-  .facts dd {
-    margin: 0;
-    overflow-wrap: anywhere;
+    gap: var(--s-2) var(--s-4);
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--rule);
   }
   .rename {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--s-1) var(--s-2);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--s-2);
     align-items: center;
   }
   .rename label {
-    grid-column: 1 / -1;
     font-size: 0.8125rem;
     font-weight: 600;
   }
@@ -711,8 +731,32 @@
     border-radius: 6px;
     background: var(--plate);
   }
-  .remove {
-    justify-self: start;
+  .last {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0 var(--s-2);
+  }
+  .last .btn {
+    padding: 0 var(--s-1);
+    font-size: 0.8125rem;
+  }
+  .facts {
+    flex: 1 1 auto;
+    display: grid;
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  @container (min-width: 40rem) {
+    .controls {
+      grid-template-columns: 2fr 3fr;
+    }
+    .about {
+      grid-template-columns: 2fr 3fr;
+      align-items: center;
+    }
   }
 
   /* One line, only where the name still gets its share. */

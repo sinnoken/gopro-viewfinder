@@ -6,6 +6,13 @@ A browser remote for several GoPro cameras at once, over Web Bluetooth: start, s
 
 Control only: no preview, no live stream, no downloads, no server. For a picture, use the Android app in [`app/`](../app).
 
+<p align="center">
+  <img src="../docs/screenshots/web_en_laptop.png" width="74%" alt="Four cameras recording, on a computer">
+  <img src="../docs/screenshots/web_en_phone.png" width="24%" alt="The cameras on a phone">
+</p>
+
+<sub>Demo mode: the cameras are simulated.</sub>
+
 **Status:** test version. Tried on a Windows PC with HERO9, 10 and 12: connecting, reconnecting, recording, stopping, photos, modes, waking up, and all three together. Android phones and other models have not been fully tested.
 
 Needs Chrome or Edge on Android or a computer. Safari, iPhone, iPad and Firefox have no Web Bluetooth.

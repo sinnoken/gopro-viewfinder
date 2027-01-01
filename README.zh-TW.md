@@ -21,7 +21,7 @@
 - 設成自動時，GoPro 不會回報當下的快門和 ISO，所以顯示「自動」。
 - Android 12 以上不用開定位。
 
-**狀態**：早期版本，以 Hero 9、10、12 Black 為目標。已用 Hero 10、Hero 12 搭配 Pixel 8a（Android 16）實測，Hero 9 還沒測。
+**狀態**：早期版本，以 Hero 9、10、12 Black 為目標。三台都搭配 Pixel 8a（Android 16）實測過。
 
 ## 使用
 
@@ -29,11 +29,18 @@
 2. 第一次使用：允許「鄰近裝置」權限，相機進入配對模式，按「配對相機」。系統詢問是否連接相機的 WiFi 時，按連線。
 3. 之後只要相機開機、打開 app。
 
-Hero 12 錄影時也看得到畫面。Hero 10 錄影時相機不提供畫面（Hero 9 應該也一樣），停止後會自動回來；從 App 按快門，畫面回來得最快。連線不穩時，請把相機的 WiFi 頻段改成 2.4 GHz。
+Hero 12 錄影時也看得到畫面。Hero 9、10 錄影時相機不提供畫面，停止後會自動回來；從 App 按快門，畫面回來得最快。連線不穩時，請把相機的 WiFi 頻段改成 2.4 GHz。
 
 ## 用瀏覽器控制多台相機
 
 [`web/`](web/README.zh-TW.md) 是獨立的網頁 app「Multicam Remote」，用藍牙同時控制多台相機開拍和停止。它沒有預覽畫面，也沒有和 Android app 共用程式碼。已在 Windows 電腦上用 Hero 9、10、12 試過，仍是測試版。
+
+<p align="center">
+  <img src="docs/screenshots/web_zh_laptop.png" width="74%" alt="電腦上同時控制四台相機，錄影中">
+  <img src="docs/screenshots/web_zh_phone.png" width="24%" alt="手機上的相機清單">
+</p>
+
+<sub>示範模式的畫面，相機是模擬的。</sub>
 
 ## 來源與授權
 

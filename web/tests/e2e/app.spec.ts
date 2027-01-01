@@ -164,7 +164,7 @@ test.describe('demo with simulated cameras', () => {
     await openDemo(page); // A: video; C: photo
     await waitReady(page, 4);
     const all = await page.evaluate(() => [...document.querySelectorAll('[data-testid=readout]')].map((e) => [...e.querySelectorAll('dd')].map((d) => d.textContent)));
-    expect(all[0]).toEqual(['1/50', '100–1600', '0', '廣角', '50', '4K', '6500K']);
+    expect(all[0]).toEqual(['1/50', '100–1600', '0', '廣角', '50', '4K', '6500K', '2時34分']);
     expect(all[1]![2]).toBe('−0.5');
   });
 
@@ -176,13 +176,13 @@ test.describe('demo with simulated cameras', () => {
     expect(last.height).toBeLessThan(80);
   });
 
-  test('time left on the card reads as in the Android app, and warns below ten minutes', async ({ page }) => {
+  test('time left on the card is shown, and warns below ten minutes', async ({ page }) => {
     await openDemo(page, '&scenario=stuck'); // A: 9240 s left; B: 9 min left
     await waitReady(page, 2);
-    await expect(strip(page, 'B').getByTestId('card-low')).toHaveText('可錄 9 分');
-    await expect(strip(page, 'A').getByTestId('card-low')).toHaveCount(0);
-    await expand(page, 'A');
-    await expect(strip(page, 'A').getByText('可錄 2 小時 34 分')).toBeVisible();
+    await expect(strip(page, 'B').getByTestId('time-left')).toHaveText('可錄9分');
+    await expect(strip(page, 'B').getByTestId('time-left')).toHaveClass(/low/);
+    await expect(strip(page, 'A').getByTestId('time-left')).toHaveText('可錄2時34分');
+    await expect(strip(page, 'A').getByTestId('time-left')).not.toHaveClass(/low/);
   });
 
   test('nothing in the header overlaps on a narrow phone, whatever font it has', async ({ page }) => {
@@ -257,7 +257,7 @@ test.describe('demo with simulated cameras', () => {
     await waitReady(page, 4);
     await expand(page, 'A');
     const a = strip(page, 'A');
-    await a.getByRole('button', { name: '鳴叫尋機' }).click();
+    await a.getByRole('button', { name: '鳴叫', exact: true }).click();
     await expect(a).toContainText('鳴叫中');
     await expect(a.getByTestId('last-result')).toContainText('開始鳴叫：成功');
     await a.getByRole('button', { name: '停止鳴叫' }).click();
@@ -337,7 +337,7 @@ test.describe('demo with simulated cameras', () => {
     const c = strip(page, 'C');
     const hostile = '<img src onerror=__x=1>'; // within the 24-character nickname limit
     await c.getByLabel('暱稱').fill(hostile);
-    await c.getByRole('button', { name: '儲存暱稱' }).click();
+    await c.getByRole('button', { name: '儲存' }).click();
     await expect(c.locator('.name')).toHaveText(hostile);
     await page.getByTestId('record-all').click();
     await expect(result(page)).toContainText('4/4', { timeout: 8_000 });
@@ -388,7 +388,7 @@ test.describe('demo with simulated cameras', () => {
     await openDemo(page);
     await waitReady(page, 4);
     await expand(page, 'A');
-    for (const name of ['Wi-Fi 開', 'Wi-Fi 關', '鳴叫尋機', '停止鳴叫', '標記', '休眠']) {
+    for (const name of ['Wi-Fi 開', 'Wi-Fi 關', '鳴叫', '標記', '休眠']) {
       for (const button of await page.getByRole('button', { name, exact: true }).all()) {
         await expect(button.locator('svg'), name).toHaveCount(1);
       }
@@ -419,7 +419,7 @@ test.describe('demo with simulated cameras', () => {
         const spilled = await page.evaluate(() => {
           const out: string[] = [];
           if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page');
-          for (const el of document.querySelectorAll<HTMLElement>('.meters > *, .demo-band a, .record, .stop')) {
+          for (const el of document.querySelectorAll<HTMLElement>('.meters > *, .readout dd, .tools .btn, .demo-band a, .record, .stop')) {
             if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`${el.className} ${el.textContent!.trim()}`);
           }
           return out;

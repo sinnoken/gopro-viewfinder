@@ -21,7 +21,7 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 - On Auto, a GoPro doesn't tell which shutter speed or ISO it picked, so the app shows "Auto".
 - No Location switch needed from Android 12.
 
-**Status:** early version. Made for HERO9, HERO10 and HERO12 Black. Tested with a HERO10 and a HERO12 on a Pixel 8a (Android 16); not yet with a HERO9.
+**Status:** early version. Made for HERO9, HERO10 and HERO12 Black. All three tested on a Pixel 8a (Android 16).
 
 ## Use
 
@@ -29,11 +29,18 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 2. First time: allow "Nearby devices", put the camera in pairing mode and tap **Pair a camera**. Confirm once when Android asks about the camera's WiFi.
 3. After that: switch the camera on and open the app.
 
-A HERO12 shows the picture while it records. A HERO10 gives none during a recording (a HERO9 probably neither); it comes back afterwards, soonest when you start the recording in this app. If the connection is unstable, set the camera's WiFi band to 2.4 GHz.
+A HERO12 shows the picture while it records. A HERO9 or HERO10 gives none during a recording; it comes back afterwards, soonest when you start the recording in this app. If the connection is unstable, set the camera's WiFi band to 2.4 GHz.
 
 ## Several cameras from a browser
 
 [`web/`](web/) holds Multicam Remote, a separate web app that starts and stops several cameras at once over Bluetooth. It has no preview and doesn't share code with the Android app. Tried with HERO9, 10 and 12 on a Windows PC; still a test version.
+
+<p align="center">
+  <img src="docs/screenshots/web_en_laptop.png" width="74%" alt="Four cameras recording, on a computer">
+  <img src="docs/screenshots/web_en_phone.png" width="24%" alt="The cameras on a phone">
+</p>
+
+<sub>Demo mode: the cameras are simulated.</sub>
 
 ## Origin and license
 
