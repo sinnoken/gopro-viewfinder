@@ -10,10 +10,10 @@
     <string name="str_Check_update_desc">When you start the app, it checks whether a new version is available and, if necessary, asks whether you want to open the download page.</string>
     <string name="str_Automatically_connect">Automatically connect to all available cameras</string>
     <string name="str_Automatically_connect_desc">As soon as the app has been started, the availability of the listed cameras is continuously checked. If a camera becomes available, it will be connected automatically. Sleeping cameras may turn on during this process.</string>
-    <string name="str_Ignore_auto_off">Ignore the cameras \'Auto Off\' setting</string>
-    <string name="str_Ignore_auto_off_desc">Hero 8 and older cannot be kept on by the app. Unless this is switched on, the app warns you when their “Auto Off” is not “NEVER”.</string>
+    <string name="str_Ignore_auto_off">Ignore the cameras \'Auto Power Off\' setting</string>
+    <string name="str_Ignore_auto_off_desc">Hero 8 and older cannot be kept on by the app. Unless this is switched on, the app warns you when their “Auto Power Off” is not “NEVER”.</string>
     <string name="str_keep_alive_at_pause">Keep camera alive even when app is paused</string>
-    <string name="str_keep_alive_at_pause_desc">Keeps the camera alive even when the app is paused if the camera supports the keepAlive command. If disabled, the camera will turn off after the programmed Auto Off time.</string>
+    <string name="str_keep_alive_at_pause_desc">Keeps the camera alive even when the app is paused if the camera supports the keepAlive command. If disabled, the camera will turn off after the programmed Auto Power Off time.</string>
     <string name="str_Check_firmware">Check for firmware updates</string>
     <string name="str_Check_firmware_desc">Checks the camera\'s firmware once it is connected. If new firmware is available, a message will be displayed.</string>
     <string name="str_ui_scale">UI Scale</string>
@@ -48,7 +48,7 @@
     <string name="str_Custom">Custom</string>
     <string name="str_Video">Video</string>
     <string name="str_Photo">Photo</string>
-    <string name="str_Live_Burst">Live Burst</string>
+    <string name="str_Live_Burst">LiveBurst</string>
     <string name="str_Burst_Photo">Burst</string>
     <string name="str_Night_Photo">Night Photo</string>
     <string name="str_Time_Warp">TimeWarp</string>
@@ -62,7 +62,7 @@
     <string name="str_Idle">Idle</string>
     <string name="str_Star_Trail">Star Trails</string>
     <string name="str_Light_Painting">Light Painting</string>
-    <string name="str_Light_Trail">Vehicle Lights</string>
+    <string name="str_Light_Trail">Vehicle Light Trails</string>
     <string name="str_Max_Video">MAX Video</string>
     <string name="str_Max_Photo">MAX Photo</string>
     <string name="str_Max_Time_Warp">MAX TimeWarp</string>
@@ -117,8 +117,8 @@
     <string name="str_clock_is_wrong">"The clock in %1$s is incorrect and will be corrected!"</string>
 
     <!-- Alerts -->
-    <string name="str_enabled_auto_off_title">\'Auto Off\' is enabled!</string>
-    <string name="str_enabled_auto_off_msg">%1$s has \'Auto Off\' set to %2$s. The camera will turn off after this time.\n\nShould \'Auto Off\' be disabled?\n\nYou can turn off this notification in the app settings.</string>
+    <string name="str_enabled_auto_off_title">\'Auto Power Off\' is enabled!</string>
+    <string name="str_enabled_auto_off_msg">%1$s has \'Auto Power Off\' set to %2$s. The camera will turn off after this time.\n\nShould \'Auto Power Off\' be disabled?\n\nYou can turn off this notification in the app settings.</string>
     <string name="str_Disable">Disable</string>
     <string name="str_Ignore">Ignore</string>
     <string name="str_OK">OK</string>

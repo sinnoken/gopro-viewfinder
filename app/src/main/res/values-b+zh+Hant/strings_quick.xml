@@ -39,12 +39,12 @@
     <string name="quick_label_iso">ISO</string>
     <string name="quick_label_ev">EV</string>
     <string name="quick_label_left">可錄</string>
-    <string name="quick_label_lens">視角</string>
+    <string name="quick_label_lens">鏡頭</string>
     <string name="quick_label_fps">FPS</string>
     <string name="quick_label_resolution">解析度</string>
     <string name="quick_label_white_balance">白平衡</string>
     <string name="quick_auto">自動</string>
-    <string name="quick_native">原生</string>
+    <string name="quick_native">原始色調</string>
     <string name="quick_wide">廣角</string>
     <string name="quick_narrow">窄角</string>
     <string name="quick_linear">線性</string>

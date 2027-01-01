@@ -35,7 +35,7 @@ test.describe('demo with simulated cameras', () => {
     await expect(page.getByTestId('fleet-count')).toHaveText('4/4 台已連線');
     await expect(strip(page, 'A')).toContainText('車頭');
     await expect(strip(page, 'A')).toContainText('HERO12 Black');
-    await expect(strip(page, 'A').getByTestId('preset')).toHaveText('錄影');
+    await expect(strip(page, 'A').getByTestId('preset')).toHaveText('影片');
     await expect(strip(page, 'B')).toContainText('電量低 12%');
     await expect(strip(page, 'C')).toContainText('過熱');
     await expect(strip(page, 'D').getByTestId('preset')).toHaveText('滑雪'); // the name that the user gave it
@@ -284,10 +284,10 @@ test.describe('demo with simulated cameras', () => {
     // Only what all four have
     await expect(page.getByRole('dialog').getByRole('button', { name: '標準' })).toBeVisible();
     for (const name of ['星軌', '滑雪', '電影']) await expect(page.getByRole('dialog').getByRole('button', { name })).toHaveCount(0);
-    await page.getByRole('dialog').getByRole('button', { name: '拍照', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: '相片', exact: true }).first().click();
     await expect(result(page)).toContainText('4/4', { timeout: 8_000 });
     await expect(result(page)).toContainText('已切換模式');
-    for (const letter of ['A', 'B', 'C', 'D']) await expect(strip(page, letter).getByTestId('preset')).toHaveText('照片');
+    for (const letter of ['A', 'B', 'C', 'D']) await expect(strip(page, letter).getByTestId('preset')).toHaveText('相片');
 
     await page.getByRole('button', { name: 'Wi-Fi 開' }).last().click();
     await expect(result(page)).toContainText('已開 Wi-Fi', { timeout: 8_000 });
@@ -312,7 +312,7 @@ test.describe('demo with simulated cameras', () => {
   test('empty state explains pairing', async ({ page }) => {
     await openDemo(page, '&scenario=empty');
     await expect(page.getByText('還沒有相機')).toBeVisible();
-    await expect(page.getByText('偏好設定 → 無線連線')).toBeVisible();
+    await expect(page.getByText('偏好設定 → 連線')).toBeVisible();
     await expect(page.getByTestId('record-all')).toBeDisabled();
     await page.getByTestId('add-camera').click();
     await waitReady(page, 1);
