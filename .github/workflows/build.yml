@@ -1,5 +1,6 @@
 # A push to main that changes the app builds an APK (download it from the run's "Artifacts" section).
 # Pushing a tag vX.Y.Z also publishes a release with that APK. Notes come from docs/release-notes/vX.Y.Z.md if it exists.
+# After that only the newest three releases are kept.
 name: Build APK
 
 on:
@@ -118,3 +119,12 @@ jobs:
           if [ -f "docs/release-notes/$TAG.md" ]; then args+=(--notes-file "docs/release-notes/$TAG.md"); else args+=(--generate-notes); fi
           case "$TAG" in v0.*) args+=(--prerelease) ;; esac
           gh release create "$TAG" Viewfinder-*.apk "${args[@]}"
+
+      # Their tags stay, so an older version can still be built again
+      - name: Keep the newest three releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 100 --exclude-drafts --json tagName,publishedAt --jq 'sort_by(.publishedAt) | reverse | .[3:][].tagName' |
+          while read -r old; do echo "Deleting release $old"; gh release delete "$old" --yes; done
