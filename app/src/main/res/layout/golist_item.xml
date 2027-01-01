@@ -190,7 +190,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="24dp"
                 android:contentDescription="Battery"
-                android:rotation="270"
                 android:src="@drawable/battery_std_symbol" />
 
             <TextView

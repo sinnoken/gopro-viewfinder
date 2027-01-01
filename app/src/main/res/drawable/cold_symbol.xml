@@ -1,7 +1,8 @@
-<vector android:height="24dp" android:tint="#00F7FF"
-    android:viewportHeight="24" android:viewportWidth="24"
-    android:width="24dp" xmlns:android="http://schemas.android.com/apk/res/android">
-    <path android:fillColor="@android:color/white" android:pathData="M12,10.41l4,-4l-1.41,-1.41l-2.59,2.59l0,-3.59l-2,0l0,3.59l-2.59,-2.59l-1.41,1.41l4,4l0,1.59l-1.59,0l-4,-4l-1.41,1.41l2.59,2.59l-3.59,0l0,2l3.59,0l-2.59,2.59l1.41,1.41l4,-4l1.59,0l0,1.59l-4,4l1.41,1.41l2.59,-2.59l0,3.59l2,0l0,-3.59l2.59,2.59l1.41,-1.41l-4,-4l0,-1.59l1.59,0l4,4l1.41,-1.41l-2.59,-2.59l3.59,0l0,-2l-8,0z"/>
-    <path android:fillColor="@android:color/white" android:pathData="M19,2h2v5h-2z"/>
-    <path android:fillColor="@android:color/white" android:pathData="M19,8h2v2h-2z"/>
+<!-- Drawn for this app, in the style of System UIcons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="21"
+    android:viewportHeight="21">
+    <path android:pathData="M10.5 2.5v16M3.5 6.5l14 8m0-8l-14 8M8.5 4l2 2l2-2m-4 13l2-2l2 2M3.6 9.4l2.7-.9l-.7-2.7m9.8 9.4l-.7-2.7l2.7-.9m-13.8 0l2.7.9l-.7 2.7m9.8-9.4l-.7 2.7l2.7.9" android:strokeColor="#00F7FF" android:strokeWidth="1.35" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

@@ -1,5 +1,8 @@
-<vector android:height="24dp" android:tint="#FFFFFF"
-    android:viewportHeight="24" android:viewportWidth="24"
-    android:width="24dp" xmlns:android="http://schemas.android.com/apk/res/android">
-    <path android:fillColor="@android:color/white" android:pathData="M3,18h18v-2L3,16v2zM3,13h18v-2L3,11v2zM3,6v2h18L21,6L3,6z"/>
+<!-- "menu-hamburger" from System UIcons by Corey Ginnivan, released into the public domain (Unlicense) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="21"
+    android:viewportHeight="21">
+    <path android:pathData="M4.5 6.5h12m-12.002 4h11.997M4.5 14.5h11.995" android:strokeColor="#FFFFFF" android:strokeWidth="1.35" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

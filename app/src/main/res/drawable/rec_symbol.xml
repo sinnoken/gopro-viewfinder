@@ -1,12 +1,9 @@
+<!-- Drawn for this app, in the style of System UIcons -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="18dp"
-    android:height="18dp"
-    android:viewportWidth="4.7625"
-    android:viewportHeight="4.7625"
-    android:tint="#c80000">
-  <path
-      android:pathData="M0.415,2.3812a1.9663,1.9663 0,1 0,3.9325 0a1.9663,1.9663 0,1 0,-3.9325 0z"
-      android:strokeWidth="0.829985"
-      android:fillColor="#00000000"
-      android:strokeColor="#c80000"/>
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="21"
+    android:viewportHeight="21">
+    <path android:pathData="M3.5 10.5a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" android:strokeColor="#E53935" android:strokeWidth="1.35" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M6.5 10.5a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" android:fillColor="#E53935" android:strokeColor="#E53935" android:strokeWidth="1.35" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>
