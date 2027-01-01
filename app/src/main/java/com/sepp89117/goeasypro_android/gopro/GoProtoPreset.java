@@ -3,6 +3,8 @@ package com.sepp89117.goeasypro_android.gopro;
 import android.app.Application;
 import android.content.Context;
 
+import com.sepp89117.goeasypro_android.R;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,10 +42,36 @@ public class GoProtoPreset {
         }
         this._is_modified = preset.getIsModified();
 
-        this._preset_title = getReadableTitle(this._title_id.toString());
+        int known = titleText(this._title_id);
+        if (!preset.getCustomName().isEmpty()) this._preset_title = preset.getCustomName();
+        else this._preset_title = known != 0 ? context.getString(known) : getReadableTitle(this._title_id.toString());
         this._mode_title = getReadableTitle(this._mode.toString());
 
         this._isValid = !this._mode_title.equals("Unknown");
+    }
+
+    /** The names that HERO9, 10 and 12 use for their own modes, in the same words as the web remote. 0: no translation. */
+    private static int titleText(PresetStatus.EnumPresetTitle title) {
+        switch (title) {
+            case PRESET_TITLE_ACTIVITY: return R.string.str_Activity;
+            case PRESET_TITLE_STANDARD: return R.string.str_Standard;
+            case PRESET_TITLE_CINEMATIC: return R.string.str_Cinematic;
+            case PRESET_TITLE_PHOTO: return R.string.str_Photo;
+            case PRESET_TITLE_LIVE_BURST: return R.string.str_Live_Burst;
+            case PRESET_TITLE_BURST: return R.string.str_Burst_Photo;
+            case PRESET_TITLE_NIGHT: return R.string.str_Night_Photo;
+            case PRESET_TITLE_TIME_WARP: return R.string.str_Time_Warp;
+            case PRESET_TITLE_TIME_LAPSE: return R.string.str_Time_Lapse;
+            case PRESET_TITLE_NIGHT_LAPSE: return R.string.str_Night_Lapse;
+            case PRESET_TITLE_VIDEO: return R.string.str_Video;
+            case PRESET_TITLE_SLOMO: return R.string.str_Slo_Mo;
+            case PRESET_TITLE_BASIC: return R.string.str_Basic;
+            case PRESET_TITLE_ULTRA_SLO_MO: return R.string.str_Ultra_Slo_Mo;
+            case PRESET_TITLE_STAR_TRAIL: return R.string.str_Star_Trail;
+            case PRESET_TITLE_LIGHT_PAINTING: return R.string.str_Light_Painting;
+            case PRESET_TITLE_LIGHT_TRAIL: return R.string.str_Light_Trail;
+            default: return 0;
+        }
     }
 
     private String getReadableTitle(String enumTitle) {

@@ -345,7 +345,9 @@ public class MainActivity extends AppCompatActivity {
                         SimpleDateFormat sdf = ((SimpleDateFormat) DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.LONG, Locale.getDefault()));
                         String localTimeAsString = goProDevice.deviceTime == null ? "-" : sdf.format(goProDevice.deviceTime.getTime());
 
-                        String sb = "Device name: " + goProDevice.btDeviceName + "\n" + "Display name: " + goProDevice.displayName + "\n" + "Model name: " + goProDevice.modelName + "\n" + "Model ID: " + goProDevice.modelID + "\n" + "\n" + "Board type: " + goProDevice.boardType + "\n" + "Firmware version: " + goProDevice.fwVersion + "\n" + "Serial number: " + goProDevice.serialNumber + "\n" + "\n" + "Device time: " + localTimeAsString + "\n" + "\n" + "WiFi AP SSID: " + goProDevice.wifiSSID + "\n" + "WiFi AP password: " + goProDevice.wifiPSK + "\n" + "WiFi MAC address: " + goProDevice.wifiBSSID + "\n" + "\n" + "BT MAC address: " + goProDevice.btMacAddress;
+                        String sb = getString(R.string.str_dev_info_text, goProDevice.btDeviceName, goProDevice.displayName, goProDevice.modelName, goProDevice.modelID,
+                                goProDevice.boardType, goProDevice.fwVersion, goProDevice.serialNumber, localTimeAsString,
+                                goProDevice.wifiSSID, goProDevice.wifiPSK, goProDevice.wifiBSSID, goProDevice.btMacAddress);
 
                         final AlertDialog devInfoAlert = new AlertDialog.Builder(MainActivity.this).setTitle(getResources().getString(R.string.str_Dev_info)).setMessage(sb).setCancelable(true).create();
 

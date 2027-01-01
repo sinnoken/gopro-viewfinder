@@ -204,6 +204,8 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
                     modeKind = goProDevice.mode.getKind();
                     mViewHolder.mode.setText(modeTitle);
                 }
+            } else {
+                mViewHolder.mode.setText(modeTitle);
             }
 
             mViewHolder.mode_symbol.setVisibility(View.VISIBLE);
@@ -217,7 +219,6 @@ public class GoListAdapter extends ArrayAdapter<GoProDevice> {
             } else if (modeKind.contains("Multi")) {
                 mViewHolder.mode_symbol.setImageResource(R.drawable.mode_multishot_symbol);
             } else if (modeKind.contains("Live")) {
-                mViewHolder.mode.setText(modeTitle);
                 mViewHolder.mode_symbol.setImageResource(R.drawable.live_symbol);
             } else {
                 // Unknown Mode

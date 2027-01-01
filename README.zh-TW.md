@@ -26,10 +26,10 @@
 ## 使用
 
 1. 到 [Releases](../../releases) 下載 APK 並安裝。
-2. 第一次使用：允許「鄰近裝置」權限，相機進入配對模式，按「配對相機」。系統詢問是否連接相機的 WiFi 時，按連線。
+2. 第一次使用：允許「鄰近裝置」權限，相機進入配對模式，按「加入相機」。系統詢問是否連接相機的 Wi-Fi 時，按連線。
 3. 之後只要相機開機、打開 app。
 
-Hero 12 錄影時也看得到畫面。Hero 9、10 錄影時相機不提供畫面，停止後會自動回來；從 App 按快門，畫面回來得最快。連線不穩時，請把相機的 WiFi 頻段改成 2.4 GHz。
+Hero 12 錄影時也看得到畫面。Hero 9、10 錄影時相機不提供畫面，停止後會自動回來；從 App 按快門，畫面回來得最快。連線不穩時，請把相機的 Wi-Fi 頻段改成 2.4 GHz。
 
 ## 用瀏覽器控制多台相機
 
@@ -44,7 +44,7 @@ Hero 12 錄影時也看得到畫面。Hero 9、10 錄影時相機不提供畫面
 
 ## 來源與授權
 
-改自 [sepp89117](https://github.com/sepp89117) 的 [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2。相機協定、藍牙、WiFi、媒體與設定的程式都出自原作者，完整 commit 紀錄保留在這個 repo，功能、致謝與函式庫清單見[原版 README](docs/README.upstream.md)。原版功能都在「更多」裡。
+改自 [sepp89117](https://github.com/sepp89117) 的 [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2。相機協定、藍牙、Wi-Fi、媒體與設定的程式都出自原作者，完整 commit 紀錄保留在這個 repo，功能、致謝與函式庫清單見[原版 README](docs/README.upstream.md)。原版功能都在「完整功能」裡。
 
 sinnoken 自 2026 年 12 月起修改：新的啟動畫面、自動選台、縮短預覽延遲、斷線恢復、獨立的 app ID。
 

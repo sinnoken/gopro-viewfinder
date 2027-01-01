@@ -26,10 +26,10 @@ Use your Android phone as a wireless viewfinder: open the app and see what the c
 ## Use
 
 1. Download the APK from [Releases](../../releases) and install it.
-2. First time: allow "Nearby devices", put the camera in pairing mode and tap **Pair a camera**. Confirm once when Android asks about the camera's WiFi.
+2. First time: allow "Nearby devices", put the camera in pairing mode and tap **Add camera**. Confirm once when Android asks about the camera's Wi-Fi.
 3. After that: switch the camera on and open the app.
 
-A HERO12 shows the picture while it records. A HERO9 or HERO10 gives none during a recording; it comes back afterwards, soonest when you start the recording in this app. If the connection is unstable, set the camera's WiFi band to 2.4 GHz.
+A HERO12 shows the picture while it records. A HERO9 or HERO10 gives none during a recording; it comes back afterwards, soonest when you start the recording in this app. If the connection is unstable, set the camera's Wi-Fi band to 2.4 GHz.
 
 ## Several cameras from a browser
 
@@ -44,7 +44,7 @@ A HERO12 shows the picture while it records. A HERO9 or HERO10 gives none during
 
 ## Origin and license
 
-Based on [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2 by [sepp89117](https://github.com/sepp89117), who wrote the camera protocol, Bluetooth, WiFi, media and settings code. Its full history is part of this repository, and its [original README](docs/README.upstream.md) lists features, credits and libraries. All of its functions are still there under **More**.
+Based on [GoEasyPro Android](https://github.com/sepp89117/GoEasyPro_Android) 1.8.2 by [sepp89117](https://github.com/sepp89117), who wrote the camera protocol, Bluetooth, Wi-Fi, media and settings code. Its full history is part of this repository, and its [original README](docs/README.upstream.md) lists features, credits and libraries. All of its functions are still there under **All functions**.
 
 Modified by sinnoken since December 2026: new start screen, automatic camera choice, shorter preview delay, connection recovery, own application ID.
 

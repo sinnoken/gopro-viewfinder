@@ -41,6 +41,7 @@ public class PairActivity extends AppCompatActivity {
     private boolean receiverRegistered = false;
     private ListView listView;
     private ArrayList<String> mDeviceStrList;
+    private final ArrayList<Integer> colors = new ArrayList<>(); // of the lines in mDeviceStrList
     private ArrayList<GoProDevice> pairedGoProDevices;
     private ArrayList<GoProDevice> newGoProDevices;
     private BluetoothAdapter bluetoothAdapter;
@@ -75,7 +76,7 @@ public class PairActivity extends AppCompatActivity {
                         .create();
                 alert.show();
 
-                mDeviceStrList.set(position, newGoProDevice.btDeviceName + " (pairing...)\n" + newGoProDevice.btMacAddress); //yellow
+                show(position, newGoProDevice, R.string.str_status_pairing, LIGHT_BLUE);
                 newGoProDevice.pair(
                         paired -> {
                             if (paired) {
@@ -84,14 +85,13 @@ public class PairActivity extends AppCompatActivity {
                                         connected -> {
                                             alert.dismiss();
                                             if (connected)
-                                                mDeviceStrList.set(position, newGoProDevice.btDeviceName + " (" + getString(R.string.str_status_connected) + ")\n" + newGoProDevice.btMacAddress); //green
+                                                show(position, newGoProDevice, R.string.str_status_connected, Color.GREEN);
                                             else
-                                                mDeviceStrList.set(position, newGoProDevice.btDeviceName + " (" + getString(R.string.str_status_disconnected) + ")\n" + newGoProDevice.btMacAddress); //red
-
-                                            setListAdapter();
+                                                show(position, newGoProDevice, R.string.str_status_disconnected, Color.RED);
                                         });
                             } else {
                                 alert.dismiss();
+                                show(position, newGoProDevice, R.string.str_status_not_paired, Color.RED);
                                 Toast.makeText(getApplicationContext(), getString(R.string.str_pairing_failed, newGoProDevice.btDeviceName), Toast.LENGTH_SHORT).show();
                             }
                         });
@@ -99,21 +99,19 @@ public class PairActivity extends AppCompatActivity {
                 if (newGoProDevice.btConnectionStage != BT_NOT_CONNECTED) {
                     Toast.makeText(getApplicationContext(), getString(R.string.str_device_already_connected), Toast.LENGTH_SHORT).show();
                 } else {
-                    mDeviceStrList.set(position, newGoProDevice.btDeviceName + " (" + getString(R.string.str_status_connecting) + ")\n" + newGoProDevice.btMacAddress); //yellow
-                    setListAdapter();
+                    show(position, newGoProDevice, R.string.str_status_connecting, LIGHT_BLUE);
                     newGoProDevice.connectBt(connected -> {
                         if (connected) {
                             if (newGoProDevice.btConnectionStage == BT_CONNECTED) {
-                                mDeviceStrList.set(position, newGoProDevice.btDeviceName + " (" + getString(R.string.str_status_connected) + ")\n" + newGoProDevice.btMacAddress); //green
+                                show(position, newGoProDevice, R.string.str_status_connected, Color.GREEN);
                             } else if (newGoProDevice.btConnectionStage == BT_CONNECTING || newGoProDevice.btConnectionStage == BT_FETCHING_DATA) {
-                                mDeviceStrList.set(position, newGoProDevice.btDeviceName + " (" + getString(R.string.str_status_connecting) + ")\n" + newGoProDevice.btMacAddress); //red
+                                show(position, newGoProDevice, R.string.str_status_connecting, LIGHT_BLUE);
                             } else {
-                                mDeviceStrList.set(position, newGoProDevice.btDeviceName + " (" + getString(R.string.str_status_disconnected) + ")\n" + newGoProDevice.btMacAddress); //red
+                                show(position, newGoProDevice, R.string.str_status_disconnected, Color.RED);
                             }
                         } else {
-                            mDeviceStrList.set(position, newGoProDevice.btDeviceName + " (" + getString(R.string.str_status_disconnected) + ")\n" + newGoProDevice.btMacAddress); //red
+                            show(position, newGoProDevice, R.string.str_status_disconnected, Color.RED);
                         }
-                        setListAdapter();
                     });
                 }
             }
@@ -160,6 +158,14 @@ public class PairActivity extends AppCompatActivity {
         bluetoothAdapter.startDiscovery();
     }
 
+    private void show(int position, GoProDevice camera, int status, int color) {
+        runOnUiThread(() -> {
+            mDeviceStrList.set(position, camera.btDeviceName + "\n" + getString(status));
+            colors.set(position, color);
+            setListAdapter();
+        });
+    }
+
     private void setListAdapter() {
         runOnUiThread(new Runnable() {
             @Override
@@ -171,33 +177,7 @@ public class PairActivity extends AppCompatActivity {
                     public View getView(int position, View convertView, @NonNull ViewGroup parent) {
                         TextView textView = (TextView) super.getView(position, convertView, parent);
 
-                        String text = textView.getText().toString();
-                        text = text.substring(text.indexOf('(') + 1);
-                        text = text.substring(0, text.indexOf(')'));
-                        switch (text) {
-                            case "connected":
-                                //green
-                                textView.setTextColor(Color.GREEN);
-                                break;
-                            case "paired but not found":
-                            case "found but not paired":
-                            case "disconnected":
-                                //red
-                                textView.setTextColor(Color.RED);
-                                break;
-                            case "found paired":
-                                //yellow
-                                textView.setTextColor(Color.YELLOW);
-                                break;
-                            case "pairing...":
-                            case "connecting...":
-                                textView.setTextColor(LIGHT_BLUE);
-                                break;
-                            default:
-                                textView.setTextColor(Color.WHITE);
-                        }
-
-
+                        textView.setTextColor(colors.get(position));
                         return textView;
                     }
                 });
@@ -222,12 +202,6 @@ public class PairActivity extends AppCompatActivity {
                     String iAddress = pairedGoProDevices.get(i).btMacAddress;
                     if (Objects.equals(iAddress, deviceHardwareAddress)) {
                         pairedGoProDevices.get(i).camBtAvailable = true;
-
-                        //gopro is paired & found
-                        /*if (pairedGoProDevices.get(i).btConnectionStage != BT_CONNECTED) {
-                            mDeviceStrList.set(i, deviceName + " (found paired)\n" + deviceHardwareAddress);
-                            setListAdapter();
-                        }*/
                         return;
                     }
                 }
@@ -246,8 +220,9 @@ public class PairActivity extends AppCompatActivity {
                     }
 
                     newGoProDevices.add(goProDevice);
-                    mDeviceStrList.add(deviceName + " (found but not paired)\n" + deviceHardwareAddress); //red
-                    setListAdapter();
+                    mDeviceStrList.add("");
+                    colors.add(Color.RED);
+                    show(mDeviceStrList.size() - 1, goProDevice, R.string.str_status_not_paired, Color.RED);
                 }
             } else if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)) {
                 if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_OFF) {
