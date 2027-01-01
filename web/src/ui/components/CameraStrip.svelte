@@ -532,7 +532,9 @@
     font-weight: 400;
   }
   @container (max-width: 20rem) {
+    /* ISO and lens have the longest values. */
     .readout {
+      grid-template-columns: 0.8fr 1.1fr 0.9fr 1.2fr;
       column-gap: var(--s-1);
     }
     .readout dd {
