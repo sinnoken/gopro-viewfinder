@@ -14,13 +14,13 @@ import java.io.File
 class SharedRulesTest {
     private val rules = JSONObject(File("../shared/rules.json").readText())
     private fun cases(rule: String) = rules.getJSONObject(rule).getJSONArray("cases").let { a -> (0 until a.length()).map(a::getJSONObject) }
-    private val info = PreviewInfo(live = true, recording = false, bluetooth = true, battery = 82, minutesLeft = 134, aspect = 1f, lines = GuideLines.NONE, severalCameras = false)
+    private val info = PreviewInfo(live = true, recording = false, bluetooth = true, battery = 82, secondsLeft = 8040, aspect = 1f, lines = GuideLines.NONE, severalCameras = false)
 
     @Test fun `low battery`() = cases("lowBattery").forEach {
         assertEquals("$it", it.getBoolean("low"), info.copy(battery = it.getInt("percent"), charging = it.getBoolean("charging"), noBattery = !it.getBoolean("present")).lowBattery)
     }
 
     @Test fun `short of time`() = cases("shortOfTime").forEach {
-        assertEquals("$it", it.getBoolean("short"), info.copy(minutesLeft = it.getInt("secondsLeft") / 60).cardAlmostFull)
+        assertEquals("$it", it.getBoolean("short"), info.copy(secondsLeft = it.getInt("secondsLeft")).cardAlmostFull)
     }
 }

@@ -57,7 +57,7 @@ abstract class ScreenshotTest(private val lang: String) {
     @get:Rule val compose = createComposeRule()
 
     private val info = PreviewInfo(
-        live = true, recording = false, bluetooth = true, battery = 82, minutesLeft = 134, aspect = 16f / 9f,
+        live = true, recording = false, bluetooth = true, battery = 82, secondsLeft = 8077, aspect = 16f / 9f,
         lines = GuideLines.GRID_AND_CENTER, severalCameras = true,
         readout = if (lang == "zh") Readout("1/60", "100–1600", "−0.5", "線性+水平", "60", "5.3K 8:7", "5500K")
         else Readout("1/60", "100–1600", "−0.5", "Linear+HL", "60", "5.3K 8:7", "5500K"),
@@ -83,6 +83,16 @@ abstract class ScreenshotTest(private val lang: String) {
     fun preview() {
         show { PreviewLayout("HERO12 Black", info, actions) { Scene() } }
         save("preview")
+    }
+
+    @Test @Config(qualifiers = "+$LANDSCAPE")
+    fun inTheMiddle() {
+        show { PreviewLayout("HERO12 Black", info, actions) { Scene() } }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val shutter = compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.quick_shutter)).getBoundsInRoot()
+        val time = compose.onNodeWithText("02:14:37:00").getBoundsInRoot()
+        assertEquals("shutter", (screen.top + screen.bottom).value / 2, (shutter.top + shutter.bottom).value / 2, 1f)
+        assertEquals("time", (screen.left + screen.right).value / 2, (time.left + time.right).value / 2, 1f)
     }
 
     @Test @Config(qualifiers = "+$LANDSCAPE")
@@ -118,7 +128,7 @@ abstract class ScreenshotTest(private val lang: String) {
 
     @Test @Config(qualifiers = "+$LANDSCAPE")
     fun hot() {
-        show { PreviewLayout("HERO12 Black", info.copy(recording = true, recordingSeconds = 252, minutesLeft = 7, battery = 14, hot = true), actions) { Scene() } }
+        show { PreviewLayout("HERO12 Black", info.copy(recording = true, recordingSeconds = 252, secondsLeft = 437, battery = 14, hot = true), actions) { Scene() } }
         save("hot")
     }
 
