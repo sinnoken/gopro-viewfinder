@@ -8,8 +8,9 @@
   --ink: light-dark(#11161a, #eef1ee);
   --ink-2: light-dark(#434d51, #a9b3b4);
   --rule: light-dark(#a7b0ab, #3a4549);
-  --slate: light-dark(#11161a, #eef1ee);
-  --on-slate: light-dark(#f8f9f6, #0c1012);
+  /* Filled buttons and letter plates: never a bright area in the dark. */
+  --slate: light-dark(#11161a, #3a474d);
+  --on-slate: light-dark(#f8f9f6, #ffffff);
   /* The top bar stays dark in both schemes: a white bar is glare at night. */
   --bar: light-dark(#11161a, #1f262a);
   --on-bar: #eef1ee;
@@ -115,8 +116,8 @@ button {
   border-style: dashed;
 }
 .btn[aria-pressed='true'] {
-  background: var(--slate);
-  color: var(--on-slate);
+  background: var(--ink);
+  color: var(--plate);
 }
 .btn.plain {
   border-color: transparent;
@@ -127,6 +128,13 @@ button {
 .btn.solid {
   background: var(--slate);
   color: var(--on-slate);
+}
+/* Filled buttons keep their fill under a pointer; the quiet hover colour would hide their text. */
+.btn.solid:hover:not(:disabled) {
+  background: var(--slate);
+}
+.btn[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--ink);
 }
 
 .num {

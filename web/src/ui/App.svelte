@@ -262,6 +262,9 @@
     background: var(--on-bar);
     color: var(--bar);
   }
+  .top :global(.btn[aria-pressed='true']:hover:not(:disabled)) {
+    background: var(--on-bar);
+  }
   .top :global(.btn:disabled) {
     border-color: color-mix(in srgb, var(--on-bar) 50%, transparent);
     color: color-mix(in srgb, var(--on-bar) 70%, transparent);

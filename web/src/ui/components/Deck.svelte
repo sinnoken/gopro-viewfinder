@@ -170,6 +170,7 @@
     color: var(--on-rec);
   }
   .stop {
+    border: 1.5px solid var(--ink);
     border-radius: 8px;
     background: var(--slate);
     color: var(--on-slate);
@@ -180,6 +181,7 @@
   }
   .record:disabled,
   .stop:disabled {
+    border-color: transparent;
     background: none;
     color: var(--ink-2);
     outline: 1.5px dashed var(--rule);

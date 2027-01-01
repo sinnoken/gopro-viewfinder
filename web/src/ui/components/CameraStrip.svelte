@@ -648,12 +648,14 @@
     color: var(--on-rec);
   }
   .stop-btn {
+    border: 1.5px solid var(--ink);
     border-radius: 6px;
     background: var(--slate);
     color: var(--on-slate);
   }
   .rec-btn:disabled,
   .stop-btn:disabled {
+    border-color: transparent;
     background: none;
     color: var(--ink-2);
     outline: 1.5px dashed var(--rule);
