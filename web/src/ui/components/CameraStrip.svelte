@@ -499,10 +499,10 @@
     }
   }
 
-  /* Four and four, or all in a row: every value starts right below another one. */
+  /* Four and four, or all in a row: every value starts right below another one. ISO and lens have the longest values. */
   .readout {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
     gap: var(--s-1) var(--s-2);
     margin: 0;
     padding: 0 var(--s-2) var(--s-2);
@@ -532,9 +532,7 @@
     font-weight: 400;
   }
   @container (max-width: 20rem) {
-    /* ISO and lens have the longest values. */
     .readout {
-      grid-template-columns: 0.8fr 1.1fr 0.9fr 1.2fr;
       column-gap: var(--s-1);
     }
     .readout dd {
