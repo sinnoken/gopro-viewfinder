@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -302,15 +303,17 @@ internal fun PreviewLayout(
 private val STRIP = 48.dp
 private val RAIL = 80.dp
 private val TIME = 136.dp
+private val NARROWEST_VALUE = 56.dp
 
 /**
  * Every value has its place, also when the camera doesn't tell it, so the eye finds it without looking.
- * [rail]: the width of the buttons at the right, where the strip ends. The time is in the middle of the picture all the same.
+ * [rail]: the width of the buttons at the right, where the strip ends. The time is in the middle of the picture.
  */
 @Composable
 private fun TopStrip(info: PreviewInfo, rail: Dp?, modifier: Modifier) {
     val values = info.readout
-    // Upright the values stand in two rows, whose columns line up
+    // One row: each value in the middle of its place. Two rows: at its left, so that the columns line up
+    val inCell = if (rail != null) Modifier.wrapContentWidth() else Modifier.padding(start = 8.dp).wrapContentWidth(Alignment.Start)
     val left = @Composable { row: RowScope ->
         val battery = when {
             info.noBattery -> stringResource(R.string.quick_no_battery)
@@ -319,26 +322,29 @@ private fun TopStrip(info: PreviewInfo, rail: Dp?, modifier: Modifier) {
             else -> "${info.battery}%"
         }
         with(row) {
-            Value(R.string.quick_label_battery, battery, Modifier.weight(1f), if (info.lowBattery) Warning else Color.White)
-            Value(R.string.quick_label_shutter, values.shutter, Modifier.weight(1f))
-            Value(R.string.quick_label_iso, values.iso, Modifier.weight(if (rail != null) 1.2f else 1f))
-            Value(R.string.quick_label_ev, values.ev, Modifier.weight(if (rail != null) 0.8f else 1f))
+            val cell = Modifier.weight(1f).then(inCell)
+            Value(R.string.quick_label_battery, battery, cell, if (info.lowBattery) Warning else Color.White)
+            Value(R.string.quick_label_shutter, values.shutter, cell)
+            Value(R.string.quick_label_iso, values.iso, cell)
+            Value(R.string.quick_label_ev, values.ev, cell)
         }
     }
     val right = @Composable { row: RowScope ->
         with(row) {
-            Value(R.string.quick_label_lens, values.lens, Modifier.weight(if (rail != null) 1.3f else 1f))
-            Value(R.string.quick_label_fps, values.fps, Modifier.weight(if (rail != null) 0.7f else 1f))
-            Value(R.string.quick_label_resolution, values.resolution, Modifier.weight(if (rail != null) 1.1f else 1f))
-            Value(R.string.quick_label_white_balance, values.whiteBalance, Modifier.weight(if (rail != null) 0.9f else 1f))
+            val cell = Modifier.weight(1f).then(inCell)
+            Value(R.string.quick_label_lens, values.lens, cell)
+            Value(R.string.quick_label_fps, values.fps, cell)
+            Value(R.string.quick_label_resolution, values.resolution, cell)
+            Value(R.string.quick_label_white_balance, values.whiteBalance, cell)
         }
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val look = Modifier.background(LightScrim).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).alpha(if (info.bluetooth) 1f else 0.5f)
-        val screen = maxWidth
-        if (rail != null && screen > 560.dp) {
-            Row(Modifier.width(screen - rail).then(look).height(STRIP), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.width((screen - TIME) / 2).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Left))) { left(this) }
+        // The same space at the left as the buttons take at the right, so that both halves are alike
+        val middle = maxWidth - (rail ?: 0.dp) * 2
+        if (rail != null && (middle - TIME) / 8 >= NARROWEST_VALUE) {
+            Row(Modifier.align(Alignment.TopCenter).width(middle).then(look).height(STRIP), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f)) { left(this) }
                 Time(info, Modifier.width(TIME))
                 Row(Modifier.weight(1f)) { right(this) }
             }
@@ -358,9 +364,9 @@ private fun TopStrip(info: PreviewInfo, rail: Dp?, modifier: Modifier) {
 @Composable
 private fun Value(label: Int, value: String?, modifier: Modifier, color: Color = Color.White) {
     val name = stringResource(label)
-    Column(modifier.padding(start = 8.dp).clearAndSetSemantics { contentDescription = if (value == null) name else "$name $value" }) {
+    Column(modifier.clearAndSetSemantics { contentDescription = if (value == null) name else "$name $value" }) {
         Line(14.sp) { Outlined(name, 10.sp) }
-        Line(20.sp) { Outlined(value ?: "–", 14.sp, color, FontWeight.Medium) }
+        Line(18.sp) { Outlined(value ?: "–", 13.sp, color, FontWeight.Medium) }
     }
 }
 
