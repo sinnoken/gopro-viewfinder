@@ -13,6 +13,8 @@
 
 對照表會把相機的每個回覆和 GoPro 官方規格（`spec.json`，由 `spec.py` 從 `open_gopro 0.22.0` 產生）比對，列出長度不符、值不在規格內、規格沒寫的編號。規格沒寫的，只能以量到的為準。
 
+三台回報的全部設定（編號、名稱、選項、官方有沒有寫）：[settings-list.zh-TW.md](settings-list.zh-TW.md)
+
 量到和官方不同的：縮時間隔（設定 30、32）三台都是 4 位元組，官方文件寫 8。程式寫入時沿用相機回報的長度。
 
 `shared/camera-messages.json` 的範例取自 `results/`，App 和網頁的測試都讀它。
